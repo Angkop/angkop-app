@@ -35,7 +35,7 @@ export function SearchInput({
           type='button'
           aria-label={clearLabel}
           onClick={() => onValueChange('')}
-          className='absolute top-1/2 right-2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
+          className='touch-target absolute top-1/2 right-2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
         >
           <X className='size-3.5' />
         </button>

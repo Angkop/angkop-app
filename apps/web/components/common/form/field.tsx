@@ -19,6 +19,15 @@ const INLINE_LABEL_TYPES: string[] = [FIELD_TYPE.CHECKBOX, FIELD_TYPE.SWITCH]
 const TEXTAREA_DEFAULT_ROWS = 4
 const SMALL_CONTROL_CLASS_NAME = 'h-9 px-3 py-2'
 const SMALL_TEXTAREA_CLASS_NAME = 'min-h-0 px-3 py-2'
+const DEFAULT_MAX_DECIMALS = 2
+
+// Cuts typed or pasted digits past maxDecimals (1.234 becomes 1.23). It cuts rather than rounds,
+// so the box never shows a digit the user did not type.
+function limitDecimals(raw: string, maxDecimals: number): string {
+  const dot = raw.indexOf('.')
+  if (dot === -1 || raw.length - dot - 1 <= maxDecimals) return raw
+  return raw.slice(0, maxDecimals === 0 ? dot : dot + 1 + maxDecimals)
+}
 
 function asString(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -41,6 +50,9 @@ export function Field<T extends FieldValues>({
   required,
   options = [],
   rows = TEXTAREA_DEFAULT_ROWS,
+  min,
+  step,
+  maxDecimals = DEFAULT_MAX_DECIMALS,
   inputType = 'text',
   className,
   onValueChange
@@ -99,6 +111,31 @@ export function Field<T extends FieldValues>({
             className={isSmall ? SMALL_CONTROL_CLASS_NAME : undefined}
             onBlur={field.onBlur}
             onValueChange={handleChange}
+          />
+        )
+      case FIELD_TYPE.NUMBER:
+        // The form holds a number, or undefined while the box is empty; the schema validates it.
+        return (
+          <Input
+            {...controlProps}
+            ref={field.ref}
+            name={field.name}
+            type='number'
+            inputMode='decimal'
+            min={min}
+            step={step}
+            value={typeof field.value === 'number' ? field.value : ''}
+            placeholder={placeholder}
+            disabled={disabled}
+            className={isSmall ? SMALL_CONTROL_CLASS_NAME : undefined}
+            onBlur={field.onBlur}
+            onChange={(event) => {
+              const raw = limitDecimals(event.target.value, maxDecimals)
+              // The box would otherwise keep showing the extra digits while the form holds fewer.
+              if (raw !== event.target.value) event.target.value = raw
+              field.onChange(raw === '' ? undefined : Number(raw))
+              onValueChange?.(raw)
+            }}
           />
         )
       case FIELD_TYPE.SEARCH:

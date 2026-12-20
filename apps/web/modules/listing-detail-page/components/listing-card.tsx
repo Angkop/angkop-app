@@ -12,12 +12,13 @@ import { Heading } from '@/components/common/typography'
 export function ListingCard({ listing }: { listing: ListingDetail }) {
   return (
     <div
-      className="job-listing rounded-lg border border-border bg-card p-6 shadow-sm"
+      className="job-listing rounded-lg border border-border bg-card p-4 shadow-sm sm:p-6"
       data-angkop-platform="angkop"
       data-angkop-platform-job-id={listing.platformJobId}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      {/* On phones the source badge sits above the title, so the title gets the full width. */}
+      <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
+        <div className="min-w-0">
           <Heading as="h1" variant="page" className="job-title">
             {listing.title}
           </Heading>

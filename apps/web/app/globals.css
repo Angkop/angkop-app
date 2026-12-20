@@ -12,6 +12,21 @@
   --text-hero--line-height: 1.15;
 }
 
+/* On touch screens, grows a small control's tap area to at least 44px without changing how it
+   looks. The element needs a positioning context (relative or absolute). */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.208 0.042 265.755);

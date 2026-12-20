@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { APPLICATION_STATUS_LABELS } from '@angkop/shared'
+import { DataTable, type DataTableColumn, type DataTableSort } from '@/components/common/data-table'
 import { EmptyState } from '@/components/common/empty-state'
 import { PaginationControls } from '@/components/pagination-controls'
 import { Badge } from '@/components/ui/badge'
@@ -15,8 +16,45 @@ const COLUMN_COUNT = 3
 const LOADING_ROWS = 3
 const SAMPLE_PAGE_COUNT = 5
 
+type SampleRow = (typeof SAMPLE_APPLICATION_ROWS)[number]
+
+const SAMPLE_COLUMNS: DataTableColumn<SampleRow>[] = [
+  { key: 'title', header: 'Job', sortable: true, defaultDirection: 'ASC', cell: (row) => row.title },
+  { key: 'company', header: 'Company', cell: (row) => row.company },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (row) => <Badge variant='outline'>{APPLICATION_STATUS_LABELS[row.status]}</Badge>
+  }
+]
+
+const SAMPLE_EMPTY = (
+  <EmptyState
+    title='No applications yet'
+    description='Save a job and set its status to Applied to track it here.'
+    className='p-5'
+  />
+)
+
+function renderSampleStackedRow(row: SampleRow) {
+  return (
+    <div className='rounded-lg border border-border p-4'>
+      <p className='text-sm font-medium text-foreground'>{row.title}</p>
+      <p className='text-xs text-muted-foreground'>{row.company}</p>
+      <Badge variant='outline' className='mt-2'>
+        {APPLICATION_STATUS_LABELS[row.status]}
+      </Badge>
+    </div>
+  )
+}
+
 export function TablesListsSection() {
   const [page, setPage] = useState(2)
+  // The playground has no server, so it sorts the three sample rows here; real tables refetch.
+  const [sort, setSort] = useState<DataTableSort>({ key: 'title', direction: 'ASC' })
+  const sortedRows = [...SAMPLE_APPLICATION_ROWS].sort((a, b) =>
+    sort.direction === 'ASC' ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title)
+  )
 
   return (
     <PlaygroundSection
@@ -24,7 +62,45 @@ export function TablesListsSection() {
       title='Tables and Lists'
       description='Tables scroll sideways inside their own box on a phone, so the page itself never does. Sorting goes through column headers, and paging is server-side.'
     >
-      <Variant label='Table with rows' usage='<Table><TableHeader /><TableBody /></Table>' wide>
+      <Variant
+        label='Data table: sortable, stacked rows below md'
+        usage='<DataTable caption columns rows getRowKey renderStackedRow emptyState sort onSortChange />'
+        wide
+      >
+        <DataTable
+          caption='Sample applications'
+          columns={SAMPLE_COLUMNS}
+          rows={sortedRows}
+          getRowKey={(row) => row.id}
+          renderStackedRow={renderSampleStackedRow}
+          emptyState={SAMPLE_EMPTY}
+          sort={sort}
+          onSortChange={setSort}
+        />
+      </Variant>
+      <Variant label='Data table, loading' usage='isLoading' wide>
+        <DataTable
+          caption='Sample applications'
+          columns={SAMPLE_COLUMNS}
+          rows={[]}
+          getRowKey={(row) => row.id}
+          renderStackedRow={renderSampleStackedRow}
+          emptyState={SAMPLE_EMPTY}
+          isLoading
+          loadingRows={3}
+        />
+      </Variant>
+      <Variant label='Data table, empty' usage='rows={[]} emptyState={<EmptyState />}' wide>
+        <DataTable
+          caption='Sample applications'
+          columns={SAMPLE_COLUMNS}
+          rows={[]}
+          getRowKey={(row) => row.id}
+          renderStackedRow={renderSampleStackedRow}
+          emptyState={SAMPLE_EMPTY}
+        />
+      </Variant>
+      <Variant label='Table primitive with rows' usage='<Table><TableHeader /><TableBody /></Table>' wide>
         <Table>
           <TableHeader>
             <TableRow>

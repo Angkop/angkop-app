@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 export const buttonVariants = cva(
-  'inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50',
+  'relative inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -17,11 +17,11 @@ export const buttonVariants = cva(
       },
       size: {
         default: 'h-9 px-[25px] py-2',
-        sm: 'h-8 px-4 text-xs',
+        sm: 'touch-target h-8 px-4 text-xs',
         lg: 'h-[42px] px-[25px] text-md',
-        chip: 'h-7 px-2.5 py-1 text-xs',
-        icon: 'h-9 w-9',
-        'icon-sm': 'h-7 w-7'
+        chip: 'touch-target h-7 px-2.5 py-1 text-xs',
+        icon: 'touch-target h-9 w-9',
+        'icon-sm': 'touch-target h-7 w-7'
       }
     },
     defaultVariants: {

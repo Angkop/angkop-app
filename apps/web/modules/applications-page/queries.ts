@@ -1,8 +1,14 @@
 import { gql } from '@apollo/client'
 
 export const SAVED_JOBS_QUERY = gql`
-  query SavedJobs($page: Int, $pageSize: Int, $status: ApplicationStatus) {
-    savedJobs(page: $page, pageSize: $pageSize, status: $status) {
+  query SavedJobs(
+    $page: Int
+    $pageSize: Int
+    $status: ApplicationStatus
+    $sortBy: SavedJobSortField
+    $sortDirection: SortDirection
+  ) {
+    savedJobs(page: $page, pageSize: $pageSize, status: $status, sortBy: $sortBy, sortDirection: $sortDirection) {
       items {
         id
         status

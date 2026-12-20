@@ -10,7 +10,7 @@ Check the playground before building a local copy of a field, filter, empty stat
 |---|---|
 | `ui/` | shadcn/ui primitives built on `radix-ui`: button, input, select, checkbox, popover, table and so on |
 | `common/form/` | Form fields. `Form.Field` takes a `fieldType` (see `constants/field-type.ts`) and wires value, error and aria props from react-hook-form |
-| `common/` | Other shared pieces built from `ui/` (`FilterSelect`, `EmptyState`) |
+| `common/` | Other shared pieces built from `ui/` (`FilterSelect`, `ActiveFilters`, `EmptyState`) |
 | `common/file-upload/` | `FileDropzone`, `FilePreviewList` and `formatFileSize` |
 | `components/` (this folder) | Older shared components (`FormField`, `MatchScoreBadge`, `ConfirmDialog`, and others) |
 
@@ -30,6 +30,10 @@ Shared components follow Oboda's geometry, with Angkop's own colors (the tokens 
 | Tabs | 24px pill radius |
 | Checkbox, radio | 18px, switch 36 by 20px |
 | File drop zone | 2px dashed border, 32px padding, `primary` border on hover or drag |
+
+## Filter state
+
+A filtered list keeps its filters, search and page in the URL through `useUrlFilters` (`hooks/use-url-filters.ts`), so they survive a refresh, follow back/forward and can be shared as a link. A filter applies as soon as it is picked, the search applies after a pause in typing, and changing either goes back to page 1. Show the applied filters with `ActiveFilters` so each one is easy to remove.
 
 ## Add a component to the playground
 
