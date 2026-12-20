@@ -51,7 +51,7 @@ export function ListingRow({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20 hover:shadow-sm">
+    <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-foreground/20 hover:shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <Link href={`/listings/${listing.id}`} className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">{listing.title}</p>
@@ -81,7 +81,9 @@ export function ListingRow({
       </div>
       <Link href={`/listings/${listing.id}`} className="flex flex-wrap gap-1.5">
         {visibleSkills.map((skill) => (
-          <Badge key={skill}>{skill}</Badge>
+          <Badge key={skill} className="max-w-full">
+            <span className="truncate">{skill}</span>
+          </Badge>
         ))}
         {hiddenSkillCount > 0 ? <Badge variant="outline">+{hiddenSkillCount}</Badge> : null}
       </Link>

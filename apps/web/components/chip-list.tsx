@@ -53,7 +53,7 @@ export function ChipList({
                   aria-label={isRemoving ? `Removing ${item}` : `Remove ${item}`}
                   disabled={isRemoving}
                   onClick={() => onRemove(item)}
-                  className="flex size-4 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="touch-target relative flex size-4 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isRemoving ? <Loader2 className="size-3 animate-spin" /> : <X className="size-2.5" strokeWidth={3} />}
                 </button>

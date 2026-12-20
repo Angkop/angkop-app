@@ -11,13 +11,14 @@ import { SkillsList } from './skills-list'
 export function ListingCard({ listing }: { listing: ListingDetail }) {
   return (
     <div
-      className="job-listing rounded-lg border border-border bg-card p-6 shadow-sm"
+      className="job-listing rounded-lg border border-border bg-card p-4 shadow-sm sm:p-6"
       data-angkop-platform="angkop"
       data-angkop-platform-job-id={listing.platformJobId}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="job-title text-2xl font-semibold">{listing.title}</h1>
+      {/* On phones the source badge sits above the title, so the title gets the full width. */}
+      <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
+        <div className="min-w-0">
+          <h1 className="job-title text-2xl font-semibold break-words">{listing.title}</h1>
           <p className="job-company mt-1 text-sm text-muted-foreground">{listing.company}</p>
         </div>
         <Badge variant="outline" className="shrink-0">

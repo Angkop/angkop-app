@@ -105,7 +105,7 @@ export function ListingsBrowser({
           description="Try a different search, source or skill, or clear the filters to see every listing."
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {listings.items.map((listing) => (
             <ListingRow key={listing.id} listing={listing} initiallySaved={savedJobIds.has(listing.id)} />
           ))}
