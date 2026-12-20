@@ -104,6 +104,49 @@ export const typeDefs = `#graphql
     statusCounts: [SavedJobStatusCount!]!
   }
 
+  # Only what a History row shows: never the description or the embedding.
+  type InteractionHistoryJob {
+    id: ID!
+    title: String!
+    company: String!
+  }
+
+  type InteractionHistoryItem {
+    id: ID!
+    # One of view, save, apply, dismiss.
+    eventType: String!
+    createdAt: String!
+    job: InteractionHistoryJob!
+  }
+
+  type InteractionHistoryPage {
+    items: [InteractionHistoryItem!]!
+    # Count after the eventType filter, for the pagination controls.
+    total: Int!
+  }
+
+  type JourneyMilestone {
+    # JOINED, PROFILE_COMPLETED, FIRST_VIEW, FIRST_SAVE, FIRST_APPLY, FIRST_DISMISS or FIRST_SKILL_GAP.
+    kind: String!
+    date: String!
+  }
+
+  type JourneyEventCount {
+    eventType: String!
+    count: Int!
+  }
+
+  type Journey {
+    # Oldest first. A milestone the user hasn't reached yet is left out.
+    milestones: [JourneyMilestone!]!
+    # One entry per event type, zero-filled.
+    eventCounts: [JourneyEventCount!]!
+    # Distinct skills ever flagged as a gap for a saved job.
+    skillGapsFlagged: Int!
+    # Of those, how many are now on the user's profile.
+    skillGapsClosed: Int!
+  }
+
   type SavedCourse {
     id: ID!
     title: String!
@@ -245,6 +288,8 @@ export const typeDefs = `#graphql
     savedJobs(page: Int, pageSize: Int, status: ApplicationStatus): SavedJobPage!
     savedJobStats: SavedJobStats!
     savedCourses: [SavedCourse!]!
+    interactionHistory(page: Int, pageSize: Int, eventType: String): InteractionHistoryPage!
+    journey: Journey!
   }
 
   input ProfileSkillInput {

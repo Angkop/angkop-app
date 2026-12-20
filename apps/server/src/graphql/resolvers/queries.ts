@@ -3,9 +3,17 @@ import { prisma } from '../../lib/prisma'
 import { skillGap as skillGapRequest } from '../../lib/ml-client'
 import { getOrSetSkillGaps } from '../../lib/redis'
 import { logger } from '../../lib/logger'
-import type { ApplicationStatus } from '@angkop/shared'
+import type {
+  ApplicationStatus,
+  InteractionEventType,
+  JourneyMilestone,
+  JourneyMilestoneKind
+} from '@angkop/shared'
 import {
+  DEFAULT_INTERACTION_HISTORY_PAGE_SIZE,
   DEFAULT_JOB_MATCHES_PAGE_SIZE,
+  MAX_INTERACTION_HISTORY_PAGE_SIZE,
+  VALID_EVENT_TYPES,
   DEFAULT_SAVED_JOBS_PAGE_SIZE,
   DEFAULT_SKILL_GAPS_PAGE_SIZE,
   IN_PROGRESS_SAVED_JOB_STATUSES,
@@ -42,6 +50,25 @@ type SavedJobsArgs = {
   page?: number | null
   pageSize?: number | null
   status?: ApplicationStatus | null
+}
+
+type InteractionHistoryArgs = {
+  page?: number | null
+  pageSize?: number | null
+  eventType?: string | null
+}
+
+const FIRST_EVENT_MILESTONES: Record<InteractionEventType, JourneyMilestoneKind> = {
+  view: 'FIRST_VIEW',
+  save: 'FIRST_SAVE',
+  apply: 'FIRST_APPLY',
+  dismiss: 'FIRST_DISMISS'
+}
+
+const VALID_EVENT_TYPE_SET = new Set<string>(VALID_EVENT_TYPES)
+
+function isInteractionEventType(value: string): value is InteractionEventType {
+  return VALID_EVENT_TYPE_SET.has(value)
 }
 
 export const queryResolvers = {
@@ -260,5 +287,119 @@ export const queryResolvers = {
       where: { userId: context.userId, deleted: false },
       orderBy: { createdAt: 'desc' }
     })
+  },
+
+  // The History page's list: every view, save, apply and dismiss, newest first. Interactions on a
+  // job that has since been removed are left out, so the rows and the total always agree.
+  interactionHistory: async (_parent: unknown, args: InteractionHistoryArgs, context: GraphQLContext) => {
+    if (args.eventType && !isInteractionEventType(args.eventType)) {
+      throw new Error(`eventType must be one of ${VALID_EVENT_TYPES.join(', ')}`)
+    }
+
+    const where = {
+      userId: context.userId,
+      deleted: false,
+      job: { deleted: false },
+      ...(args.eventType ? { eventType: args.eventType } : {})
+    }
+    const page = Math.max(1, args.page ?? 1)
+    const pageSize = Math.min(
+      Math.max(1, args.pageSize ?? DEFAULT_INTERACTION_HISTORY_PAGE_SIZE),
+      MAX_INTERACTION_HISTORY_PAGE_SIZE
+    )
+
+    const [interactions, total] = await Promise.all([
+      prisma.interaction.findMany({
+        where,
+        select: {
+          id: true,
+          eventType: true,
+          createdAt: true,
+          job: { select: { id: true, title: true, company: true } }
+        },
+        // id breaks ties between events logged in the same millisecond, so pages never overlap.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize
+      }),
+      prisma.interaction.count({ where })
+    ])
+
+    const items = []
+    for (const interaction of interactions) {
+      // Every write path validates eventType, so this only skips a row written by hand.
+      if (!isInteractionEventType(interaction.eventType)) continue
+      items.push({
+        id: interaction.id,
+        eventType: interaction.eventType,
+        createdAt: interaction.createdAt.toISOString(),
+        job: interaction.job
+      })
+    }
+
+    return { items, total }
+  },
+
+  // The History page's roadmap. Milestones are the first time each thing happened; application
+  // progress comes from savedJobStats, which the page asks for alongside this.
+  journey: async (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+    const userId = context.userId
+    const [user, profile, eventGroups, gapGroups, userSkills] = await Promise.all([
+      prisma.user.findFirst({ where: { id: userId, deleted: false }, select: { createdAt: true } }),
+      prisma.userProfile.findFirst({ where: { userId, deleted: false }, select: { createdAt: true } }),
+      prisma.interaction.groupBy({
+        by: ['eventType'],
+        where: { userId, deleted: false, job: { deleted: false } },
+        _count: { _all: true },
+        _min: { createdAt: true }
+      }),
+      prisma.skillGapRecord.groupBy({
+        by: ['skill'],
+        where: { userId, deleted: false, job: { deleted: false } },
+        _min: { createdAt: true }
+      }),
+      prisma.userSkill.findMany({
+        where: { userId, deleted: false, skill: { deleted: false } },
+        select: { skill: { select: { name: true } } }
+      })
+    ])
+
+    const milestones: JourneyMilestone[] = []
+    if (user) milestones.push({ kind: 'JOINED', date: user.createdAt.toISOString() })
+    if (profile) milestones.push({ kind: 'PROFILE_COMPLETED', date: profile.createdAt.toISOString() })
+
+    const countsByEventType = new Map<InteractionEventType, number>()
+    for (const group of eventGroups) {
+      if (!isInteractionEventType(group.eventType)) continue
+      countsByEventType.set(group.eventType, group._count._all)
+      const firstAt = group._min.createdAt
+      if (firstAt) milestones.push({ kind: FIRST_EVENT_MILESTONES[group.eventType], date: firstAt.toISOString() })
+    }
+
+    // Matched case-insensitively, the same way the skill gap report compares skills.
+    const profileSkillNames = new Set(userSkills.map((userSkill) => userSkill.skill.name.toLowerCase()))
+    const flaggedSkills = new Set<string>()
+    let firstGapAt: Date | null = null
+    for (const group of gapGroups) {
+      flaggedSkills.add(group.skill.toLowerCase())
+      const flaggedAt = group._min.createdAt
+      if (flaggedAt && (!firstGapAt || flaggedAt < firstGapAt)) firstGapAt = flaggedAt
+    }
+    if (firstGapAt) milestones.push({ kind: 'FIRST_SKILL_GAP', date: firstGapAt.toISOString() })
+
+    let skillGapsClosed = 0
+    for (const skill of flaggedSkills) {
+      if (profileSkillNames.has(skill)) skillGapsClosed += 1
+    }
+
+    // ISO strings in UTC sort the same as the dates they hold.
+    milestones.sort((a, b) => a.date.localeCompare(b.date))
+
+    return {
+      milestones,
+      eventCounts: VALID_EVENT_TYPES.map((eventType) => ({ eventType, count: countsByEventType.get(eventType) ?? 0 })),
+      skillGapsFlagged: flaggedSkills.size,
+      skillGapsClosed
+    }
   }
 }

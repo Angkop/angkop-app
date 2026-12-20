@@ -9,6 +9,61 @@ export const INTERACTION_WEIGHTS: Record<InteractionEventType, number> = {
   dismiss: -2
 }
 
+export const INTERACTION_EVENT_TYPES: InteractionEventType[] = ['view', 'save', 'apply', 'dismiss']
+
+export const INTERACTION_EVENT_LABELS: Record<InteractionEventType, string> = {
+  view: 'Viewed',
+  save: 'Saved',
+  apply: 'Applied',
+  dismiss: 'Dismissed'
+}
+
+// One row of the History page: what the user did, to which job, and when. The job carries only
+// what the row shows, never its description or embedding.
+export type InteractionHistoryItem = {
+  id: number
+  eventType: InteractionEventType
+  createdAt: string
+  job: {
+    id: string
+    title: string
+    company: string
+  }
+}
+
+export type InteractionHistoryPage = {
+  items: InteractionHistoryItem[]
+  total: number
+}
+
+export type JourneyMilestoneKind =
+  | 'JOINED'
+  | 'PROFILE_COMPLETED'
+  | 'FIRST_VIEW'
+  | 'FIRST_SAVE'
+  | 'FIRST_APPLY'
+  | 'FIRST_DISMISS'
+  | 'FIRST_SKILL_GAP'
+
+export type JourneyMilestone = {
+  kind: JourneyMilestoneKind
+  date: string
+}
+
+export type JourneyEventCount = {
+  eventType: InteractionEventType
+  count: number
+}
+
+// The History page's roadmap: dated firsts from the user's first day to now, activity totals, and
+// how many flagged skill gaps are now on the profile.
+export type Journey = {
+  milestones: JourneyMilestone[]
+  eventCounts: JourneyEventCount[]
+  skillGapsFlagged: number
+  skillGapsClosed: number
+}
+
 export type MatchLabel = 'Strong Match' | 'Partial Match' | 'Weak Match'
 
 export const MATCH_SCORE_THRESHOLDS = {
