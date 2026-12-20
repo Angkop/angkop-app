@@ -5,21 +5,18 @@ import { useQuery } from '@apollo/client/react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
-import { ALL_FILTER_VALUE } from '@/constants/filters'
-import { SKILL_OPTION_COUNT } from '@/constants/skills'
 import { useJobTriage } from '@/hooks/use-job-triage'
 import { useSkillSearch } from '@/hooks/use-skill-search'
 import { AllMatchesSkeleton } from './components/all-matches-skeleton'
 import { MatchesBrowser } from './components/matches-browser'
-import { PAGE_SIZE, SKILL_PILL_COUNT } from './constants'
+import { PAGE_SIZE } from './constants'
 import { useMatchFilters } from './hooks/use-match-filters'
 import { JOB_MATCHES_QUERY } from './queries'
 import type { JobMatchesQueryResult } from './types'
 
 export function AllMatchesPage() {
   const filters = useMatchFilters()
-  // The pills plus one dropdown's worth of skills, not the whole list; the dropdown searches the rest.
-  const skillSearch = useSkillSearch({ limit: SKILL_PILL_COUNT + SKILL_OPTION_COUNT })
+  const skillSearch = useSkillSearch()
   const triage = useJobTriage()
 
   const { data, loading, networkStatus, error, refetch } = useQuery<JobMatchesQueryResult>(JOB_MATCHES_QUERY, {
@@ -27,7 +24,7 @@ export function AllMatchesPage() {
       page: filters.page,
       pageSize: PAGE_SIZE,
       search: filters.appliedQuery || undefined,
-      skill: filters.skill === ALL_FILTER_VALUE ? undefined : filters.skill
+      skill: filters.skill || undefined
     },
     notifyOnNetworkStatusChange: true
   })
@@ -82,6 +79,7 @@ export function AllMatchesPage() {
           page={filters.page}
           pageSize={PAGE_SIZE}
           query={filters.draftQuery}
+          appliedQuery={filters.appliedQuery}
           skill={filters.skill}
           skills={skillSearch.defaultSkills}
           skillSearchResults={skillSearch.searchResults}
@@ -92,6 +90,7 @@ export function AllMatchesPage() {
           onQueryChange={filters.setDraftQuery}
           onSkillChange={filters.selectSkill}
           onPageChange={filters.goToPage}
+          onClearFilters={filters.clearAll}
           onSave={handleSave}
           onDismiss={handleDismiss}
           savingJobIds={triage.savingJobIds}
