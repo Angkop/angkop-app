@@ -2,12 +2,13 @@
 
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client/react'
+import { SearchX } from 'lucide-react'
+import { ActiveFilters, type ActiveFilter } from '@/components/common/active-filters'
+import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
 import { SearchInput } from '@/components/common/form/search-input'
 import { LoadingSkeleton } from '@/components/loading-skeleton'
 import { PaginationControls } from '@/components/pagination-controls'
-import { Button } from '@/components/ui/button'
-import { ALL_FILTER_VALUE } from '@/constants/filters'
 import { useSkillSearch } from '@/hooks/use-skill-search'
 import { getStoredToken } from '@/lib/auth'
 import { SAVED_JOB_IDS_QUERY, type SavedJobIdsQueryResult } from '@/lib/job-matches'
@@ -45,6 +46,17 @@ export function ListingsBrowser({
 
   const pageCount = Math.max(1, Math.ceil(listings.total / pageSize))
 
+  const activeFilters: ActiveFilter[] = []
+  if (filters.appliedQuery) {
+    activeFilters.push({ key: 'q', label: `Search: ${filters.appliedQuery}`, onRemove: () => filters.setDraftQuery('') })
+  }
+  if (filters.source) {
+    activeFilters.push({ key: 'source', label: `Source: ${filters.source}`, onRemove: () => filters.setSource(undefined) })
+  }
+  if (filters.skill) {
+    activeFilters.push({ key: 'skill', label: `Skill: ${filters.skill}`, onRemove: () => filters.setSkill(undefined) })
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -52,46 +64,46 @@ export function ListingsBrowser({
           <SearchInput
             value={filters.draftQuery}
             onValueChange={filters.setDraftQuery}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') filters.applyFilters()
-            }}
             placeholder="Search by title or company"
             aria-label="Search by title or company"
             className="w-full sm:w-64"
           />
-          <FilterSelect
-            label="Source"
-            multiple={false}
-            options={sourceOptions}
-            value={filters.draftSource === ALL_FILTER_VALUE ? [] : [filters.draftSource]}
-            onValueChange={(next) => filters.setDraftSource(next[0] ?? ALL_FILTER_VALUE)}
-          />
-          <FilterSelect
-            label="Skill"
-            multiple={false}
-            options={skillOptions}
-            searchPlaceholder="Search skills"
-            emptyMessage="No skills match this search. Try a different word."
-            onSearch={skillSearch.search}
-            isLoading={skillSearch.isSearching}
-            value={filters.draftSkill === ALL_FILTER_VALUE ? [] : [filters.draftSkill]}
-            onValueChange={(next) => filters.setDraftSkill(next[0] ?? ALL_FILTER_VALUE)}
-          />
-          <Button size="sm" onClick={filters.applyFilters} disabled={!filters.hasPendingChanges}>
-            Apply Filters
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterSelect
+              label="Source"
+              multiple={false}
+              options={sourceOptions}
+              value={filters.source ? [filters.source] : []}
+              onValueChange={(next) => filters.setSource(next[0])}
+            />
+            <FilterSelect
+              label="Skill"
+              multiple={false}
+              options={skillOptions}
+              searchPlaceholder="Search skills"
+              emptyMessage="No skills match this search. Try a different word."
+              onSearch={skillSearch.search}
+              isLoading={skillSearch.isSearching}
+              value={filters.skill ? [filters.skill] : []}
+              onValueChange={(next) => filters.setSkill(next[0])}
+            />
+          </div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground" aria-live="polite">
           {listings.total} job{listings.total === 1 ? '' : 's'}
         </p>
       </div>
 
+      <ActiveFilters filters={activeFilters} onClearAll={filters.clearAll} />
+
       {filters.isPending ? (
         <LoadingSkeleton rows={4} heightClassName="h-20" />
       ) : listings.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No jobs match these filters. Try a different search, source, or skill.
-        </p>
+        <EmptyState
+          icon={SearchX}
+          title="No jobs match these filters"
+          description="Try a different search, source or skill, or clear the filters to see every listing."
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {listings.items.map((listing) => (
