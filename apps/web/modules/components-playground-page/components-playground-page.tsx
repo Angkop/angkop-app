@@ -13,10 +13,12 @@ import { OverlaysSection } from './components/overlays-section'
 import { PlaygroundSidebar } from './components/playground-sidebar'
 import { SelectsFiltersSection } from './components/selects-filters-section'
 import { TablesListsSection } from './components/tables-lists-section'
+import { TypographySection } from './components/typography-section'
 import { UploadsSection } from './components/uploads-section'
 import { DEFAULT_PLAYGROUND_SECTION, PLAYGROUND_SECTIONS, type PlaygroundSectionId } from './constants/sections'
 
 const SECTION_COMPONENTS: Record<PlaygroundSectionId, ComponentType> = {
+  typography: TypographySection,
   fields: FieldsSection,
   buttons: ButtonsSection,
   'selects-filters': SelectsFiltersSection,

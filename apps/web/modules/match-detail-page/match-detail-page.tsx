@@ -11,6 +11,7 @@ import { getListing } from '@/modules/listing-detail-page/queries'
 import { MatchActions } from './components/match-actions'
 import { MatchInsightSections } from './components/match-insight-sections'
 import { MatchScoreCard } from './components/match-score-card'
+import { Heading } from '@/components/common/typography'
 
 // A match's own page, laid out like a post on the Magic UI blog template: a header band with
 // the back button, tags and a large title, then the content column beside a sticky sidebar.
@@ -46,9 +47,9 @@ export async function MatchDetailPage({ jobId }: { jobId: string }) {
             </Badge>
           ))}
         </div>
-        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight text-balance break-words text-foreground sm:text-5xl">
+        <Heading as="h1" variant="hero" className="mt-6">
           {listing.title}
-        </h1>
+        </Heading>
         <p className="mt-4 text-base text-muted-foreground">
           {listing.company}
           {listing.location ? ` · ${listing.location}` : ''}
@@ -75,9 +76,9 @@ export async function MatchDetailPage({ jobId }: { jobId: string }) {
           <MatchInsightSections jobId={listing.id} jobTitle={listing.title} />
 
           <section aria-labelledby="about-the-role-heading">
-            <h2 id="about-the-role-heading" className="font-display text-xl font-semibold text-foreground">
+            <Heading id="about-the-role-heading" variant="title">
               About the role
-            </h2>
+            </Heading>
             <ListingFacts listing={listing} />
             <DescriptionAccordion descriptionSections={listing.descriptionSections} />
           </section>

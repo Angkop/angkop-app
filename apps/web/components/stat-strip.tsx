@@ -1,3 +1,4 @@
+import { Numeral } from '@/components/common/typography'
 type StatStripItem = {
   label: string
   value: string | number
@@ -12,8 +13,8 @@ export function StatStrip({ items }: { items: StatStripItem[] }) {
       {items.map((item) => (
         <div key={item.label} className="p-4 sm:flex-1">
           <p className="text-xs font-medium text-muted-foreground">{item.label}</p>
-          <p className="mt-1 font-display text-2xl font-medium tracking-tight text-foreground tabular-nums">
-            {item.value}
+          <p className="mt-1 text-foreground">
+            <Numeral size="lg">{item.value}</Numeral>
           </p>
           {item.caption ? <p className="mt-0.5 text-xs text-muted-foreground">{item.caption}</p> : null}
         </div>

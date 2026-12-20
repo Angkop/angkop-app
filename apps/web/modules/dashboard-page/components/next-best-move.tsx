@@ -1,5 +1,7 @@
+import { HEADING_CLASS_NAMES } from '@/components/common/typography'
 import { NavLink } from '@/components/nav-link'
 import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { DashboardMatch } from '../types'
 import { ScoreRing } from './score-ring'
 
@@ -20,7 +22,7 @@ export function NextBestMove({ match }: { match: DashboardMatch }) {
           >
             Next best move
           </h2>
-          <p className="mt-4 font-display text-3xl font-semibold tracking-tight text-foreground text-balance sm:text-4xl">
+          <p className={cn(HEADING_CLASS_NAMES.hero, 'mt-4 text-foreground sm:text-4xl')}>
             {match.job.title}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">

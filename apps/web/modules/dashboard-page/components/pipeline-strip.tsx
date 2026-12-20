@@ -10,6 +10,7 @@ import { DASHBOARD_PIPELINE_QUERY } from '../queries'
 import type { DashboardPipelineQueryResult } from '../types'
 import { PipelineSkeleton } from './dashboard-skeleton'
 import { PipelineFlow } from './pipeline-flow'
+import { Heading } from '@/components/common/typography'
 
 // Fetches the per-status counts (the server returns them in pipeline order) and hands them to
 // PipelineFlow to draw.
@@ -34,9 +35,7 @@ export function PipelineStrip() {
   return (
     <section aria-labelledby="pipeline-heading">
       <div className="mb-3 flex items-center justify-between">
-        <h2 id="pipeline-heading" className="text-sm font-semibold text-foreground">
-          Application Pipeline
-        </h2>
+        <Heading id="pipeline-heading">Application Pipeline</Heading>
         {total > 0 ? (
           <NavLink
             href="/applications"

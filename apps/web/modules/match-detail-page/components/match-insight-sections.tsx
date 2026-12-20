@@ -15,12 +15,13 @@ import {
   MATCH_INSIGHT_LOADING_STEPS,
   type JobMatchInsightQueryResult
 } from '@/lib/job-match-insight'
+import { Heading, Text } from '@/components/common/typography'
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="font-display text-base font-medium tabular-nums text-foreground">{value}</p>
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <Text variant="micro">{label}</Text>
     </div>
   )
 }
@@ -71,7 +72,9 @@ function InsightBody({ insight }: { insight: MatchInsight }) {
       </p>
 
       <div>
-        <h3 className="mb-3 text-sm font-medium text-muted-foreground">Why this percentage</h3>
+        <Heading as="h3" variant="subsection" className="mb-3 text-muted-foreground">
+          Why this percentage
+        </Heading>
         <Accordion type="multiple" className="rounded-lg border border-border px-4">
           <ReasonAccordionItem
             value="skills"
@@ -114,9 +117,9 @@ export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTi
 
   return (
     <section aria-labelledby="match-insight-heading">
-      <h2 id="match-insight-heading" className="mb-4 font-display text-xl font-semibold text-foreground">
+      <Heading id="match-insight-heading" variant="title" className="mb-4">
         Why this is a match
-      </h2>
+      </Heading>
 
       {loading && !data ? (
         <div className="rounded-lg border border-border p-5">

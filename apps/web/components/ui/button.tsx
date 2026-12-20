@@ -18,7 +18,7 @@ export const buttonVariants = cva(
       size: {
         default: 'h-9 px-[25px] py-2',
         sm: 'touch-target h-8 px-4 text-xs',
-        lg: 'h-[42px] px-[25px] text-[15px]',
+        lg: 'h-[42px] px-[25px] text-md',
         chip: 'touch-target h-7 px-2.5 py-1 text-xs',
         icon: 'touch-target h-9 w-9',
         'icon-sm': 'touch-target h-7 w-7'

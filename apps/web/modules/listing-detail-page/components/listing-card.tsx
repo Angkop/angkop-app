@@ -4,6 +4,7 @@ import { DescriptionAccordion } from './description-accordion'
 import { ListingFacts } from './listing-facts'
 import { MentionedLanguagesList } from './mentioned-languages-list'
 import { SkillsList } from './skills-list'
+import { Heading } from '@/components/common/typography'
 
 // The class names and data-angkop-* attributes below are a scraper contract shared with
 // apps/extension/src/content/content.js's scrapeDemoPlatform() and the static demo page at
@@ -18,7 +19,9 @@ export function ListingCard({ listing }: { listing: ListingDetail }) {
       {/* On phones the source badge sits above the title, so the title gets the full width. */}
       <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <h1 className="job-title text-2xl font-semibold break-words">{listing.title}</h1>
+          <Heading as="h1" variant="page" className="job-title">
+            {listing.title}
+          </Heading>
           <p className="job-company mt-1 text-sm text-muted-foreground">{listing.company}</p>
         </div>
         <Badge variant="outline" className="shrink-0">

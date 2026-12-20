@@ -121,7 +121,7 @@ export function DialogFooter({ className, ...props }: React.ComponentProps<'div'
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex items-center gap-2 p-6 [&>*]:h-[42px] [&>*]:text-[15px]', className)}
+      className={cn('flex items-center gap-2 p-6 [&>*]:h-[42px] [&>*]:text-md', className)}
       {...props}
     />
   )

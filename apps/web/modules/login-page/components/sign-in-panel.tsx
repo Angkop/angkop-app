@@ -30,7 +30,7 @@ export function SignInPanel({
           <h1
             className={cn(
               RISE,
-              'text-[clamp(1.375rem,4.4vw,2.75rem)] leading-[1.15] font-semibold tracking-tight'
+              'text-hero font-semibold tracking-tight'
             )}
           >
             <span className="whitespace-nowrap">
