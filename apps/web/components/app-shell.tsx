@@ -194,6 +194,8 @@ export function AppShell({
                   className="lg:hidden"
                   onClick={() => setMobileOpen((prev) => !prev)}
                   aria-label="Toggle navigation"
+                  aria-expanded={mobileOpen}
+                  aria-controls="mobile-nav"
                 >
                   {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
                 </Button>
@@ -204,7 +206,7 @@ export function AppShell({
         </div>
 
         {mobileOpen ? (
-          <nav className="flex flex-col gap-0.5 border-t border-border px-4 py-2 lg:hidden">
+          <nav id="mobile-nav" className="flex flex-col gap-0.5 border-t border-border px-4 py-2 lg:hidden">
             {NAV_LINKS.map((link) => {
               const Icon = link.icon
               return (
@@ -213,7 +215,7 @@ export function AppShell({
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium',
+                    'flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium',
                     isActive(pathname, link.href) ? 'bg-primary/10 text-primary' : 'text-muted-foreground'
                   )}
                 >
@@ -226,7 +228,7 @@ export function AppShell({
         ) : null}
       </header>
 
-      <main className={cn('mx-auto w-full flex-1 px-4 py-10', mainClassName ?? defaultMainClassName)}>{isHoldingContent ? <LoadingSkeleton rows={3} /> : children}</main>
+      <main className={cn('mx-auto w-full min-w-0 flex-1 px-4 py-6 sm:py-10', mainClassName ?? defaultMainClassName)}>{isHoldingContent ? <LoadingSkeleton rows={3} /> : children}</main>
     </div>
   )
 }

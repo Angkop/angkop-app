@@ -1,5 +1,6 @@
 import { Banknote, Briefcase, GraduationCap, Globe, MapPin } from 'lucide-react'
 import { CAREER_LEVEL_LABELS, EMPLOYMENT_TYPE_LABELS, WORK_SETUP_LABELS } from '@angkop/shared'
+import { cn } from '@/lib/utils'
 import { formatSalaryRange } from '../utils'
 import type { ListingDetail } from '../types'
 
@@ -21,14 +22,18 @@ export function ListingFacts({ listing }: { listing: ListingDetail }) {
   ]
 
   return (
-    <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 rounded-md border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">
+    <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 rounded-md border border-border bg-muted/30 p-4 text-sm sm:grid-cols-2">
       {facts.map(({ icon: Icon, label, value }) => (
-        <div key={label} className="flex items-center gap-2">
-          <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="text-muted-foreground">{label}:</span>
-          <span className={value ? 'font-medium text-foreground' : 'text-muted-foreground italic'}>
+        // A small label with its icon, and the value on its own line below, so a value always has
+        // the full width and never breaks inside a word.
+        <div key={label} className="min-w-0">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Icon className="size-3.5 shrink-0" />
+            {label}
+          </p>
+          <p className={cn('mt-0.5 break-words', value ? 'font-medium text-foreground' : 'text-muted-foreground italic')}>
             {value ?? 'Not specified'}
-          </span>
+          </p>
         </div>
       ))}
     </div>

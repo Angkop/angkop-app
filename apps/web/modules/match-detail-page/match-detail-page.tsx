@@ -46,7 +46,7 @@ export async function MatchDetailPage({ jobId }: { jobId: string }) {
             </Badge>
           ))}
         </div>
-        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">
+        <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight text-balance break-words text-foreground sm:text-5xl">
           {listing.title}
         </h1>
         <p className="mt-4 text-base text-muted-foreground">
