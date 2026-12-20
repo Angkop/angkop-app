@@ -10,7 +10,7 @@ import { ChipList } from '@/components/chip-list'
 import { OptionSelect } from '@/components/option-select'
 import { SelectInput } from '@/components/common/form/select-input'
 import { ToggleChip } from '@/components/profile-fields/toggle-chip'
-import { SAMPLE_DESCRIBED_OPTIONS, SAMPLE_SKILL_OPTIONS } from '../constants/sample-data'
+import { SAMPLE_COUNTRY_OPTIONS, SAMPLE_DESCRIBED_OPTIONS, SAMPLE_SKILL_OPTIONS } from '../constants/sample-data'
 import { PlaygroundSection, Variant } from './playground-section'
 
 const SERVER_SEARCH_DELAY_MS = 600
@@ -21,6 +21,7 @@ export function SelectsFiltersSection() {
   const [multiValue, setMultiValue] = useState<string[]>([])
   const [activeValue, setActiveValue] = useState<string[]>(['React', 'SQL', 'Technical Writing'])
   const [singleValue, setSingleValue] = useState<string[]>([])
+  const [countryValue, setCountryValue] = useState<string[]>(['PH'])
   const [serverValue, setServerValue] = useState<string[]>([])
   const [serverOptions, setServerOptions] = useState<FieldOption[]>(SAMPLE_SKILL_OPTIONS)
   const [isServerLoading, setIsServerLoading] = useState(false)
@@ -84,6 +85,18 @@ export function SelectsFiltersSection() {
           options={SAMPLE_SKILL_OPTIONS}
           value={singleValue}
           onValueChange={setSingleValue}
+        />
+      </Variant>
+      <Variant
+        label='Filter, countries with job counts'
+        usage={'<CountryFilter value={countries} onValueChange={setCountries} />'}
+      >
+        <FilterSelect
+          label='Country'
+          options={SAMPLE_COUNTRY_OPTIONS}
+          value={countryValue}
+          onValueChange={setCountryValue}
+          searchPlaceholder='Search countries'
         />
       </Variant>
       <Variant label='Filter, server-side search' usage='onSearch={...} isLoading={...} options={serverResult}'>

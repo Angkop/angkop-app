@@ -1,3 +1,4 @@
+import { compareCountryOptions, getCountryLabel, type CountryOption } from '@angkop/shared'
 import { Prisma } from '@prisma/client'
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
@@ -19,6 +20,17 @@ function parsePositiveInt(value: unknown, fallback: number, max: number): number
   return Math.min(parsed, max)
 }
 
+// `?country=PH,US` — the codes stored in Job.countries, including the REMOTE and UNSPECIFIED buckets.
+function parseCountryCodes(value: unknown): string[] {
+  if (typeof value !== 'string') return []
+  const codes = new Set<string>()
+  for (const part of value.split(',')) {
+    const code = part.trim().toUpperCase()
+    if (code) codes.add(code)
+  }
+  return [...codes]
+}
+
 // Public and unauthenticated on purpose: these back the /listings pages in apps/web, which
 // the browser extension scrapes the same way it scrapes a real job platform. Only jobs
 // ingested from a real job API (sourceName set) are exposed here — hand-written seed/demo
@@ -29,12 +41,14 @@ jobsRouter.get('/', async (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : ''
   const source = typeof req.query.source === 'string' ? req.query.source.trim() : ''
   const skill = typeof req.query.skill === 'string' ? req.query.skill.trim() : ''
+  const countries = parseCountryCodes(req.query.country)
 
   const where: Prisma.JobWhereInput = {
     platform: 'angkop',
     deleted: false,
     sourceName: source || { not: null },
     ...(skill ? { requiredSkills: { has: skill } } : {}),
+    ...(countries.length > 0 ? { countries: { hasSome: countries } } : {}),
     ...(q
       ? {
           OR: [
@@ -103,6 +117,27 @@ const getSkillCounts = createTtlCache(async () => {
   `
   return rows.map((row) => row.skill)
 }, FILTER_OPTIONS_TTL_MS)
+
+// Every country the ingested listings are in, with how many listings each has. Job.countries is already
+// normalized at ingest, so this is a plain count; the Philippines comes first (see compareCountryOptions).
+const getCountryOptions = createTtlCache(async (): Promise<CountryOption[]> => {
+  const rows = await prisma.$queryRaw<{ code: string; count: number }[]>`
+    SELECT code, count(*)::int AS count
+    FROM (
+      SELECT unnest(countries) AS code
+      FROM "Job"
+      WHERE platform = 'angkop' AND deleted = false AND "sourceName" IS NOT NULL
+    ) AS listing_countries
+    GROUP BY code
+  `
+  const options: CountryOption[] = []
+  for (const { code, count } of rows) options.push({ code, label: getCountryLabel(code), count })
+  return options.sort(compareCountryOptions)
+}, FILTER_OPTIONS_TTL_MS)
+
+jobsRouter.get('/countries', async (_req, res) => {
+  res.json(await getCountryOptions())
+})
 
 jobsRouter.get('/sources', async (_req, res) => {
   res.json(await getSources())

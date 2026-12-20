@@ -1,3 +1,4 @@
+import type { CountryOption } from '@angkop/shared'
 import { API_URL } from '@/constants/api'
 
 export type ListingSummary = {
@@ -21,6 +22,7 @@ export type GetListingsParams = {
   q?: string
   source?: string
   skill?: string
+  countries?: string[]
 }
 
 export async function getListings(params: GetListingsParams = {}): Promise<ListingsPageResponse> {
@@ -30,6 +32,7 @@ export async function getListings(params: GetListingsParams = {}): Promise<Listi
   if (params.q) search.set('q', params.q)
   if (params.source) search.set('source', params.source)
   if (params.skill) search.set('skill', params.skill)
+  if (params.countries && params.countries.length > 0) search.set('country', params.countries.join(','))
 
   // Listings only change when the nightly ingest runs, so a minute-old page is as good as a live
   // one - and every visitor asking for the same page shares one API call instead of each paying
@@ -48,6 +51,12 @@ export async function getListings(params: GetListingsParams = {}): Promise<Listi
 // after the next ingestion run, not hours later.
 export async function getListingSources(): Promise<string[]> {
   const response = await fetch(`${API_URL}/api/jobs/sources`, { next: { revalidate: 300 } })
+  if (!response.ok) return []
+  return response.json()
+}
+
+export async function getListingCountries(): Promise<CountryOption[]> {
+  const response = await fetch(`${API_URL}/api/jobs/countries`, { next: { revalidate: 300 } })
   if (!response.ok) return []
   return response.json()
 }

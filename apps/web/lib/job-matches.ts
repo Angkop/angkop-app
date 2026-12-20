@@ -2,8 +2,8 @@ import { gql } from '@apollo/client'
 import type { Job } from '@angkop/shared'
 
 export const JOB_MATCHES_QUERY = gql`
-  query JobMatches($page: Int, $pageSize: Int, $search: String, $skill: String) {
-    jobMatches(page: $page, pageSize: $pageSize, search: $search, skill: $skill) {
+  query JobMatches($page: Int, $pageSize: Int, $search: String, $skill: String, $countries: [String!]) {
+    jobMatches(page: $page, pageSize: $pageSize, search: $search, skill: $skill, countries: $countries) {
       items {
         hybridScore
         job {

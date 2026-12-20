@@ -208,6 +208,7 @@ export type ScoredJob = {
   title: string
   company: string
   requiredSkills: string[]
+  countries: string[]
   semanticScore: number
   collaborativeScore: number
   hybridScore: number
@@ -251,6 +252,7 @@ export async function computeScoredJobs(userId: string): Promise<ScoredJob[]> {
       title: job.title,
       company: job.company,
       requiredSkills: job.requiredSkills,
+      countries: job.countries,
       semanticScore: scores.semanticScore,
       collaborativeScore: scores.collaborativeScore,
       hybridScore: scores.hybridScore

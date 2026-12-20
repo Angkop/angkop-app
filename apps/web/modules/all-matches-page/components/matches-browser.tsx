@@ -1,12 +1,13 @@
 'use client'
 
 import { Search, SearchX } from 'lucide-react'
+import { CountryFilter } from '@/components/common/country-filter'
 import { EmptyState } from '@/components/common/empty-state'
 import { MatchCard } from '@/components/match-card'
 import { MatchGrid } from '@/components/match-grid'
 import { NavLink } from '@/components/nav-link'
 import { PaginationControls } from '@/components/pagination-controls'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ALL_FILTER_VALUE } from '@/constants/filters'
 import type { JobMatchSummary } from '../types'
@@ -20,6 +21,7 @@ export function MatchesBrowser({
   pageSize,
   query,
   skill,
+  countries,
   skills,
   skillSearchResults,
   isSearchingSkills,
@@ -27,6 +29,8 @@ export function MatchesBrowser({
   pendingSlots,
   onQueryChange,
   onSkillChange,
+  onCountriesChange,
+  onClearFilters,
   onSearchSkills,
   onPageChange,
   onSave,
@@ -40,6 +44,7 @@ export function MatchesBrowser({
   pageSize: number
   query: string
   skill: string
+  countries: string[]
   skills: string[]
   // Skills matching what was typed in the "More skills" search, or null while nothing is searched.
   skillSearchResults: string[] | null
@@ -49,6 +54,8 @@ export function MatchesBrowser({
   pendingSlots: number
   onQueryChange: (value: string) => void
   onSkillChange: (value: string) => void
+  onCountriesChange: (value: string[]) => void
+  onClearFilters: () => void
   onSearchSkills: (query: string) => void
   onPageChange: (page: number) => void
   onSave: (jobId: string) => void
@@ -57,7 +64,7 @@ export function MatchesBrowser({
   dismissingJobIds: Set<string>
 }) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
-  const hasFilters = Boolean(query) || skill !== ALL_FILTER_VALUE
+  const hasFilters = Boolean(query) || skill !== ALL_FILTER_VALUE || countries.length > 0
 
   return (
     <div className="flex flex-col gap-6">
@@ -73,9 +80,12 @@ export function MatchesBrowser({
               className="pl-8"
             />
           </div>
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            {total} match{total === 1 ? '' : 'es'}
-          </p>
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <CountryFilter value={countries} onValueChange={onCountriesChange} />
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {total} match{total === 1 ? '' : 'es'}
+            </p>
+          </div>
         </div>
         <SkillFilter
           skills={skills}
@@ -95,11 +105,15 @@ export function MatchesBrowser({
           title={hasFilters ? 'No matches for these filters' : 'No job matches yet'}
           description={
             hasFilters
-              ? 'Try a different search, or pick another skill or All to see every match.'
+              ? 'Try a different search, skill, or country, or clear the filters to see every match.'
               : 'New postings are added regularly. Browse the listings now, or add skills to your profile so more jobs can be matched.'
           }
           action={
-            hasFilters ? undefined : (
+            hasFilters ? (
+              <Button variant="outline" size="sm" onClick={onClearFilters}>
+                Clear Filters
+              </Button>
+            ) : (
               <NavLink
                 href="/listings"
                 pendingLabel="Loading listings…"

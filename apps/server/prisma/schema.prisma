@@ -226,6 +226,9 @@ model Job {
   sourceName     String?
   sourceUrl      String?
   location       String?
+  // ISO 3166-1 alpha-2 codes read from `location` at ingest (getLocationCountries in @angkop/shared), or the
+  // REMOTE / UNSPECIFIED buckets. Backs the country filter.
+  countries      String[]         @default([])
   salaryMin      Float?
   salaryMax      Float?
   // ISO 4217 code (USD, PHP, ...). Null on rows ingested before this column existed, which
@@ -248,6 +251,7 @@ model Job {
   @@unique([platform, platformJobId])
   @@index([deleted, platform])
   @@index([deleted, sourceName])
+  @@index([countries], type: Gin)
   // Backs the title/company `contains` (case-insensitive) search in routes/jobs.ts — a
   // plain btree index can't serve an infix ILIKE, pg_trgm's GIN index can. Requires the
   // pg_trgm extension, which doesn't exist on a fresh Supabase DB by default — run

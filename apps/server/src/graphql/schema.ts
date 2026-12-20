@@ -236,7 +236,7 @@ export const typeDefs = `#graphql
 
   type Query {
     me: Me!
-    jobMatches(page: Int, pageSize: Int, search: String, skill: String): JobMatchPage!
+    jobMatches(page: Int, pageSize: Int, search: String, skill: String, countries: [String!]): JobMatchPage!
     jobMatchInsight(jobId: ID!): MatchInsight!
     skillGaps(page: Int, pageSize: Int): SkillGapPage!
     savedJobCount: Int!

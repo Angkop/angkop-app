@@ -34,6 +34,19 @@ export const SAMPLE_SKILL_NAMES = [
 
 export const SAMPLE_SKILL_OPTIONS: FieldOption[] = SAMPLE_SKILL_NAMES.map((name) => ({ value: name, label: name }))
 
+// The shape CountryFilter builds from /api/jobs/countries: the Philippines first, the buckets last.
+export const SAMPLE_COUNTRY_OPTIONS: FieldOption[] = [
+  { value: 'PH', label: 'Philippines (851)' },
+  { value: 'DE', label: 'Germany (916)' },
+  { value: 'GB', label: 'United Kingdom (184)' },
+  { value: 'FR', label: 'France (160)' },
+  { value: 'CH', label: 'Switzerland (117)' },
+  { value: 'NL', label: 'Netherlands (43)' },
+  { value: 'US', label: 'United States (38)' },
+  { value: 'REMOTE', label: 'Remote (100)' },
+  { value: 'UNSPECIFIED', label: 'Unspecified (166)' }
+]
+
 export const SAMPLE_JOB: JobMatchSummary['job'] = {
   id: 'playground-job',
   title: 'Junior Frontend Engineer',

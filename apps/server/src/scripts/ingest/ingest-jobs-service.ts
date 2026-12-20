@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
 import type { Prisma, PrismaClient } from '@prisma/client'
-import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
+import { getLocationCountries, type EmbedRequest, type EmbedResponse } from '@angkop/shared'
 import { detectExperienceLevel } from '../../lib/experience-detection'
 import { detectSkillsFromTaxonomy } from '../../lib/skill-detection'
 import {
@@ -375,6 +375,7 @@ export class IngestJobsService {
     // source left empty.
     const parsedSalary =
       listing.salaryMin === null && listing.salaryMax === null ? parseSalary(fullText) : null
+    const workSetup = listing.workSetup ?? detectWorkSetup(listing.title, fullText)
     const fields = {
       title: listing.title,
       company: listing.company,
@@ -386,11 +387,12 @@ export class IngestJobsService {
       sourceName: listing.sourceName,
       sourceUrl: listing.sourceUrl,
       location: listing.location,
+      countries: getLocationCountries(listing.location, workSetup === 'REMOTE'),
       salaryMin: parsedSalary ? parsedSalary.min : listing.salaryMin,
       salaryMax: parsedSalary ? parsedSalary.max : listing.salaryMax,
       salaryCurrency: parsedSalary ? parsedSalary.currency : listing.salaryCurrency,
       salaryPeriod: parsedSalary ? parsedSalary.period : listing.salaryPeriod,
-      workSetup: listing.workSetup ?? detectWorkSetup(listing.title, fullText),
+      workSetup,
       employmentType: listing.employmentType ?? detectEmploymentType(listing.title, fullText),
       embedding,
       deleted: false

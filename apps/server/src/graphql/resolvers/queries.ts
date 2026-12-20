@@ -31,6 +31,7 @@ type JobMatchesArgs = {
   pageSize?: number | null
   search?: string | null
   skill?: string | null
+  countries?: string[] | null
 }
 
 type SkillGapsArgs = {
@@ -70,15 +71,19 @@ export const queryResolvers = {
 
     const search = args.search?.trim().toLowerCase()
     const skill = args.skill?.trim()
-    const filtered = visibleMatches
-      .filter((match) =>
-        search
-          ? match.title.toLowerCase().includes(search) ||
-            match.company.toLowerCase().includes(search) ||
-            match.requiredSkills.some((jobSkill) => jobSkill.toLowerCase().includes(search))
-          : true
-      )
-      .filter((match) => (skill ? match.requiredSkills.includes(skill) : true))
+    const countryCodes = new Set(args.countries ?? [])
+    const filtered: typeof visibleMatches = []
+    for (const match of visibleMatches) {
+      const matchesSearch =
+        !search ||
+        match.title.toLowerCase().includes(search) ||
+        match.company.toLowerCase().includes(search) ||
+        match.requiredSkills.some((jobSkill) => jobSkill.toLowerCase().includes(search))
+      if (!matchesSearch) continue
+      if (skill && !match.requiredSkills.includes(skill)) continue
+      if (countryCodes.size > 0 && !match.countries.some((code) => countryCodes.has(code))) continue
+      filtered.push(match)
+    }
 
     const page = Math.max(1, args.page ?? 1)
     const pageSize = Math.min(Math.max(1, args.pageSize ?? DEFAULT_JOB_MATCHES_PAGE_SIZE), MAX_JOB_MATCHES_PAGE_SIZE)

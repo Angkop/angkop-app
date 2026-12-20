@@ -2,6 +2,9 @@
 
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client/react'
+import { SearchX } from 'lucide-react'
+import { CountryFilter } from '@/components/common/country-filter'
+import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
 import { SearchInput } from '@/components/common/form/search-input'
 import { LoadingSkeleton } from '@/components/loading-skeleton'
@@ -48,7 +51,7 @@ export function ListingsBrowser({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <SearchInput
             value={filters.draftQuery}
             onValueChange={filters.setDraftQuery}
@@ -77,6 +80,7 @@ export function ListingsBrowser({
             value={filters.draftSkill === ALL_FILTER_VALUE ? [] : [filters.draftSkill]}
             onValueChange={(next) => filters.setDraftSkill(next[0] ?? ALL_FILTER_VALUE)}
           />
+          <CountryFilter value={filters.draftCountries} onValueChange={filters.setDraftCountries} />
           <Button size="sm" onClick={filters.applyFilters} disabled={!filters.hasPendingChanges}>
             Apply Filters
           </Button>
@@ -89,9 +93,16 @@ export function ListingsBrowser({
       {filters.isPending ? (
         <LoadingSkeleton rows={4} heightClassName="h-20" />
       ) : listings.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No jobs match these filters. Try a different search, source, or skill.
-        </p>
+        <EmptyState
+          icon={SearchX}
+          title="No jobs match these filters"
+          description="Try a different search, source, skill, or country, or clear the filters to see every listing."
+          action={
+            <Button variant="outline" size="sm" onClick={filters.clearFilters}>
+              Clear Filters
+            </Button>
+          }
+        />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {listings.items.map((listing) => (

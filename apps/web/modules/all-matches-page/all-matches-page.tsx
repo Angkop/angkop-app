@@ -27,7 +27,8 @@ export function AllMatchesPage() {
       page: filters.page,
       pageSize: PAGE_SIZE,
       search: filters.appliedQuery || undefined,
-      skill: filters.skill === ALL_FILTER_VALUE ? undefined : filters.skill
+      skill: filters.skill === ALL_FILTER_VALUE ? undefined : filters.skill,
+      countries: filters.countries.length > 0 ? filters.countries : undefined
     },
     notifyOnNetworkStatusChange: true
   })
@@ -83,6 +84,7 @@ export function AllMatchesPage() {
           pageSize={PAGE_SIZE}
           query={filters.draftQuery}
           skill={filters.skill}
+          countries={filters.countries}
           skills={skillSearch.defaultSkills}
           skillSearchResults={skillSearch.searchResults}
           isSearchingSkills={skillSearch.isSearching}
@@ -91,6 +93,8 @@ export function AllMatchesPage() {
           pendingSlots={isRefilling ? hiddenCount : 0}
           onQueryChange={filters.setDraftQuery}
           onSkillChange={filters.selectSkill}
+          onCountriesChange={filters.selectCountries}
+          onClearFilters={filters.clearFilters}
           onPageChange={filters.goToPage}
           onSave={handleSave}
           onDismiss={handleDismiss}

@@ -6,6 +6,7 @@ export type CatalogJob = {
   title: string
   company: string
   requiredSkills: string[]
+  countries: string[]
 }
 
 // Jobs change when the nightly ingest runs, not between one feed page and the next, but every
@@ -21,7 +22,7 @@ export const getJobCatalog: () => Promise<readonly CatalogJob[]> = createTtlCach
   () =>
     prisma.job.findMany({
       where: { deleted: false },
-      select: { id: true, title: true, company: true, requiredSkills: true },
+      select: { id: true, title: true, company: true, requiredSkills: true, countries: true },
       // Without a tiebreaker, equal scores come back in whatever order Postgres returns them,
       // so a job could appear on two pages (or none) as the user pages through.
       orderBy: { id: 'asc' }
