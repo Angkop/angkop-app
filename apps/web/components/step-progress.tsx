@@ -35,7 +35,7 @@ export function StepProgress({
           <li key={step} className="flex items-center gap-3">
             <span
               className={cn(
-                'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium transition-colors',
+                'flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-medium transition-colors',
                 status === 'done' && 'bg-primary text-primary-foreground',
                 status === 'active' && 'border-2 border-primary text-primary',
                 status === 'pending' && 'border border-border text-muted-foreground'

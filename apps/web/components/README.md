@@ -35,11 +35,12 @@ Shared components follow Oboda's geometry, with Angkop's own colors (the tokens 
 
 1. Build it with shadcn/ui as the base, `lucide-react` icons and CSS variable tokens (`bg-primary`, `text-muted-foreground`). No hex values, no hardcoded Tailwind colors, no inline `style`.
 2. Import types from `@angkop/shared` when they exist. Do not redefine them.
-3. Open the section that fits in `modules/components-playground-page/components/` (fields, buttons, selects-filters, cards, badges, loaders, empty-states, overlays, tables-lists). Add a new section file only when none fits, and register it in `constants/sections.ts` (the sidebar entry) and in `SECTION_COMPONENTS` in `components-playground-page.tsx`.
-4. Add one `<Variant label usage>` per state: default, disabled, loading, error and empty where they apply. `usage` is the props that produce it. Hover and focus are live, so they need no variant.
-5. Sample data goes in `constants/sample-data.ts`. Use realistic Angkop data, and never raw embeddings.
-6. A section that passes a handler needs `'use client'` at the top of its file.
-7. Check the page at phone width (390px), then run `pnpm type-check` and `pnpm lint`.
+3. Text: headings use `Heading`, numbers use `Numeral`, and body text uses `Text` or `text-sm`, `text-xs` and `text-2xs` (`components/common/typography.tsx`). Never an arbitrary size like `text-[11px]`.
+4. Open the section that fits in `modules/components-playground-page/components/` (typography, fields, buttons, selects-filters, cards, badges, loaders, empty-states, overlays, tables-lists). Add a new section file only when none fits, and register it in `constants/sections.ts` (the sidebar entry) and in `SECTION_COMPONENTS` in `components-playground-page.tsx`.
+5. Add one `<Variant label usage>` per state: default, disabled, loading, error and empty where they apply. `usage` is the props that produce it. Hover and focus are live, so they need no variant.
+6. Sample data goes in `constants/sample-data.ts`. Use realistic Angkop data, and never raw embeddings.
+7. A section that passes a handler needs `'use client'` at the top of its file.
+8. Check the page at phone width (390px), then run `pnpm type-check` and `pnpm lint`.
 
 ## Adding a form field type
 

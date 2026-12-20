@@ -4,6 +4,7 @@ import { DescriptionAccordion } from './description-accordion'
 import { ListingFacts } from './listing-facts'
 import { MentionedLanguagesList } from './mentioned-languages-list'
 import { SkillsList } from './skills-list'
+import { Heading } from '@/components/common/typography'
 
 // The class names and data-angkop-* attributes below are a scraper contract shared with
 // apps/extension/src/content/content.js's scrapeDemoPlatform() and the static demo page at
@@ -17,7 +18,9 @@ export function ListingCard({ listing }: { listing: ListingDetail }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="job-title text-2xl font-semibold">{listing.title}</h1>
+          <Heading as="h1" variant="page" className="job-title">
+            {listing.title}
+          </Heading>
           <p className="job-company mt-1 text-sm text-muted-foreground">{listing.company}</p>
         </div>
         <Badge variant="outline" className="shrink-0">

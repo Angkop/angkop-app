@@ -5,6 +5,7 @@ import { LANE_MATCHES_COUNT } from '@/constants/dashboard'
 import { MATCH_LANES } from '@/constants/match-lanes'
 import { cn } from '@/lib/utils'
 import type { DashboardMatch } from '../types'
+import { Heading, Numeral, Text } from '@/components/common/typography'
 
 type LaneKey = keyof typeof MATCH_LANES
 
@@ -28,10 +29,10 @@ function MatchRow({ match }: { match: DashboardMatch }) {
           </p>
         </div>
         <p className="shrink-0 text-right">
-          <span className="block font-display text-sm font-medium text-foreground tabular-nums">
-            {Math.round(match.hybridScore * 100)}%
-          </span>
-          <span className="block text-[11px] text-muted-foreground">match</span>
+          <Numeral className="block text-foreground">{Math.round(match.hybridScore * 100)}%</Numeral>
+          <Text as="span" variant="micro" className="block">
+            match
+          </Text>
         </p>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
       </NavLink>
@@ -56,9 +57,7 @@ function Lane({
     // past the container on a phone.
     <section aria-labelledby={headingId} className="min-w-0">
       <div className={cn('border-t-2 pt-3', lane.ruleClassName)}>
-        <h2 id={headingId} className="text-sm font-semibold text-foreground">
-          {lane.title}
-        </h2>
+        <Heading id={headingId}>{lane.title}</Heading>
         <p className="text-xs text-muted-foreground">{lane.description}</p>
       </div>
       {matches.length === 0 ? (

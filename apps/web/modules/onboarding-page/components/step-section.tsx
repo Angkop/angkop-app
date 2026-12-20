@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Heading } from '@/components/common/typography'
 
 export function StepSection({
   title,
@@ -12,7 +13,7 @@ export function StepSection({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="font-display text-lg font-medium tracking-tight text-foreground">{title}</h2>
+        <Heading variant="title">{title}</Heading>
         {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {children}

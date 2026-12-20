@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
 import { cn } from '@/lib/utils'
 import { STEPS } from '../constants'
+import { Heading } from '@/components/common/typography'
 
 export function SidebarNav({
   step,
@@ -25,7 +26,9 @@ export function SidebarNav({
         </Link>
 
         <div className="mt-12">
-          <h1 className="font-display text-3xl leading-tight font-medium tracking-tight">Set up your profile</h1>
+          <Heading as="h1" variant="page" className="text-3xl text-primary-foreground">
+            Set up your profile
+          </Heading>
           <p className="mt-2 text-sm text-primary-foreground/70">
             The more we know, the better your matches. Jump to any step, in any order.
           </p>
