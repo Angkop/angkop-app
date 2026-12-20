@@ -1,11 +1,14 @@
+import { useTranslations } from 'next-intl'
 import { SkillsFields } from '@/components/profile-fields/skills-fields'
 import { StepSection } from './step-section'
 
 export function SkillsStep() {
+  const translate = useTranslations('onboarding.skillsStep')
+
   return (
     <StepSection
-      title="Skills"
-      description="Add the skills, tools, and technologies you'd put on a resume. The more specific, the better your matches."
+      title={translate('title')}
+      description={translate('description')}
     >
       <SkillsFields />
     </StepSection>

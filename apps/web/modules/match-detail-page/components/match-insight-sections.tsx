@@ -3,6 +3,8 @@
 import { useQuery } from '@apollo/client/react'
 import { AlertTriangle, BarChart3, Users } from 'lucide-react'
 import type { MatchInsight } from '@angkop/shared'
+import { useMemo } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { BrandLoader } from '@/components/brand-loader'
@@ -12,10 +14,12 @@ import { SkillsComparison } from '@/components/skills-comparison'
 import { StepProgress } from '@/components/step-progress'
 import {
   JOB_MATCH_INSIGHT_QUERY,
-  MATCH_INSIGHT_LOADING_STEPS,
+  MATCH_INSIGHT_LOADING_STEP_KEYS,
   type JobMatchInsightQueryResult
 } from '@/lib/job-match-insight'
 import { Heading, Text } from '@/components/common/typography'
+import { useErrorDescription } from '@/hooks/use-error-description'
+import { formatMatchPercent } from '@/lib/format'
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -41,6 +45,8 @@ function ReasonAccordionItem({
   score: number
   metrics: { label: string; value: string }[]
 }) {
+  const formatter = useFormatter()
+
   return (
     <AccordionItem value={value}>
       <AccordionTrigger>
@@ -49,7 +55,7 @@ function ReasonAccordionItem({
           {label}
         </span>
         <Badge variant={variantForScore(score)} className="font-display tabular-nums">
-          {Math.round(score * 100)}%
+          {formatMatchPercent(formatter, score)}
         </Badge>
       </AccordionTrigger>
       <AccordionContent>
@@ -65,6 +71,9 @@ function ReasonAccordionItem({
 }
 
 function InsightBody({ insight }: { insight: MatchInsight }) {
+  const translate = useTranslations('matches.insight')
+  const formatter = useFormatter()
+
   return (
     <div className="space-y-8">
       <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
@@ -73,33 +82,36 @@ function InsightBody({ insight }: { insight: MatchInsight }) {
 
       <div>
         <Heading as="h3" variant="subsection" className="mb-3 text-muted-foreground">
-          Why this percentage
+          {translate('whyThisPercentage')}
         </Heading>
         <Accordion type="multiple" className="rounded-lg border border-border px-4">
           <ReasonAccordionItem
             value="skills"
             icon={BarChart3}
-            label="Skills & experience fit"
+            label={translate('skillsFit')}
             reason={insight.skillsReason}
             score={insight.semanticScore}
             metrics={[
-              { label: 'Required skills', value: String(insight.requiredSkillsCount) },
-              { label: 'You matched', value: String(insight.matchingSkills.length) },
-              { label: 'Worth growing', value: String(insight.missingSkills.length) }
+              { label: translate('requiredSkills'), value: formatter.number(insight.requiredSkillsCount) },
+              { label: translate('youMatched'), value: formatter.number(insight.matchingSkills.length) },
+              { label: translate('worthGrowing'), value: formatter.number(insight.missingSkills.length) }
             ]}
           />
           <ReasonAccordionItem
             value="activity"
             icon={Users}
-            label="Interest from similar seekers"
+            label={translate('similarSeekers')}
             reason={insight.activityReason}
             score={insight.collaborativeScore}
             metrics={[
               {
-                label: 'Your activity logged',
-                value: `${insight.interactionCount} action${insight.interactionCount === 1 ? '' : 's'}`
+                label: translate('activityLogged'),
+                value: translate('actionCount', { count: insight.interactionCount })
               },
-              { label: 'Weight in overall score', value: `${Math.round(insight.collaborativeWeight * 100)}%` }
+              {
+                label: translate('overallWeight'),
+                value: formatMatchPercent(formatter, insight.collaborativeWeight)
+              }
             ]}
           />
         </Accordion>
@@ -111,6 +123,12 @@ function InsightBody({ insight }: { insight: MatchInsight }) {
 }
 
 export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTitle: string }) {
+  const translate = useTranslations('matches.insight')
+  const describeError = useErrorDescription()
+  const loadingSteps = useMemo(
+    () => MATCH_INSIGHT_LOADING_STEP_KEYS.map((key) => translate(`loadingSteps.${key}`)),
+    [translate]
+  )
   const { data, loading, error, refetch } = useQuery<JobMatchInsightQueryResult>(JOB_MATCH_INSIGHT_QUERY, {
     variables: { jobId }
   })
@@ -118,7 +136,7 @@ export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTi
   return (
     <section aria-labelledby="match-insight-heading">
       <Heading id="match-insight-heading" variant="title" className="mb-4">
-        Why this is a match
+        {translate('heading')}
       </Heading>
 
       {loading && !data ? (
@@ -126,12 +144,12 @@ export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTi
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">{jobTitle}</p>
-              <p className="text-xs text-muted-foreground">Analyzing this match</p>
+              <p className="text-xs text-muted-foreground">{translate('analyzing')}</p>
             </div>
             <BrandLoader size="sm" />
           </div>
           <div className="mt-5 border-t border-border pt-4">
-            <StepProgress steps={MATCH_INSIGHT_LOADING_STEPS} />
+            <StepProgress steps={loadingSteps} />
           </div>
         </div>
       ) : null}
@@ -141,8 +159,8 @@ export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTi
           <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <AlertTriangle className="size-5" />
           </span>
-          <ErrorMessage onRetry={refetch} retryLabel="Reload Insight">
-            Could not load this match&apos;s insight: {error.message}
+          <ErrorMessage onRetry={refetch} retryLabel={translate('reload')}>
+            {translate('loadFailed')} {describeError(error)}
           </ErrorMessage>
         </div>
       ) : null}

@@ -1,11 +1,14 @@
+import { useTranslations } from 'next-intl'
 import { PreferencesFields } from '@/components/profile-fields/preferences-fields'
 import { StepSection } from './step-section'
 
 export function PreferencesStep() {
+  const translate = useTranslations('onboarding.preferencesStep')
+
   return (
     <StepSection
-      title="What are you looking for?"
-      description="This keeps your matches from scoring high on skills alone when the location or setup doesn't fit."
+      title={translate('title')}
+      description={translate('description')}
     >
       <PreferencesFields />
     </StepSection>

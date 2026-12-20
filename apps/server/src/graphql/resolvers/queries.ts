@@ -1,4 +1,5 @@
 import { APPLICATION_STATUS_ORDER, MATCH_SCORE_THRESHOLDS, type Course } from '@angkop/shared'
+import { GraphQLError } from 'graphql'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import { skillGap as skillGapRequest } from '../../lib/ml-client'
@@ -314,7 +315,9 @@ export const queryResolvers = {
   // job that has since been removed are left out, so the rows and the total always agree.
   interactionHistory: async (_parent: unknown, args: InteractionHistoryArgs, context: GraphQLContext) => {
     if (args.eventType && !isInteractionEventType(args.eventType)) {
-      throw new Error(`eventType must be one of ${VALID_EVENT_TYPES.join(', ')}`)
+      throw new GraphQLError(`eventType must be one of ${VALID_EVENT_TYPES.join(', ')}`, {
+        extensions: { code: 'INVALID_EVENT_TYPE' }
+      })
     }
 
     const where = {

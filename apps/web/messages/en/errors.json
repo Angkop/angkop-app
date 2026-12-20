@@ -1,0 +1,16 @@
+{
+  "generic": "Something went wrong. Try again in a moment.",
+  "network": "Angkop could not be reached. Check your connection, then try again.",
+  "codes": {
+    "RESUME_FILE_MISSING": "Attach a PDF or DOCX resume file.",
+    "RESUME_FILE_UNSUPPORTED": "That file doesn’t look like a PDF or DOCX.",
+    "RESUME_PASSWORD_PROTECTED": "This PDF is password-protected. Remove the password, then try again.",
+    "RESUME_UNREADABLE": "Angkop couldn’t read this file.",
+    "RESUME_SCANNED": "This looks like a scanned or image-only document. Upload a text-based PDF or DOCX instead.",
+    "RESUME_COOLDOWN": "Wait a moment before uploading again.",
+    "RESUME_LIMIT_REACHED": "You’ve reached your resume import limit for now. Try again later.",
+    "RESUME_PARSING_PAUSED": "Resume reading is paused for now. Try again soon.",
+    "RESUME_PARSING_UNAVAILABLE": "Resume reading isn’t available right now.",
+    "INVALID_EVENT_TYPE": "That action isn’t supported."
+  }
+}

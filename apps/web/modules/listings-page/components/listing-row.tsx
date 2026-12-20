@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useApolloClient, useMutation } from '@apollo/client/react'
 import { Bookmark, BookmarkCheck, Building2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -13,6 +14,7 @@ import { invalidateCachedFields } from '@/lib/job-cache'
 import { SAVE_JOB_MUTATION } from '@/lib/job-matches'
 import { getStoredToken } from '@/lib/auth'
 import type { ListingSummary } from '../types'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 const MAX_VISIBLE_SKILLS = 6
 
@@ -23,6 +25,8 @@ export function ListingRow({
   listing: ListingSummary
   initiallySaved: boolean
 }) {
+  const translate = useTranslations('listings.row')
+  const describeError = useErrorDescription()
   const visibleSkills = listing.requiredSkills.slice(0, MAX_VISIBLE_SKILLS)
   const hiddenSkillCount = listing.requiredSkills.length - visibleSkills.length
   // Derived, not snapshotted — initiallySaved arrives from an async query that resolves
@@ -34,7 +38,7 @@ export function ListingRow({
 
   async function handleSave() {
     if (!getStoredToken()) {
-      toast.error('Sign in to save jobs')
+      toast.error(translate('signInToSave'))
       return
     }
     try {
@@ -42,10 +46,10 @@ export function ListingRow({
       setJustSaved(true)
       // Saved ids, the saved lists, the skill gap report and the matches feed all depend on this.
       invalidateCachedFields(apolloClient, SAVED_JOB_DERIVED_FIELDS)
-      toast.success('Saved to your applications')
+      toast.success(translate('saved'))
     } catch (error) {
-      toast.error('Could not save this job', {
-        description: error instanceof Error ? error.message : undefined
+      toast.error(translate('saveFailed'), {
+        description: describeError(error instanceof Error ? error : undefined)
       })
     }
   }
@@ -68,14 +72,14 @@ export function ListingRow({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={isSaved ? 'Saved to your applications' : 'Save job'}
+                aria-label={isSaved ? translate('saved') : translate('saveJob')}
                 disabled={isSaved || isSaving}
                 onClick={handleSave}
               >
                 {isSaved ? <BookmarkCheck className="size-4 text-primary" /> : <Bookmark className="size-4" />}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>{isSaved ? 'Saved to your applications' : 'Save job'}</TooltipContent>
+            <TooltipContent>{isSaved ? translate('saved') : translate('saveJob')}</TooltipContent>
           </Tooltip>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client'
 import type { MatchInsight } from '@angkop/shared'
+import type { Messages } from 'next-intl'
 
 export const JOB_MATCH_INSIGHT_QUERY = gql`
   query JobMatchInsight($jobId: ID!) {
@@ -21,9 +22,9 @@ export const JOB_MATCH_INSIGHT_QUERY = gql`
 
 export type JobMatchInsightQueryResult = { jobMatchInsight: MatchInsight }
 
-export const MATCH_INSIGHT_LOADING_STEPS = [
-  'Loading job details',
-  'Comparing skills & experience',
-  'Checking activity signals',
-  'Writing your personalized explanation'
-]
+export const MATCH_INSIGHT_LOADING_STEP_KEYS = [
+  'loadingJob',
+  'comparingSkills',
+  'checkingActivity',
+  'writingExplanation'
+] satisfies (keyof Messages['matches']['insight']['loadingSteps'])[]

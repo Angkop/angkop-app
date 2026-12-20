@@ -8,6 +8,7 @@ import { gql } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
 import { Menu, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import { BrandMark } from '@/components/brand-mark'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,7 @@ import { NAV_LINKS, WIDE_PAGE_PATHS } from '@/constants/nav'
 import { clearStoredToken, getStoredToken } from '@/lib/auth'
 import { supabaseClient } from '@/lib/supabase-client'
 import { cn, getInitials } from '@/lib/utils'
+import { LanguageSwitcher } from '@/components/language-switcher'
 
 const loadProfileSheet = () => import('@/modules/profile-page/profile-sheet').then((mod) => mod.ProfileSheet)
 
@@ -61,6 +63,7 @@ export function AppShell({
   requireAuth?: boolean
   mainClassName?: string
 }) {
+  const translate = useTranslations('nav')
   const router = useRouter()
   const pathname = usePathname()
   const [isChecking, setIsChecking] = useState(true)
@@ -116,7 +119,7 @@ export function AppShell({
       clearStoredToken()
       router.replace('/')
     } catch {
-      toast.error('Could not sign out')
+      toast.error(translate('signOutFailed'))
       setIsSigningOut(false)
     }
   }
@@ -125,34 +128,37 @@ export function AppShell({
     <div className="flex min-h-screen flex-col bg-background">
       {isSigningOut ? (
         <div className="fixed inset-0 z-50">
-          <PageLoader label="Signing you out…" />
+          <PageLoader label={translate('signingOut')} />
         </div>
       ) : null}
       <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="flex h-14 w-full items-center gap-2 px-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="flex items-center gap-2">
             <BrandMark />
-            <span className="font-display text-sm font-medium tracking-tight text-foreground">Angkop</span>
+            <span className="font-display text-sm font-medium tracking-tight text-foreground">
+              {translate('appName')}
+            </span>
           </Link>
 
-          <nav className="ml-6 hidden items-center gap-1 lg:flex">
+          <nav aria-label={translate('primaryNavigation')} className="ml-6 hidden items-center gap-1 lg:flex">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                  'rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   isActive(pathname, link.href)
                     ? 'bg-primary/10 text-primary'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                {link.label}
+                {translate(`links.${link.labelKey}`)}
               </Link>
             ))}
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
+            <LanguageSwitcher />
             {isChecking ? (
               <div className="size-9 animate-pulse rounded-full bg-muted" aria-hidden />
             ) : isAuthenticated ? (
@@ -161,7 +167,7 @@ export function AppShell({
                 onClick={handleOpenProfile}
                 onPointerEnter={preloadProfileSheet}
                 onFocus={preloadProfileSheet}
-                aria-label="Account, open profile"
+                aria-label={translate('openAccount')}
                 aria-haspopup="dialog"
                 className="flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -170,11 +176,13 @@ export function AppShell({
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden text-xs leading-none font-normal text-foreground sm:block">Account</span>
+                <span className="hidden text-xs leading-none font-normal text-foreground sm:block">
+                  {translate('account')}
+                </span>
               </button>
             ) : (
-              <Link href="/" className="text-sm font-medium text-primary hover:underline">
-                Sign in
+              <Link href="/" className="text-sm font-medium whitespace-nowrap text-primary hover:underline">
+                {translate('signIn')}
               </Link>
             )}
 
@@ -193,14 +201,14 @@ export function AppShell({
                   size="icon"
                   className="lg:hidden"
                   onClick={() => setMobileOpen((prev) => !prev)}
-                  aria-label="Toggle navigation"
+                  aria-label={translate('toggleNavigation')}
                   aria-expanded={mobileOpen}
                   aria-controls="mobile-nav"
                 >
                   {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{mobileOpen ? 'Close menu' : 'Open menu'}</TooltipContent>
+              <TooltipContent>{mobileOpen ? translate('closeMenu') : translate('openMenu')}</TooltipContent>
             </Tooltip>
           </div>
         </div>
@@ -220,7 +228,7 @@ export function AppShell({
                   )}
                 >
                   <Icon className="size-4" strokeWidth={1.75} fill={link.solidIcon ? 'currentColor' : 'none'} />
-                  {link.label}
+                  {translate(`links.${link.labelKey}`)}
                 </Link>
               )
             })}

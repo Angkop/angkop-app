@@ -3,6 +3,7 @@
 import type { ComponentProps, MouseEvent } from 'react'
 import Link, { useLinkStatus } from 'next/link'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { BrandLoader } from '@/components/brand-loader'
 
 // useLinkStatus only works from inside a <Link>, so the overlay is a child of NavLink. It is
@@ -29,14 +30,16 @@ function PendingOverlay({ label }: { label: string }) {
 // A next/link that shows the beaver loader from the click until the next page is ready,
 // instead of leaving the screen unchanged while a slow route loads.
 export function NavLink({
-  pendingLabel = 'Loading…',
+  pendingLabel,
   children,
   ...props
 }: ComponentProps<typeof Link> & { pendingLabel?: string }) {
+  const translate = useTranslations('common')
+
   return (
     <Link {...props}>
       {children}
-      <PendingOverlay label={pendingLabel} />
+      <PendingOverlay label={pendingLabel ?? translate('loading')} />
     </Link>
   )
 }

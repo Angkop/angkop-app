@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { BrandMark } from '@/components/brand-mark'
 import { ErrorMessage } from '@/components/error-message'
 import { Button } from '@/components/ui/button'
@@ -6,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { BeaverStage } from './beaver-stage'
 import { GoogleIcon } from './google-icon'
 import { RISE } from './rise'
+import { LanguageSwitcher } from '@/components/language-switcher'
 
 export function SignInPanel({
   isLoading,
@@ -16,11 +18,14 @@ export function SignInPanel({
   error: string | null
   onSignIn: () => void
 }) {
+  const translate = useTranslations('login')
+
   return (
     <main className="angkop-login relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
       <header className="mx-auto flex w-full max-w-7xl items-center gap-2.5 px-6 py-8 sm:px-12">
         <BrandMark className="size-9" />
-        <span className="text-lg font-semibold tracking-tight">Angkop</span>
+        <span className="text-lg font-semibold tracking-tight">{translate('appName')}</span>
+        <LanguageSwitcher className="ml-auto" />
       </header>
 
       {/* Bottom padding on small screens keeps the form clear of the stage below it: the scene plus
@@ -33,19 +38,20 @@ export function SignInPanel({
               'text-hero font-semibold tracking-tight'
             )}
           >
-            <span className="whitespace-nowrap">
-              Matches that{' '}
-              <Highlighter animationDuration={1800} repeatInterval={5000}>
-                actually fit
-              </Highlighter>
-              ,
+            <span className="sm:whitespace-nowrap">
+              {translate.rich('headlineFirst', {
+                highlight: (chunks) => (
+                  <Highlighter animationDuration={1800} repeatInterval={5000}>
+                    {chunks}
+                  </Highlighter>
+                )
+              })}
             </span>
             <br />
-            not just keywords that match.
+            {translate('headlineSecond')}
           </h1>
           <p className={cn(RISE, 'mt-6 max-w-md text-lg text-muted-foreground [animation-delay:80ms]')}>
-            Angkop ranks job postings against your real skills and experience, then shows you exactly
-            what&apos;s missing for the ones you want.
+            {translate('description')}
           </p>
 
           <div className={cn(RISE, 'mt-10 flex max-w-sm flex-col gap-2 [animation-delay:160ms]')}>
@@ -56,7 +62,7 @@ export function SignInPanel({
               disabled={isLoading}
             >
               <GoogleIcon className="size-4" />
-              {isLoading ? 'Signing in…' : 'Continue with Google'}
+              {isLoading ? translate('signingIn') : translate('continueWithGoogle')}
             </Button>
             {error && <ErrorMessage>{error}</ErrorMessage>}
           </div>

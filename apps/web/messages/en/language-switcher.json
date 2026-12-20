@@ -1,0 +1,9 @@
+{
+  "changeLanguage": "Change Language",
+  "saveFailed": "Could not change the language",
+  "saveFailedDescription": "Check your connection, then try again.",
+  "names": {
+    "en": "English",
+    "fil": "Filipino"
+  }
+}

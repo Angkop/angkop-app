@@ -1,0 +1,22 @@
+{
+  "loading": "Naglo-load…",
+  "confirm": "Kumpirmahin",
+  "cancel": "Kanselahin",
+  "previous": "Nakaraan",
+  "next": "Susunod",
+  "pageOfTotal": "Pahina {page} ng {pageCount}",
+  "appName": "Angkop",
+  "reloadPage": "I-reload ang Pahina",
+  "temporaryError": "Kadalasan ay pansamantala lang ito. Mag-reload para subukan ulit.",
+  "dismissConfirm": {
+    "groupLabel": "Kumpirmahin ang pag-dismiss",
+    "message": "I-dismiss ang <emphasis>{title}</emphasis> sa {company}? Hindi na ito lalabas sa mga match mo.",
+    "dismissing": "Dini-dismiss…",
+    "dismissJob": "I-dismiss ang Trabaho",
+    "keepJob": "Panatilihin ang Trabaho"
+  },
+  "routeErrors": {
+    "page": "Hindi ma-load ang pahinang ito",
+    "listings": "Hindi ma-load ang mga listing"
+  }
+}

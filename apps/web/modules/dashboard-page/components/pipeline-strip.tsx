@@ -2,6 +2,7 @@
 
 import { ArrowRight, ClipboardList } from 'lucide-react'
 import { useQuery } from '@apollo/client/react'
+import { useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorMessage } from '@/components/error-message'
 import { NavLink } from '@/components/nav-link'
@@ -11,10 +12,13 @@ import type { DashboardPipelineQueryResult } from '../types'
 import { PipelineSkeleton } from './dashboard-skeleton'
 import { PipelineFlow } from './pipeline-flow'
 import { Heading } from '@/components/common/typography'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 // Fetches the per-status counts (the server returns them in pipeline order) and hands them to
 // PipelineFlow to draw.
 export function PipelineStrip() {
+  const translate = useTranslations('dashboard')
+  const describeError = useErrorDescription()
   // Cached numbers show immediately and are refreshed in the background, since a status
   // changed on the Applications page should be reflected when the seeker comes back here.
   const { data, error, refetch } = useQuery<DashboardPipelineQueryResult>(DASHBOARD_PIPELINE_QUERY, {
@@ -24,8 +28,8 @@ export function PipelineStrip() {
   if (!data && !error) return <PipelineSkeleton />
   if (!data) {
     return (
-      <ErrorMessage onRetry={refetch} retryLabel="Reload Pipeline">
-        Could not load your applications: {error?.message}
+      <ErrorMessage onRetry={refetch} retryLabel={translate('pipeline.reload')}>
+        {translate('pipeline.loadFailed')} {describeError(error)}
       </ErrorMessage>
     )
   }
@@ -35,14 +39,14 @@ export function PipelineStrip() {
   return (
     <section aria-labelledby="pipeline-heading">
       <div className="mb-3 flex items-center justify-between">
-        <Heading id="pipeline-heading">Application Pipeline</Heading>
+        <Heading id="pipeline-heading">{translate('pipeline.heading')}</Heading>
         {total > 0 ? (
           <NavLink
             href="/applications"
-            pendingLabel="Loading applications…"
+            pendingLabel={translate('loadingApplications')}
             className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
-            View Applications
+            {translate('pipeline.viewApplications')}
             <ArrowRight className="size-3.5" />
           </NavLink>
         ) : null}
@@ -51,15 +55,15 @@ export function PipelineStrip() {
       {total === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title="No applications tracked yet"
-          description="Save a job from your matches and it will appear here, ready to move through each stage."
+          title={translate('pipeline.emptyTitle')}
+          description={translate('pipeline.emptyDescription')}
           action={
             <NavLink
               href="/matches"
-              pendingLabel="Loading matches…"
+              pendingLabel={translate('loadingMatches')}
               className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
-              View Matches
+              {translate('pipeline.viewMatches')}
             </NavLink>
           }
         />

@@ -61,10 +61,10 @@ function buildTable(label: string) {
 const point = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
 // Digital marketing: a monitor of climbing bars, a keyboard the paws type on, a megaphone.
-function buildMarketingDesk(): Desk {
+function buildMarketingDesk(label: string): Desk {
   const primary = readToken('--primary')
   const foreground = readToken('--foreground')
-  const group = buildTable('Digital marketing')
+  const group = buildTable(label)
   const plastic = new THREE.MeshStandardMaterial({ color: readToken('--background'), roughness: 0.5 })
   const dark = new THREE.MeshStandardMaterial({ color: foreground, roughness: 0.5 })
   const accent = new THREE.MeshStandardMaterial({ color: primary, roughness: 0.5 })
@@ -118,8 +118,8 @@ function buildMarketingDesk(): Desk {
 }
 
 // Construction: a drafting board with a plan on it, a wall that goes up brick by brick, a hammer.
-function buildConstructionDesk(): Desk {
-  const group = buildTable('Construction')
+function buildConstructionDesk(label: string): Desk {
+  const group = buildTable(label)
   const plastic = new THREE.MeshStandardMaterial({ color: readToken('--background'), roughness: 0.6 })
   const dark = new THREE.MeshStandardMaterial({ color: readToken('--foreground'), roughness: 0.5 })
   const wood = new THREE.MeshStandardMaterial({ color: readToken('--accent-foreground'), roughness: 0.8 })
@@ -218,4 +218,9 @@ function buildConstructionDesk(): Desk {
   }
 }
 
-export const buildDesks = (): Desk[] => [buildMarketingDesk(), buildConstructionDesk()]
+export type DeskLabels = { marketing: string; construction: string }
+
+export const buildDesks = ({ marketing, construction }: DeskLabels): Desk[] => [
+  buildMarketingDesk(marketing),
+  buildConstructionDesk(construction)
+]

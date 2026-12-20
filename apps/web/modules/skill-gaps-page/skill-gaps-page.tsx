@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@apollo/client/react'
 import type { Course } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
@@ -12,8 +13,9 @@ import { StepProgress } from '@/components/step-progress'
 import { SkillGapCard } from './components/skill-gap-card'
 import { SkillGapsSkeleton } from './components/skill-gaps-skeleton'
 import { PAGE_SIZE } from './constants'
-import { SKILL_GAPS_LOADING_STEPS, SKILL_GAPS_QUERY } from './queries'
+import { SKILL_GAPS_LOADING_STEP_KEYS, SKILL_GAPS_QUERY } from './queries'
 import type { SkillGapsQueryResult } from './types'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 // Only needed once the user actually clicks into a specific skill gap, not on every
 // skill-gaps page load.
@@ -31,6 +33,12 @@ const CourseDetailDialog = dynamic(
 const RECOMPUTE_REVEAL_DELAY_MS = 400
 
 export function SkillGapsPage() {
+  const translate = useTranslations('skillGaps')
+  const describeError = useErrorDescription()
+  const loadingSteps = useMemo(
+    () => SKILL_GAPS_LOADING_STEP_KEYS.map((key) => translate(`loadingSteps.${key}`)),
+    [translate]
+  )
   const [selected, setSelected] = useState<{ course: Course; skill: string } | null>(null)
   const [page, setPage] = useState(1)
   const [isRecomputing, setIsRecomputing] = useState(false)
@@ -59,8 +67,8 @@ export function SkillGapsPage() {
   return (
     <div>
       <PageHeader
-        title="Skill Gap Report"
-        description="See what's missing for your saved jobs, and the courses that can close the gap."
+        title={translate('title')}
+        description={translate('description')}
       />
 
       {isInitialLoad ? (
@@ -68,31 +76,29 @@ export function SkillGapsPage() {
           <div className="rounded-lg border border-border p-5">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground">Building your skill gap report</p>
-                <p className="text-xs text-muted-foreground">Based on your saved jobs</p>
+                <p className="text-sm font-medium text-foreground">{translate('building')}</p>
+                <p className="text-xs text-muted-foreground">{translate('basedOnSavedJobs')}</p>
               </div>
               <BrandLoader size="sm" />
             </div>
             <div className="mt-5 border-t border-border pt-4">
-              <StepProgress steps={SKILL_GAPS_LOADING_STEPS} />
+              <StepProgress steps={loadingSteps} />
             </div>
           </div>
         ) : (
           <SkillGapsSkeleton />
         )
       ) : error ? (
-        <ErrorMessage onRetry={refetch} retryLabel="Reload Skill Gaps">
-          Could not load skill gaps: {error.message}
+        <ErrorMessage onRetry={refetch} retryLabel={translate('reload')}>
+          {translate('loadFailed')} {describeError(error)}
         </ErrorMessage>
       ) : savedJobCount === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No saved jobs yet. Save a job from your matches to get a skill gap report based on what it actually
-          requires.
+          {translate('noSavedJobs')}
         </p>
       ) : gaps.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No skill gaps found against your saved jobs right now. Your profile already covers what they&apos;re
-          looking for.
+          {translate('noGaps')}
         </p>
       ) : (
         <div className="flex flex-col gap-3">

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Eye, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import type { SavedJob } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { ChipList } from '@/components/chip-list'
 import { DateInput } from '@/components/common/form/date-input'
 import { SelectInput } from '@/components/common/form/select-input'
@@ -11,7 +12,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { FormField } from '@/components/form-field'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { STATUS_OPTIONS } from '../constants'
+import { useStatusOptions } from '../hooks/use-status-options'
 import type { ApplicationRowHandlers, ApplicationRowPending } from '../types'
 import { isApplicationStatus } from '../utils'
 
@@ -38,14 +39,17 @@ export function ApplicationStatusField({
   pending: ApplicationRowPending
   hideLabel?: boolean
 }) {
+  const translate = useTranslations('applications.table')
+  const statusOptions = useStatusOptions()
+
   return (
-    <FormField id={`status-${savedJob.id}${hideLabel ? '-table' : ''}`} label='Status' size='sm' hideLabel={hideLabel}>
+    <FormField id={`status-${savedJob.id}${hideLabel ? '-table' : ''}`} label={translate('status')} size='sm' hideLabel={hideLabel}>
       {(controlProps) => (
         <SelectInput
           {...controlProps}
           className='h-9 w-full px-3 py-2'
           value={savedJob.status}
-          options={STATUS_OPTIONS}
+          options={statusOptions}
           disabled={pending.status}
           onValueChange={(value) => {
             if (isApplicationStatus(value)) handlers.onStatusChange(savedJob.job.id, value)
@@ -67,10 +71,12 @@ export function ApplicationInterviewDateField({
   pending: ApplicationRowPending
   hideLabel?: boolean
 }) {
+  const translate = useTranslations('applications.table')
+
   return (
     <FormField
       id={`interview-date-${savedJob.id}${hideLabel ? '-table' : ''}`}
-      label='Interview date'
+      label={translate('interviewDate')}
       size='sm'
       hideLabel={hideLabel}
     >
@@ -96,12 +102,14 @@ export function ApplicationTags({
   handlers: ApplicationRowHandlers
   pending: ApplicationRowPending
 }) {
+  const translate = useTranslations('applications.table')
+
   return (
     <ChipList
       items={savedJob.tags}
       onAdd={(tag) => handlers.onAddTag(savedJob.job.id, tag)}
       onRemove={(tag) => handlers.onRemoveTag(savedJob.job.id, tag)}
-      placeholder='e.g. Dream job'
+      placeholder={translate('tagPlaceholder')}
       removingItem={pending.removingTag}
     />
   )
@@ -117,6 +125,7 @@ export function ApplicationActions({
   handlers: ApplicationRowHandlers
   pending: ApplicationRowPending
 }) {
+  const translate = useTranslations('applications.table')
   const [confirmUnsaveOpen, setConfirmUnsaveOpen] = useState(false)
 
   return (
@@ -126,36 +135,39 @@ export function ApplicationActions({
           <Button
             variant='ghost'
             size='icon-sm'
-            aria-label={`View match details for ${savedJob.job.title}`}
+            aria-label={translate('viewDetailsFor', { title: savedJob.job.title })}
             onClick={() => handlers.onViewInsight(savedJob)}
           >
             <Eye className='size-4' />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>View match details</TooltipContent>
+        <TooltipContent>{translate('viewDetails')}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant='ghost'
             size='icon-sm'
-            aria-label={`Remove application for ${savedJob.job.title}`}
+            aria-label={translate('removeFor', { title: savedJob.job.title })}
             disabled={pending.unsave}
             onClick={() => setConfirmUnsaveOpen(true)}
           >
             <Trash2 className='size-4' />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Remove application</TooltipContent>
+        <TooltipContent>{translate('remove')}</TooltipContent>
       </Tooltip>
 
       <ConfirmDialog
         open={confirmUnsaveOpen}
         onOpenChange={setConfirmUnsaveOpen}
-        title='Remove this application?'
-        description={`"${savedJob.job.title}" at ${savedJob.job.company} will be removed from your tracked applications, including its status, tags, and interview date.`}
-        confirmLabel='Remove'
-        confirmingLabel='Removing…'
+        title={translate('removeTitle')}
+        description={translate('removeDescription', {
+          title: savedJob.job.title,
+          company: savedJob.job.company
+        })}
+        confirmLabel={translate('removeConfirm')}
+        confirmingLabel={translate('removing')}
         isConfirming={pending.unsave}
         onConfirm={async () => {
           await handlers.onUnsave(savedJob.job.id)

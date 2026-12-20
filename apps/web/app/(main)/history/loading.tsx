@@ -1,10 +1,13 @@
+import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/page-header'
 import { HistorySkeleton } from '@/modules/history-page/components/history-skeleton'
 
 export default function Loading() {
+  const translate = useTranslations('history')
+
   return (
     <div>
-      <PageHeader title='History' description='Everything you have done on Angkop, and how far you have come.' />
+      <PageHeader title={translate('title')} description={translate('description')} />
       <HistorySkeleton />
     </div>
   )

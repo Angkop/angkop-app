@@ -1,0 +1,68 @@
+{
+  "matchLabels": {
+    "strong": "Strong Match",
+    "partial": "Partial Match",
+    "weak": "Weak Match"
+  },
+  "interactionEvents": {
+    "view": "Viewed",
+    "save": "Saved",
+    "apply": "Applied",
+    "dismiss": "Dismissed"
+  },
+  "careerLevels": {
+    "STUDENT": "Student",
+    "ENTRY_LEVEL": "Entry level",
+    "JUNIOR": "Junior",
+    "MID_LEVEL": "Mid level",
+    "SENIOR": "Senior",
+    "LEAD": "Lead",
+    "MANAGER": "Manager"
+  },
+  "workSetups": {
+    "REMOTE": "Remote",
+    "HYBRID": "Hybrid",
+    "ONSITE": "Onsite"
+  },
+  "employmentTypes": {
+    "FULL_TIME": "Full-time",
+    "PART_TIME": "Part-time",
+    "CONTRACT": "Contract",
+    "INTERNSHIP": "Internship",
+    "FREELANCE": "Freelance"
+  },
+  "salaryPeriodSuffixes": {
+    "HOURLY": "/hr",
+    "DAILY": "/day",
+    "MONTHLY": "/mo",
+    "YEARLY": "/yr"
+  },
+  "skillLevels": {
+    "BEGINNER": "Beginner",
+    "INTERMEDIATE": "Intermediate",
+    "ADVANCED": "Advanced"
+  },
+  "languageProficiencies": {
+    "BASIC": "Basic",
+    "CONVERSATIONAL": "Conversational",
+    "PROFESSIONAL": "Professional",
+    "NATIVE": "Native"
+  },
+  "applicationStatuses": {
+    "PENDING": "Pending",
+    "APPLIED": "Applied",
+    "AWAITING_INTERVIEW": "Awaiting interview",
+    "ONGOING_INTERVIEW": "Ongoing interview",
+    "INTERVIEWED": "Interviewed",
+    "SUCCESSFUL": "Successful",
+    "UNSUCCESSFUL": "Unsuccessful"
+  },
+  "descriptionCategories": {
+    "overview": "Overview",
+    "responsibilities": "Responsibilities",
+    "requirements": "Requirements",
+    "nice-to-have": "Nice to have",
+    "benefits": "Benefits",
+    "other": "Additional details"
+  }
+}

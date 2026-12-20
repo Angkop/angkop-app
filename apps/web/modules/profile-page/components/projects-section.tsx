@@ -4,7 +4,7 @@ import { SectionEmpty } from './section-empty'
 import type { MeProfile } from '../types'
 
 export function ProjectsSection({ projects }: { projects: MeProfile['projects'] }) {
-  if (projects.length === 0) return <SectionEmpty noun="projects" />
+  if (projects.length === 0) return <SectionEmpty section="projects" />
 
   return (
     <div className="flex flex-col gap-4">

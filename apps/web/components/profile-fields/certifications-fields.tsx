@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useFieldArray, useFormContext } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 import { FIELD_TYPE } from '@/components/common/form/constants/field-type'
 import { Button } from '@/components/ui/button'
 import { EMPTY_CERTIFICATION, type ProfileFormValues } from '@/lib/profile-form'
@@ -7,6 +8,7 @@ import { Entry, EntryList } from './entry'
 import { ProfileField } from './profile-field'
 
 export function CertificationsFields() {
+  const translate = useTranslations('profile.fields')
   const { control } = useFormContext<ProfileFormValues>()
   const { fields, append, remove } = useFieldArray({ control, name: 'certifications' })
 
@@ -16,43 +18,43 @@ export function CertificationsFields() {
         {fields.map((field, index) => (
           <Entry
             key={field.id}
-            title={`Certification ${index + 1}`}
-            removeLabel="Remove certification"
+            title={translate('certificationEntry', { number: index + 1 })}
+            removeLabel={translate('removeCertification')}
             onRemove={() => remove(index)}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <ProfileField
                 fieldType={FIELD_TYPE.TEXT_INPUT}
                 name={`certifications.${index}.name`}
-                label="Certification name"
-                placeholder="e.g. AWS Cloud Practitioner"
+                label={translate('certificationName')}
+                placeholder={translate('certificationNamePlaceholder')}
               />
               <ProfileField
                 fieldType={FIELD_TYPE.TEXT_INPUT}
                 name={`certifications.${index}.issuer`}
-                label="Issuer"
-                placeholder="e.g. Amazon Web Services"
+                label={translate('issuer')}
+                placeholder={translate('issuerPlaceholder')}
               />
               <ProfileField
                 fieldType={FIELD_TYPE.MONTH}
                 name={`certifications.${index}.issueDate`}
-                label="Issue date"
+                label={translate('issueDate')}
               />
               <ProfileField
                 fieldType={FIELD_TYPE.MONTH}
                 name={`certifications.${index}.expirationDate`}
-                label="Expiration date"
+                label={translate('expirationDate')}
               />
               <ProfileField
                 fieldType={FIELD_TYPE.TEXT_INPUT}
                 name={`certifications.${index}.credentialId`}
-                label="Credential ID"
+                label={translate('credentialId')}
               />
               <ProfileField
                 fieldType={FIELD_TYPE.TEXT_INPUT}
                 name={`certifications.${index}.credentialUrl`}
-                label="Credential URL"
-                placeholder="https://"
+                label={translate('credentialUrl')}
+                placeholder={translate('linkPlaceholder')}
               />
             </div>
           </Entry>
@@ -60,7 +62,7 @@ export function CertificationsFields() {
       </EntryList>
       <Button type="button" variant="outline" size="sm" onClick={() => append(EMPTY_CERTIFICATION)}>
         <Plus className="size-3.5" />
-        Add certification
+        {translate('addCertification')}
       </Button>
     </div>
   )

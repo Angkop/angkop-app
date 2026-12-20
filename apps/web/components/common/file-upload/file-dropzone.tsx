@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { CloudUpload } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 // A dashed drop zone that is also a button: click it or drop files on it. It only hands back what
@@ -12,7 +13,7 @@ export function FileDropzone({
   multiple = false,
   disabled = false,
   invalid = false,
-  title = 'Click to upload, or drag and drop',
+  title,
   hint,
   className
 }: {
@@ -25,6 +26,7 @@ export function FileDropzone({
   hint?: string
   className?: string
 }) {
+  const translate = useTranslations('controls.fileUpload')
   const [isDragging, setIsDragging] = useState(false)
 
   function handleFiles(fileList: FileList | null) {
@@ -56,7 +58,7 @@ export function FileDropzone({
       )}
     >
       <CloudUpload className={cn('size-8', isDragging ? 'text-primary' : 'text-muted-foreground')} />
-      <span className='text-sm font-medium text-foreground'>{title}</span>
+      <span className='text-sm font-medium text-foreground'>{title ?? translate('dropzoneTitle')}</span>
       {hint ? <span className='text-xs text-muted-foreground'>{hint}</span> : null}
       <input
         type='file'

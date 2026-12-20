@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Check, Loader2, Plus, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,7 @@ export function ChipList({
   placeholder: string
   removingItem?: string | null
 }) {
+  const translate = useTranslations('controls.chipList')
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
 
@@ -50,7 +52,7 @@ export function ChipList({
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  aria-label={isRemoving ? `Removing ${item}` : `Remove ${item}`}
+                  aria-label={isRemoving ? translate('removing', { item }) : translate('removeItem', { item })}
                   disabled={isRemoving}
                   onClick={() => onRemove(item)}
                   className="touch-target relative flex size-4 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
@@ -58,7 +60,7 @@ export function ChipList({
                   {isRemoving ? <Loader2 className="size-3 animate-spin" /> : <X className="size-2.5" strokeWidth={3} />}
                 </button>
               </TooltipTrigger>
-              <TooltipContent>Remove</TooltipContent>
+              <TooltipContent>{translate('remove')}</TooltipContent>
             </Tooltip>
           </Badge>
         )
@@ -80,7 +82,7 @@ export function ChipList({
             type="button"
             variant="default"
             size="icon-sm"
-            aria-label="Confirm tag"
+            aria-label={translate('confirm')}
             className="size-7"
             onClick={commit}
           >
@@ -90,7 +92,7 @@ export function ChipList({
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Cancel adding tag"
+            aria-label={translate('cancel')}
             className="size-7"
             onClick={cancel}
           >
@@ -104,7 +106,7 @@ export function ChipList({
           className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-foreground/30 hover:text-foreground"
         >
           <Plus className="size-3" />
-          Add
+          {translate('add')}
         </button>
       )}
     </div>

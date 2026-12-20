@@ -1,0 +1,9 @@
+{
+  "changeLanguage": "Palitan ang Wika",
+  "saveFailed": "Hindi mapalitan ang wika",
+  "saveFailedDescription": "Tingnan ang iyong koneksyon, saka subukan ulit.",
+  "names": {
+    "en": "English",
+    "fil": "Filipino"
+  }
+}

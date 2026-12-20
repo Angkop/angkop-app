@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { StatStrip } from '@/components/stat-strip'
 
 type SavedJobStats = {
@@ -8,13 +9,15 @@ type SavedJobStats = {
 }
 
 export function ApplicationStatsRow({ stats }: { stats: SavedJobStats }) {
+  const translate = useTranslations('applications.stats')
+
   return (
     <StatStrip
       items={[
-        { label: 'Total applications', value: stats.total, caption: "Jobs you're tracking" },
-        { label: 'In progress', value: stats.inProgress, caption: 'Applied through interviewed' },
-        { label: 'Interviews scheduled', value: stats.upcomingInterviews, caption: 'With a set interview date' },
-        { label: 'Successful', value: stats.successful, caption: 'Offers and acceptances' }
+        { label: translate('total'), value: stats.total, caption: translate('totalCaption') },
+        { label: translate('inProgress'), value: stats.inProgress, caption: translate('inProgressCaption') },
+        { label: translate('interviews'), value: stats.upcomingInterviews, caption: translate('interviewsCaption') },
+        { label: translate('successful'), value: stats.successful, caption: translate('successfulCaption') }
       ]}
     />
   )

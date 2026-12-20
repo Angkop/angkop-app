@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 
 // onRetry and retryLabel come as a pair, so a retry button always says what it reloads.
@@ -14,6 +15,7 @@ type RetryProps =
   | { onRetry?: undefined; retryLabel?: undefined }
 
 export function ErrorMessage({ children, onRetry, retryLabel }: { children: ReactNode } & RetryProps) {
+  const translate = useTranslations('common')
   const [isRetrying, setIsRetrying] = useState(false)
 
   async function handleRetry() {
@@ -33,7 +35,7 @@ export function ErrorMessage({ children, onRetry, retryLabel }: { children: Reac
       <p className="text-sm text-destructive">{children}</p>
       {onRetry && retryLabel ? (
         <Button type="button" variant="outline" size="sm" onClick={handleRetry} disabled={isRetrying}>
-          {isRetrying ? 'Loading…' : retryLabel}
+          {isRetrying ? translate('loading') : retryLabel}
         </Button>
       ) : null}
     </div>

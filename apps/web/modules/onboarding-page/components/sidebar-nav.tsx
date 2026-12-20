@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Check } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { BrandMark } from '@/components/brand-mark'
 import { cn } from '@/lib/utils'
 import { STEPS } from '../constants'
@@ -14,6 +15,8 @@ export function SidebarNav({
   onStepClick: (index: number) => void
   disabled?: boolean
 }) {
+  const translate = useTranslations('onboarding')
+
   return (
     <aside className="hidden flex-col justify-between overflow-y-auto bg-primary p-12 text-primary-foreground lg:flex">
       <div>
@@ -22,25 +25,25 @@ export function SidebarNav({
           className="inline-flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/60"
         >
           <BrandMark className="size-8" />
-          <span className="pt-2 font-display text-xl font-medium tracking-tight">Angkop</span>
+          <span className="pt-2 font-display text-xl font-medium tracking-tight">{translate('sidebar.appName')}</span>
         </Link>
 
         <div className="mt-12">
           <Heading as="h1" variant="page" className="text-3xl text-primary-foreground">
-            Set up your profile
+            {translate('sidebar.title')}
           </Heading>
           <p className="mt-2 text-sm text-primary-foreground/70">
-            The more we know, the better your matches. Jump to any step, in any order.
+            {translate('sidebar.description')}
           </p>
         </div>
 
         <div className="mt-8">
           <p className="text-xs font-medium text-primary-foreground/70">
-            Step {step + 1} of {STEPS.length}
+            {translate('stepOfTotal', { step: step + 1, total: STEPS.length })}
           </p>
           <div
             role="progressbar"
-            aria-label="Onboarding progress"
+            aria-label={translate('sidebar.progress')}
             aria-valuemin={1}
             aria-valuemax={STEPS.length}
             aria-valuenow={step + 1}
@@ -58,7 +61,7 @@ export function SidebarNav({
           </div>
         </div>
 
-        <nav aria-label="Onboarding steps" className="mt-8">
+        <nav aria-label={translate('sidebar.stepsLabel')} className="mt-8">
           <ol>
             {STEPS.map((s, index) => {
               const Icon = s.icon
@@ -87,7 +90,7 @@ export function SidebarNav({
                     >
                       {isDone ? <Check className="size-3.5" strokeWidth={3} /> : <Icon className="size-3.5" />}
                     </span>
-                    {s.label}
+                    {translate(`steps.${s.id}`)}
                   </button>
                   {isLast ? null : (
                     <span
@@ -105,7 +108,7 @@ export function SidebarNav({
         </nav>
       </div>
 
-      <p className="mt-8 text-xs text-primary-foreground/60">Everything you add here stays editable from Profile.</p>
+      <p className="mt-8 text-xs text-primary-foreground/60">{translate('sidebar.footer')}</p>
     </aside>
   )
 }

@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { BookOpen, ChevronRight, GraduationCap } from 'lucide-react'
 import type { Course, SkillGap } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 
 function CourseRow({ course, onSelect }: { course: Course; onSelect: (course: Course) => void }) {
   return (
@@ -32,11 +33,15 @@ export function SkillGapCard({
   gap: SkillGap
   onSelectCourse: (course: Course, skill: string) => void
 }) {
+  const translate = useTranslations('skillGaps')
+
   return (
     <div className="rounded-lg border border-border p-4">
       <div className="flex items-center gap-2">
         <GraduationCap className="size-4 shrink-0 text-primary" />
-        <p className="font-display text-sm font-medium text-foreground">Add {gap.skill}</p>
+        <p className="font-display text-sm font-medium text-foreground">
+          {translate('addSkill', { skill: gap.skill })}
+        </p>
       </div>
       {gap.courses.length > 0 ? (
         <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">

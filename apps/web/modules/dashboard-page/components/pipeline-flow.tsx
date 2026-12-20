@@ -1,4 +1,4 @@
-import { APPLICATION_STATUS_LABELS } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { PipelineStatusCount } from '../types'
 
@@ -11,8 +11,13 @@ function isStage({ status }: PipelineStatusCount) {
 // A journey, not a table of counts: each stage is a node on a line, filled once at least one
 // application is there. Stacked down the left on a phone, laid out in a row from `sm` up.
 export function PipelineFlow({ statusCounts }: { statusCounts: PipelineStatusCount[] }) {
-  const stages = statusCounts.filter(isStage)
-  const unsuccessful = statusCounts.find((entry) => entry.status === 'UNSUCCESSFUL')?.count ?? 0
+  const translate = useTranslations()
+  const stages: PipelineStatusCount[] = []
+  let unsuccessful = 0
+  for (const entry of statusCounts) {
+    if (isStage(entry)) stages.push(entry)
+    else if (entry.status === 'UNSUCCESSFUL') unsuccessful = entry.count
+  }
 
   return (
     <div>
@@ -33,7 +38,7 @@ export function PipelineFlow({ statusCounts }: { statusCounts: PipelineStatusCou
               {count}
             </span>
             <span className={cn('text-xs text-balance', count > 0 ? 'text-foreground' : 'text-muted-foreground')}>
-              {APPLICATION_STATUS_LABELS[status]}
+              {translate(`options.applicationStatuses.${status}`)}
             </span>
 
             {/* Line to the next stage: down on a phone, across from `sm` up. None after the last. */}
@@ -49,8 +54,10 @@ export function PipelineFlow({ statusCounts }: { statusCounts: PipelineStatusCou
 
       {unsuccessful > 0 ? (
         <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">{unsuccessful}</span>{' '}
-          {APPLICATION_STATUS_LABELS.UNSUCCESSFUL.toLowerCase()}
+          {translate.rich('dashboard.pipeline.unsuccessfulCount', {
+            count: unsuccessful,
+            emphasis: (chunks) => <span className="font-medium text-foreground tabular-nums">{chunks}</span>
+          })}
         </p>
       ) : null}
     </div>

@@ -577,3 +577,35 @@ export function findDescriptionCategoryByHeading(heading: string | null): Descri
     null
   )
 }
+
+// Stable codes for errors a user can see. The server sends one with each such error (GraphQL
+// `extensions.code`, or `code` in a REST error body) and the web shows the translated message
+// for it, so the user never reads the server's English text.
+export type ApiErrorCode =
+  | 'RESUME_FILE_MISSING'
+  | 'RESUME_FILE_UNSUPPORTED'
+  | 'RESUME_PASSWORD_PROTECTED'
+  | 'RESUME_UNREADABLE'
+  | 'RESUME_SCANNED'
+  | 'RESUME_COOLDOWN'
+  | 'RESUME_LIMIT_REACHED'
+  | 'RESUME_PARSING_PAUSED'
+  | 'RESUME_PARSING_UNAVAILABLE'
+  | 'INVALID_EVENT_TYPE'
+
+export const API_ERROR_CODES: ApiErrorCode[] = [
+  'RESUME_FILE_MISSING',
+  'RESUME_FILE_UNSUPPORTED',
+  'RESUME_PASSWORD_PROTECTED',
+  'RESUME_UNREADABLE',
+  'RESUME_SCANNED',
+  'RESUME_COOLDOWN',
+  'RESUME_LIMIT_REACHED',
+  'RESUME_PARSING_PAUSED',
+  'RESUME_PARSING_UNAVAILABLE',
+  'INVALID_EVENT_TYPE'
+]
+
+export function isApiErrorCode(value: string): value is ApiErrorCode {
+  return API_ERROR_CODES.some((code) => code === value)
+}

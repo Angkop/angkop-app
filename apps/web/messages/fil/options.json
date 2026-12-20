@@ -1,0 +1,68 @@
+{
+  "matchLabels": {
+    "strong": "Malakas na Match",
+    "partial": "Bahagyang Match",
+    "weak": "Mahinang Match"
+  },
+  "interactionEvents": {
+    "view": "Tiningnan",
+    "save": "Na-save",
+    "apply": "Nag-apply",
+    "dismiss": "Na-dismiss"
+  },
+  "careerLevels": {
+    "STUDENT": "Estudyante",
+    "ENTRY_LEVEL": "Entry level",
+    "JUNIOR": "Junior",
+    "MID_LEVEL": "Mid level",
+    "SENIOR": "Senior",
+    "LEAD": "Lead",
+    "MANAGER": "Manager"
+  },
+  "workSetups": {
+    "REMOTE": "Remote",
+    "HYBRID": "Hybrid",
+    "ONSITE": "Onsite"
+  },
+  "employmentTypes": {
+    "FULL_TIME": "Full-time",
+    "PART_TIME": "Part-time",
+    "CONTRACT": "Kontrata",
+    "INTERNSHIP": "Internship",
+    "FREELANCE": "Freelance"
+  },
+  "salaryPeriodSuffixes": {
+    "HOURLY": "/oras",
+    "DAILY": "/araw",
+    "MONTHLY": "/buwan",
+    "YEARLY": "/taon"
+  },
+  "skillLevels": {
+    "BEGINNER": "Baguhan",
+    "INTERMEDIATE": "Intermediate",
+    "ADVANCED": "Advanced"
+  },
+  "languageProficiencies": {
+    "BASIC": "Basic",
+    "CONVERSATIONAL": "Nakakapag-usap",
+    "PROFESSIONAL": "Propesyonal",
+    "NATIVE": "Katutubong wika"
+  },
+  "applicationStatuses": {
+    "PENDING": "Nakabinbin",
+    "APPLIED": "Nag-apply na",
+    "AWAITING_INTERVIEW": "Naghihintay ng interview",
+    "ONGOING_INTERVIEW": "May interview na ginagawa",
+    "INTERVIEWED": "Na-interview na",
+    "SUCCESSFUL": "Natanggap",
+    "UNSUCCESSFUL": "Hindi natanggap"
+  },
+  "descriptionCategories": {
+    "overview": "Pangkalahatang-ideya",
+    "responsibilities": "Mga Responsibilidad",
+    "requirements": "Mga Kinakailangan",
+    "nice-to-have": "Magandang mayroon",
+    "benefits": "Mga Benepisyo",
+    "other": "Iba pang detalye"
+  }
+}

@@ -1,11 +1,13 @@
 import { Check, Plus } from 'lucide-react'
 import type { Ref } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { MatchScoreBadge } from '@/components/match-score-badge'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { JOBS, SKILLS } from '../constants'
 import type { BubbleView } from './shift-model'
 import { ThinkingDots } from './thinking-dots'
+import { formatMatchPercent } from '@/lib/format'
 
 const BAR =
   'h-full origin-left rounded-full animate-[angkop-bar_1.2s_ease-out_both] motion-reduce:animate-none'
@@ -25,6 +27,8 @@ export function JobBubble({
   isVisible: boolean
   ref?: Ref<HTMLDivElement>
 }) {
+  const translate = useTranslations('login.hero')
+  const formatter = useFormatter()
   const current = JOBS[job]
   const ranked = [...JOBS].sort((a, b) => b.score - a.score)
 
@@ -38,25 +42,28 @@ export function JobBubble({
       >
         {view === 'compare' ? (
           <div className="w-64 rounded-2xl border border-border bg-background px-4 py-3 shadow-xl lg:w-80">
-            <p className="text-xs text-muted-foreground">These are my skills</p>
+            <p className="text-xs text-muted-foreground">{translate('mySkills')}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {SKILLS.map((skill) => (
-                <Badge key={skill}>{skill}</Badge>
+                <Badge key={skill}>{translate(`skills.${skill}`)}</Badge>
               ))}
             </div>
             {/* Below desktop the bubble has no room for both jobs, so it names the closer one. */}
             <p className="mt-2.5 flex items-center gap-1 text-xs text-muted-foreground lg:hidden">
               <Check className="size-3.5 text-primary" />
               <span>
-                Closer to <span className="font-semibold text-foreground">{ranked[0].title}</span>,{' '}
-                {Math.round(ranked[0].score * 100)}%
+                {translate.rich('closerTo', {
+                  title: translate(`jobs.${ranked[0].key}.title`),
+                  percent: formatMatchPercent(formatter, ranked[0].score),
+                  emphasis: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>
+                })}
               </span>
             </p>
             <div className="hidden lg:block">
-              <p className="mt-3 text-xs text-muted-foreground">Which job is closer?</p>
+              <p className="mt-3 text-xs text-muted-foreground">{translate('whichIsCloser')}</p>
               {ranked.map((entry, index) => (
                 <div
-                  key={entry.title}
+                  key={entry.key}
                   className={cn(
                     'mt-1.5 rounded-xl border px-3 py-2',
                     index === 0 ? 'border-primary/40 bg-primary/5' : 'border-border'
@@ -64,7 +71,7 @@ export function JobBubble({
                 >
                   <p className="flex items-center gap-1 text-sm font-semibold text-foreground">
                     {index === 0 && <Check className="size-3.5 text-primary" />}
-                    {entry.title}
+                    {translate(`jobs.${entry.key}.title`)}
                   </p>
                   <div className="mt-1.5 flex items-center gap-3">
                     <MatchScoreBadge score={entry.score} />
@@ -78,8 +85,10 @@ export function JobBubble({
           </div>
         ) : (
           <div className="w-56 rounded-2xl border border-border bg-background px-4 py-3 shadow-xl">
-            <p className="text-xs text-muted-foreground">How well do I fit this job?</p>
-            <p className="mt-0.5 text-base font-semibold tracking-tight text-foreground">{current.title}</p>
+            <p className="text-xs text-muted-foreground">{translate('howWellDoIFit')}</p>
+            <p className="mt-0.5 text-base font-semibold tracking-tight text-foreground">
+              {translate(`jobs.${current.key}.title`)}
+            </p>
 
             {view === 'scored' ? (
               <>
@@ -91,7 +100,7 @@ export function JobBubble({
                 </div>
                 <p className="mt-2.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
                   <Plus className="size-3.5 text-primary" />
-                  {current.gap}
+                  {translate(`jobs.${current.key}.gap`)}
                 </p>
               </>
             ) : (

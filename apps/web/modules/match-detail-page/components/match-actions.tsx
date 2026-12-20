@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@apollo/client/react'
 import { Archive, Bookmark, Check, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { DismissConfirm } from '@/components/dismiss-confirm'
 import { NavLink } from '@/components/nav-link'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -26,6 +27,7 @@ export function MatchActions({
   sourceUrl: string
   sourceName: string
 }) {
+  const translate = useTranslations('matches.detail')
   const router = useRouter()
   const triage = useJobTriage()
   const { data } = useQuery<SavedJobIdsQueryResult>(SAVED_JOB_IDS_QUERY)
@@ -48,11 +50,11 @@ export function MatchActions({
       {isSaved ? (
         <NavLink
           href="/applications"
-          pendingLabel="Loading applications…"
+          pendingLabel={translate('loadingApplications')}
           className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'w-full' })}
         >
           <Check className="size-4" />
-          Saved. View Applications
+          {translate('savedViewApplications')}
         </NavLink>
       ) : (
         <Button
@@ -64,7 +66,7 @@ export function MatchActions({
           onClick={() => triage.save(jobId)}
         >
           {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Bookmark className="size-4" />}
-          {isSaving ? 'Saving…' : 'Save Job'}
+          {isSaving ? translate('saving') : translate('saveJob')}
         </Button>
       )}
 
@@ -79,7 +81,7 @@ export function MatchActions({
       ) : (
         <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => setIsConfirmingDismiss(true)}>
           <Archive className="size-4" />
-          Dismiss Job
+          {translate('dismissJob')}
         </Button>
       )}
     </div>

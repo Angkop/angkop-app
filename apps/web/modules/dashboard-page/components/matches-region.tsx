@@ -2,6 +2,7 @@
 
 import { SearchX } from 'lucide-react'
 import { useQuery } from '@apollo/client/react'
+import { useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorMessage } from '@/components/error-message'
 import { NavLink } from '@/components/nav-link'
@@ -12,12 +13,15 @@ import type { DashboardMatch, DashboardMatchesQueryResult } from '../types'
 import { MatchesSkeleton } from './dashboard-skeleton'
 import { MatchLanes } from './match-lanes'
 import { NextBestMove } from './next-best-move'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 const NO_MATCHES: DashboardMatch[] = []
 
 // Owns the one jobMatches query that feeds the hero and both lanes, so neither waits on the other
 // and they always agree on what the best match is.
 export function MatchesRegion() {
+  const translate = useTranslations('dashboard')
+  const describeError = useErrorDescription()
   const { data, loading, error, refetch } = useQuery<DashboardMatchesQueryResult>(DASHBOARD_MATCHES_QUERY, {
     variables: { pageSize: DASHBOARD_MATCHES_COUNT }
   })
@@ -25,8 +29,8 @@ export function MatchesRegion() {
   if (loading && !data) return <MatchesSkeleton />
   if (error && !data) {
     return (
-      <ErrorMessage onRetry={refetch} retryLabel="Reload Matches">
-        Could not load job matches: {error.message}
+      <ErrorMessage onRetry={refetch} retryLabel={translate('matches.reload')}>
+        {translate('matches.loadFailed')} {describeError(error)}
       </ErrorMessage>
     )
   }
@@ -39,15 +43,15 @@ export function MatchesRegion() {
     return (
       <EmptyState
         icon={SearchX}
-        title="No job matches yet"
-        description="New postings are added regularly. Browse the listings now, or add skills to your profile so more jobs can be matched."
+        title={translate('matches.emptyTitle')}
+        description={translate('matches.emptyDescription')}
         action={
           <NavLink
             href="/listings"
-            pendingLabel="Loading listings…"
+            pendingLabel={translate('loadingListings')}
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
-            Browse Listings
+            {translate('matches.browseListings')}
           </NavLink>
         }
       />

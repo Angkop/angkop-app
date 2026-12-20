@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { supabaseClient } from '@/lib/supabase-client'
 
 export function useGoogleSignIn() {
+  const translate = useTranslations('login')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -15,7 +17,7 @@ export function useGoogleSignIn() {
     // A successful call navigates the whole page away to Google — this only still runs
     // when signInWithOAuth itself failed before that redirect could happen.
     if (signInError) {
-      setError('Could not start Google sign-in. Please try again.')
+      setError(translate('signInFailed'))
       setIsLoading(false)
     }
   }

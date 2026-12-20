@@ -1,0 +1,83 @@
+{
+  "settingUp": "Inihahanda ang account mo…",
+  "stepOfTotal": "Hakbang {step} ng {total}",
+  "saving": "Sine-save…",
+  "skip": "Laktawan ang Onboarding",
+  "back": "Bumalik",
+  "finish": "Tapusin ang Setup",
+  "continue": "Magpatuloy",
+  "profileSaved": "Na-save ang profile",
+  "progressSaved": "Na-save ang progreso. Tapusin ang profile mo kahit kailan.",
+  "steps": {
+    "about": "Tungkol sa iyo",
+    "skills": "Mga Skill",
+    "education": "Edukasyon",
+    "experience": "Karanasan",
+    "certifications": "Mga Sertipikasyon",
+    "projects": "Mga Proyekto",
+    "languages": "Mga Wika",
+    "preferences": "Mga Kagustuhan",
+    "review": "Suriin"
+  },
+  "sidebar": {
+    "appName": "Angkop",
+    "title": "Ayusin ang profile mo",
+    "description": "Mas marami kaming alam, mas maganda ang mga match mo. Pumunta sa kahit anong hakbang, kahit anong pagkakasunod.",
+    "progress": "Progreso ng onboarding",
+    "stepsLabel": "Mga hakbang ng onboarding",
+    "footer": "Lahat ng idaragdag mo rito ay mae-edit pa sa Profile."
+  },
+  "about": {
+    "title": "Tungkol sa iyo",
+    "description": "Kaunting impormasyon para masimulan naming hanapin ang bagay sa iyo.",
+    "importResume": "Mag-import mula sa Resume",
+    "importHint": "Opsyonal na shortcut: hindi mo na kailangang punan ang mga field sa ibaba kung nasa resume mo na ang mga ito."
+  },
+  "skillsStep": {
+    "title": "Mga Skill",
+    "description": "Idagdag ang mga skill, tool, at teknolohiyang ilalagay mo sa resume. Mas tiyak, mas maganda ang mga match mo."
+  },
+  "educationStep": {
+    "title": "Edukasyon",
+    "description": "Bagong graduate na wala pang karanasan sa trabaho? Ayos lang iyon. Opsyonal ang hakbang na Karanasan."
+  },
+  "experienceStep": {
+    "title": "Karanasan sa trabaho",
+    "description": "Kasama ang internship. Iwanang blangko kung wala ka pa, at itutugma ka namin batay sa skills at proyekto mo."
+  },
+  "certificationsStep": {
+    "title": "Mga Sertipikasyon",
+    "description": "Kasama ang mga online course, bootcamp, at propesyonal na sertipikasyon."
+  },
+  "projectsStep": {
+    "title": "Mga Proyekto",
+    "description": "Lalo itong nakakatulong kung kaunti pa ang karanasan mo sa trabaho. Ipakita ang mga talagang nabuo mo."
+  },
+  "languagesStep": {
+    "title": "Mga Wika",
+    "description": "May mga trabahong tumitingin kung anong wika ang alam mo at gaano ka kahusay."
+  },
+  "preferencesStep": {
+    "title": "Ano ang hinahanap mo?",
+    "description": "Pinipigilan nitong tumaas ang score ng mga match dahil lang sa skills kung hindi bagay ang lokasyon o setup."
+  },
+  "review": {
+    "title": "Suriin",
+    "description": "Ito ang gagamitin namin para simulan ang pagtutugma sa iyo. Mae-edit pa ang lahat ng ito sa Profile mamaya.",
+    "signedInAs": "Naka-sign in bilang",
+    "connected": "Nakakonekta",
+    "headline": "Headline at antas ng karera",
+    "notSet": "Hindi pa nakatakda",
+    "skills": "Mga Skill ({count})",
+    "education": "Edukasyon ({count})",
+    "experience": "Karanasan ({count})",
+    "certifications": "Mga Sertipikasyon ({count})",
+    "projects": "Mga Proyekto ({count})",
+    "desiredRoles": "Gustong posisyon ({count})",
+    "resume": "Resume",
+    "noneAdded": "Wala pang naidagdag",
+    "notUploaded": "Hindi pa na-upload",
+    "roleAtCompany": "{title} sa {company}",
+    "saveFailed": "Hindi ma-save ang profile mo."
+  }
+}

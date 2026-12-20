@@ -1,0 +1,30 @@
+{
+  "activeFilters": "Mga aktibong filter",
+  "removeFilter": "Alisin ang filter na {label}",
+  "clearFilters": "I-clear ang mga Filter",
+  "clearSearch": "I-clear ang paghahanap",
+  "filterSelect": {
+    "searchOptions": "Maghanap ng opsyon",
+    "noOptions": "Walang opsyong tumugma sa paghahanap. Sumubok ng ibang salita.",
+    "selectedCount": "{label}, {count} ang napili",
+    "searchLabel": "Maghanap sa {label}",
+    "loadingOptions": "Nilo-load ang mga opsyon",
+    "firstResults": "Ipinapakita ang unang {count} na resulta. Mag-type pa para paliitin ito.",
+    "someResults": "Ipinapakita ang {shown} sa {total}. Maghanap para makita ang iba.",
+    "clearLabel": "I-clear ang {label}"
+  },
+  "fileUpload": {
+    "dropzoneTitle": "I-click para mag-upload, o i-drag at i-drop",
+    "removeNamedFile": "Alisin ang {name}",
+    "removeFile": "Alisin ang file",
+    "genericExtension": "FILE"
+  },
+  "chipList": {
+    "removing": "Inaalis ang {item}",
+    "removeItem": "Alisin ang {item}",
+    "remove": "Alisin",
+    "confirm": "Kumpirmahin ang tag",
+    "cancel": "Kanselahin ang pagdagdag ng tag",
+    "add": "Magdagdag"
+  }
+}

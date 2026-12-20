@@ -2,6 +2,7 @@ import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Upload } from 'lucide-react'
 import type { ParsedResumeProfile } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -25,10 +26,11 @@ export function AboutStep({
   name: string | null
   onImportParsedResume: (parsed: ParsedResumeProfile, fileName: string) => void
 }) {
+  const translate = useTranslations('onboarding.about')
   const [isResumeDialogOpen, setIsResumeDialogOpen] = useState(false)
 
   return (
-    <StepSection title="About you" description="A little context so we can start narrowing down what fits.">
+    <StepSection title={translate('title')} description={translate('description')}>
       <Card className="flex items-center gap-3 bg-muted/40 p-3">
         <Avatar className="size-10">
           <AvatarFallback className="bg-primary/10 text-sm font-medium text-primary">
@@ -49,10 +51,10 @@ export function AboutStep({
           className="w-full gap-1.5"
         >
           <Upload className="size-3.5" />
-          Import from resume
+          {translate('importResume')}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Optional shortcut: skip manually filling in the fields below if your resume already covers them.
+          {translate('importHint')}
         </p>
       </div>
 

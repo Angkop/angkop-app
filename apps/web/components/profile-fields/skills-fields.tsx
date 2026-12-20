@@ -1,9 +1,10 @@
 import { ListChecks, Plus } from 'lucide-react'
 import { useFieldArray, useFormContext } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 import { FIELD_TYPE } from '@/components/common/form/constants/field-type'
 import { EmptyState } from '@/components/common/empty-state'
 import { Button } from '@/components/ui/button'
-import { SKILL_LEVEL_OPTIONS } from '@/constants/profile-form'
+import { useProfileOptions } from '@/hooks/use-profile-options'
 import { EMPTY_SKILL, type ProfileFormValues } from '@/lib/profile-form'
 import { RemoveEntryButton } from './entry'
 import { ProfileField } from './profile-field'
@@ -12,6 +13,8 @@ import { ProfileField } from './profile-field'
 const SKILL_ROW_COLUMNS = 'gap-x-3 gap-y-2 sm:grid sm:grid-cols-[minmax(0,1fr)_10rem_6rem_1.75rem]'
 
 export function SkillsFields() {
+  const translate = useTranslations('profile.fields')
+  const { skillLevels } = useProfileOptions()
   const { control } = useFormContext<ProfileFormValues>()
   const { fields, append, remove } = useFieldArray({ control, name: 'skills' })
 
@@ -20,15 +23,15 @@ export function SkillsFields() {
       {fields.length === 0 ? (
         <EmptyState
           icon={ListChecks}
-          title="No skills yet"
-          description="Add the skills you would put on a resume, or upload your resume and we will fill them in."
+          title={translate('noSkillsTitle')}
+          description={translate('noSkillsDescription')}
         />
       ) : (
         <div>
           <div aria-hidden="true" className={`${SKILL_ROW_COLUMNS} hidden pb-2 text-xs text-muted-foreground sm:grid`}>
-            <span>Skill</span>
-            <span>Level</span>
-            <span>Years</span>
+            <span>{translate('skill')}</span>
+            <span>{translate('level')}</span>
+            <span>{translate('years')}</span>
           </div>
           <div className="divide-y divide-border border-t border-border">
             {fields.map((field, index) => (
@@ -36,31 +39,31 @@ export function SkillsFields() {
                 <ProfileField
                   fieldType={FIELD_TYPE.TEXT_INPUT}
                   name={`skills.${index}.name`}
-                  label="Skill"
+                  label={translate('skill')}
                   labelClassName="sm:sr-only"
-                  placeholder="e.g. React"
+                  placeholder={translate('skillPlaceholder')}
                 />
                 <div className="col-span-2 grid grid-cols-2 gap-3 sm:contents">
                   <ProfileField
                     fieldType={FIELD_TYPE.SELECT}
                     name={`skills.${index}.level`}
-                    label="Level"
+                    label={translate('level')}
                     labelClassName="sm:sr-only"
-                    options={SKILL_LEVEL_OPTIONS}
-                    placeholder="Select"
+                    options={skillLevels}
+                    placeholder={translate('select')}
                   />
                   <ProfileField
                     fieldType={FIELD_TYPE.NUMBER}
                     name={`skills.${index}.years`}
-                    label="Years"
+                    label={translate('years')}
                     labelClassName="sm:sr-only"
                     min={0}
                     step={0.5}
-                    placeholder="e.g. 2"
+                    placeholder={translate('yearsPlaceholder')}
                   />
                 </div>
                 <div className="col-start-2 row-start-1 sm:col-start-4 sm:pt-1">
-                  <RemoveEntryButton label="Remove skill" onRemove={() => remove(index)} />
+                  <RemoveEntryButton label={translate('removeSkill')} onRemove={() => remove(index)} />
                 </div>
               </div>
             ))}
@@ -69,7 +72,7 @@ export function SkillsFields() {
       )}
       <Button type="button" variant="outline" size="sm" onClick={() => append(EMPTY_SKILL)}>
         <Plus className="size-3.5" />
-        Add skill
+        {translate('addSkill')}
       </Button>
     </div>
   )

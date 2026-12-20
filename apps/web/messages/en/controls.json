@@ -1,0 +1,30 @@
+{
+  "activeFilters": "Active filters",
+  "removeFilter": "Remove filter {label}",
+  "clearFilters": "Clear Filters",
+  "clearSearch": "Clear search",
+  "filterSelect": {
+    "searchOptions": "Search options",
+    "noOptions": "No options match this search. Try a different word.",
+    "selectedCount": "{label}, {count} selected",
+    "searchLabel": "Search {label}",
+    "loadingOptions": "Loading options",
+    "firstResults": "Showing the first {count} results. Type more to narrow them.",
+    "someResults": "Showing {shown} of {total}. Search to find the rest.",
+    "clearLabel": "Clear {label}"
+  },
+  "fileUpload": {
+    "dropzoneTitle": "Click to upload, or drag and drop",
+    "removeNamedFile": "Remove {name}",
+    "removeFile": "Remove file",
+    "genericExtension": "FILE"
+  },
+  "chipList": {
+    "removing": "Removing {item}",
+    "removeItem": "Remove {item}",
+    "remove": "Remove",
+    "confirm": "Confirm tag",
+    "cancel": "Cancel adding tag",
+    "add": "Add"
+  }
+}

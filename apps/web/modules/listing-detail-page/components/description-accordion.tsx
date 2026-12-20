@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import type { ListingDetail } from '../types'
 import { groupDescriptionSections } from '../utils'
@@ -9,6 +10,7 @@ import { groupDescriptionSections } from '../utils'
 // the category disappearing (which made "not mentioned" indistinguishable from "wasn't
 // shown this item at all").
 export function DescriptionAccordion({ descriptionSections }: { descriptionSections: ListingDetail['descriptionSections'] }) {
+  const translate = useTranslations()
   const sections = groupDescriptionSections(descriptionSections)
   const defaultOpenValues = sections.length > 0 ? [sections[0].value] : []
 
@@ -16,7 +18,9 @@ export function DescriptionAccordion({ descriptionSections }: { descriptionSecti
     <Accordion type="multiple" defaultValue={defaultOpenValues} className="mt-4">
       {sections.map((section) => (
         <AccordionItem key={section.value} value={section.value}>
-          <AccordionTrigger className="font-medium text-foreground">{section.label}</AccordionTrigger>
+          <AccordionTrigger className="font-medium text-foreground">
+            {translate(`options.descriptionCategories.${section.value}`)}
+          </AccordionTrigger>
           <AccordionContent>
             {section.items.length > 0 ? (
               <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-foreground">
@@ -25,7 +29,9 @@ export function DescriptionAccordion({ descriptionSections }: { descriptionSecti
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground italic">No details were parsed for this section.</p>
+              <p className="text-sm text-muted-foreground italic">
+                {translate('listings.detail.noSectionDetails')}
+              </p>
             )}
           </AccordionContent>
         </AccordionItem>

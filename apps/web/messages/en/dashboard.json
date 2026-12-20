@@ -1,0 +1,48 @@
+{
+  "title": "Your matches",
+  "nextBestMove": "Next best move",
+  "viewMatch": "View Match",
+  "openingMatch": "Opening match…",
+  "loadingMatches": "Loading matches…",
+  "loadingListings": "Loading listings…",
+  "loadingSkillGaps": "Loading skill gaps…",
+  "loadingApplications": "Loading applications…",
+  "matches": {
+    "reload": "Reload Matches",
+    "loadFailed": "Could not load job matches.",
+    "emptyTitle": "No job matches yet",
+    "emptyDescription": "New postings are added regularly. Browse the listings now, or add skills to your profile so more jobs can be matched.",
+    "browseListings": "Browse Listings"
+  },
+  "lanes": {
+    "skillsToAdd": "{count, plural, =0 {Covers every listed skill} one {# skill to add} other {# skills to add}}",
+    "matchCaption": "match",
+    "strongEmptyHero": "Your strong match is the next best move above.",
+    "strongEmpty": "No strong matches yet. Adding skills to your profile helps Angkop find more.",
+    "partialMore": "{count} more in <link>All Matches</link>",
+    "partialEmpty": "No partial matches right now.",
+    "viewAll": "View all {count} matches"
+  },
+  "gaps": {
+    "reload": "Reload Skill Gaps",
+    "loadFailed": "Could not load your skill gaps.",
+    "heading": "Your Skill Path",
+    "viewAll": "View all {count} skills",
+    "noSavedJobsTitle": "No saved jobs to compare yet",
+    "noSavedJobsDescription": "Save a job and Angkop compares its required skills with yours, then suggests courses for the ones to add.",
+    "noGapsTitle": "No skills to add right now",
+    "noGapsDescription": "Your profile covers the skills on the jobs you saved. Save more jobs to see where else to grow.",
+    "addSkill": "Add {skill}",
+    "noCourse": "No course suggestion yet."
+  },
+  "pipeline": {
+    "reload": "Reload Pipeline",
+    "loadFailed": "Could not load your applications.",
+    "heading": "Application Pipeline",
+    "viewApplications": "View Applications",
+    "emptyTitle": "No applications tracked yet",
+    "emptyDescription": "Save a job from your matches and it will appear here, ready to move through each stage.",
+    "viewMatches": "View Matches",
+    "unsuccessfulCount": "<emphasis>{count}</emphasis> unsuccessful"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Mga Listing ng Angkop",
+  "description": "Totoong mga job posting mula sa mga pampublikong job API, ipinapakita rito para mabasa ng browser extension.",
+  "empty": "Wala pang available na listing. Regular na nadadagdagan ang mga posting, kaya bumalik ka ulit.",
+  "searchPlaceholder": "Maghanap ayon sa titulo o kumpanya",
+  "sourceFilter": "Pinagmulan",
+  "skillFilter": "Skill",
+  "searchSkills": "Maghanap ng skill",
+  "noSkillsFound": "Walang skill na tumugma sa paghahanap. Sumubok ng ibang salita.",
+  "jobCount": "{count, plural, one {# trabaho} other {# na trabaho}}",
+  "activeSearch": "Hinanap: {value}",
+  "activeSource": "Pinagmulan: {value}",
+  "activeSkill": "Skill: {value}",
+  "noResultsTitle": "Walang trabahong tumugma sa mga filter na ito",
+  "noResultsDescription": "Sumubok ng ibang paghahanap, pinagmulan o skill, o i-clear ang mga filter para makita ang lahat ng listing.",
+  "row": {
+    "signInToSave": "Mag-sign in para makapag-save ng trabaho",
+    "saved": "Na-save sa mga aplikasyon mo",
+    "saveFailed": "Hindi ma-save ang trabahong ito",
+    "saveJob": "I-save ang trabaho"
+  },
+  "detail": {
+    "backToListings": "Bumalik sa mga Listing",
+    "applyOn": "Mag-apply sa {source}",
+    "noSectionDetails": "Walang nakuhang detalye para sa seksyong ito.",
+    "location": "Lokasyon",
+    "workSetup": "Setup ng Trabaho",
+    "employmentType": "Uri ng Trabaho",
+    "experienceLevel": "Antas ng Karanasan",
+    "salary": "Sahod",
+    "notSpecified": "Hindi tinukoy",
+    "salaryRange": "{minimum} - {maximum}{suffix}",
+    "salarySingle": "{amount}{suffix}",
+    "languagesMentioned": "Mga wikang binanggit",
+    "noLanguages": "Walang wikang binanggit sa posting na ito.",
+    "skills": "Mga Skill",
+    "noSkills": "Walang natukoy na skill para sa listing na ito."
+  }
+}

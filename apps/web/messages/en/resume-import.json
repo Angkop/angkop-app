@@ -1,0 +1,40 @@
+{
+  "title": "Import from resume",
+  "description": "Upload a resume (PDF or DOCX) and we’ll read it to fill in your headline, skills, experience, education, certifications, projects, and languages. You’ll review everything before it’s applied.",
+  "dropzoneHint": "PDF or DOCX, up to 10MB",
+  "invalidFileType": "Upload a PDF or DOCX file",
+  "fileTooLarge": "File must be 10MB or smaller",
+  "reading": "Reading your resume",
+  "cacheHit": "Matched an earlier upload. Nothing new to process.",
+  "headline": "Headline",
+  "careerLevel": "Career level",
+  "location": "Location",
+  "notFound": "Not found",
+  "sections": {
+    "skills": "Skills",
+    "education": "Education",
+    "experience": "Experience",
+    "certifications": "Certifications",
+    "projects": "Projects",
+    "languages": "Languages"
+  },
+  "foundCount": "{count, plural, =0 {None found} other {# found}}",
+  "nothingFound": "Nothing found in this resume.",
+  "viewLess": "View less",
+  "viewMore": "View more",
+  "degreeInField": "{degree} in {field}",
+  "roleAtCompany": "{title} @ {company}",
+  "period": "{start} - {end}",
+  "present": "Present",
+  "languageWithProficiency": "{language} ({proficiency})",
+  "cancel": "Cancel",
+  "upload": "Upload Resume",
+  "retry": "Retry Upload",
+  "import": "Import Details",
+  "loadingSteps": {
+    "uploading": "Uploading file",
+    "reading": "Reading document",
+    "extracting": "Extracting skills & experience",
+    "matching": "Matching to your profile"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "title": "History",
+  "description": "Everything you have done on Angkop, and how far you have come.",
+  "journeyHeading": "Your Journey",
+  "reloadJourney": "Reload Journey",
+  "journeyLoadFailed": "Could not load your journey.",
+  "activityHeading": "Activity",
+  "activityType": "Activity type",
+  "eventCount": "{count, plural, one {# event} other {# events}}",
+  "reloadHistory": "Reload History",
+  "historyLoadFailed": "Could not load your history.",
+  "noFilteredTitle": {
+    "view": "No viewed jobs yet",
+    "save": "No saved jobs yet",
+    "apply": "No applied jobs yet",
+    "dismiss": "No dismissed jobs yet"
+  },
+  "noFilteredDescription": "Pick another activity type, or clear the filter to see everything.",
+  "emptyTitle": "No activity yet",
+  "emptyDescription": "Your history fills in as you view, save and dismiss jobs. Start with the jobs that match your profile.",
+  "loadingMatches": "Loading matches…",
+  "viewMatches": "View Matches",
+  "table": {
+    "activity": "Activity",
+    "job": "Job",
+    "date": "Date"
+  },
+  "stats": {
+    "viewed": "Jobs viewed",
+    "viewedCaption": "Listings you opened",
+    "saved": "Jobs saved",
+    "savedCaption": "Every save, even ones undone later",
+    "inProgress": "In progress",
+    "inProgressCaption": "{total} tracked, {successful} successful",
+    "gapsClosed": "Skill gaps closed",
+    "gapsNone": "Save a job to see which skills to add",
+    "gapsCaption": "Added to your profile, of {flagged} flagged"
+  },
+  "milestones": {
+    "JOINED": {
+      "title": "Joined Angkop",
+      "description": "Your first sign-in."
+    },
+    "PROFILE_COMPLETED": {
+      "title": "Set up your profile",
+      "description": "Your skills started shaping your matches."
+    },
+    "FIRST_VIEW": {
+      "title": "Viewed your first job",
+      "description": "You opened a listing to read it."
+    },
+    "FIRST_SAVE": {
+      "title": "Saved your first job",
+      "description": "It started your application tracker."
+    },
+    "FIRST_APPLY": {
+      "title": "Sent your first application",
+      "description": "Recorded by the browser extension."
+    },
+    "FIRST_DISMISS": {
+      "title": "Dismissed your first job",
+      "description": "Dismissals teach your matches what to skip."
+    },
+    "FIRST_SKILL_GAP": {
+      "title": "Got your first skill gap report",
+      "description": "Skills to add for the jobs you saved."
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "settingUp": "Setting up your account…",
+  "stepOfTotal": "Step {step} of {total}",
+  "saving": "Saving…",
+  "skip": "Skip Onboarding",
+  "back": "Back",
+  "finish": "Finish Setup",
+  "continue": "Continue",
+  "profileSaved": "Profile saved",
+  "progressSaved": "Progress saved. Finish your profile anytime.",
+  "steps": {
+    "about": "About you",
+    "skills": "Skills",
+    "education": "Education",
+    "experience": "Experience",
+    "certifications": "Certifications",
+    "projects": "Projects",
+    "languages": "Languages",
+    "preferences": "Preferences",
+    "review": "Review"
+  },
+  "sidebar": {
+    "appName": "Angkop",
+    "title": "Set up your profile",
+    "description": "The more we know, the better your matches. Jump to any step, in any order.",
+    "progress": "Onboarding progress",
+    "stepsLabel": "Onboarding steps",
+    "footer": "Everything you add here stays editable from Profile."
+  },
+  "about": {
+    "title": "About you",
+    "description": "A little context so we can start narrowing down what fits.",
+    "importResume": "Import from Resume",
+    "importHint": "Optional shortcut: skip manually filling in the fields below if your resume already covers them."
+  },
+  "skillsStep": {
+    "title": "Skills",
+    "description": "Add the skills, tools, and technologies you’d put on a resume. The more specific, the better your matches."
+  },
+  "educationStep": {
+    "title": "Education",
+    "description": "Fresh graduate with no work experience yet? That’s completely fine. The Experience step is optional."
+  },
+  "experienceStep": {
+    "title": "Work experience",
+    "description": "Internships count. Leave this empty if you don’t have any yet, and we’ll match mostly on your skills and projects."
+  },
+  "certificationsStep": {
+    "title": "Certifications",
+    "description": "Online courses, bootcamps, and professional certifications all count."
+  },
+  "projectsStep": {
+    "title": "Projects",
+    "description": "Especially useful if you don’t have much work experience yet. Show what you’ve actually built."
+  },
+  "languagesStep": {
+    "title": "Languages",
+    "description": "Some roles care which languages you speak and how well."
+  },
+  "preferencesStep": {
+    "title": "What are you looking for?",
+    "description": "This keeps your matches from scoring high on skills alone when the location or setup doesn’t fit."
+  },
+  "review": {
+    "title": "Review",
+    "description": "Here’s what we’ll use to start matching you. Everything here stays editable from Profile later.",
+    "signedInAs": "Signed in as",
+    "connected": "Connected",
+    "headline": "Headline & career level",
+    "notSet": "Not set",
+    "skills": "Skills ({count})",
+    "education": "Education ({count})",
+    "experience": "Experience ({count})",
+    "certifications": "Certifications ({count})",
+    "projects": "Projects ({count})",
+    "desiredRoles": "Desired roles ({count})",
+    "resume": "Resume",
+    "noneAdded": "None added",
+    "notUploaded": "Not uploaded",
+    "roleAtCompany": "{title} at {company}",
+    "saveFailed": "Could not save your profile."
+  }
+}

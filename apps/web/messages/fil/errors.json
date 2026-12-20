@@ -1,0 +1,16 @@
+{
+  "generic": "May nagkaproblema. Subukan ulit mamaya.",
+  "network": "Hindi maabot ang Angkop. Tingnan ang iyong koneksyon, saka subukan ulit.",
+  "codes": {
+    "RESUME_FILE_MISSING": "Mag-attach ng resume na PDF o DOCX.",
+    "RESUME_FILE_UNSUPPORTED": "Mukhang hindi PDF o DOCX ang file na iyan.",
+    "RESUME_PASSWORD_PROTECTED": "May password ang PDF na ito. Alisin ang password, saka subukan ulit.",
+    "RESUME_UNREADABLE": "Hindi mabasa ng Angkop ang file na ito.",
+    "RESUME_SCANNED": "Mukhang scan o larawan lang ang dokumentong ito. Mag-upload ng PDF o DOCX na may text.",
+    "RESUME_COOLDOWN": "Maghintay sandali bago mag-upload ulit.",
+    "RESUME_LIMIT_REACHED": "Naabot mo na ang limit ng pag-import ng resume sa ngayon. Subukan ulit mamaya.",
+    "RESUME_PARSING_PAUSED": "Pansamantalang nakahinto ang pagbasa ng resume. Subukan ulit mamaya.",
+    "RESUME_PARSING_UNAVAILABLE": "Hindi pa available ang pagbasa ng resume ngayon.",
+    "INVALID_EVENT_TYPE": "Hindi suportado ang aksyong iyan."
+  }
+}

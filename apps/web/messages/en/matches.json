@@ -1,0 +1,87 @@
+{
+  "card": {
+    "openingMatch": "Opening match…",
+    "requiredSkills": "Required skills",
+    "saveJob": "Save job",
+    "savingJob": "Saving job",
+    "saving": "Saving…",
+    "dismissJob": "Dismiss job"
+  },
+  "scoreRingLabel": "{percent}, {label}",
+  "skillsComparison": {
+    "heading": "How you fit",
+    "count": "{matching} of {total, plural, one {# skill} other {# skills}} on your profile",
+    "empty": "This job doesn’t list any skills yet, so there is nothing to compare.",
+    "onProfile": ", on your profile",
+    "toGrow": ", to grow"
+  },
+  "lanes": {
+    "strong": {
+      "title": "Apply now",
+      "description": "Strong fit, 70% and up"
+    },
+    "partial": {
+      "title": "Worth a closer look",
+      "description": "Partial fit, 40 to 69%. A few added skills would help."
+    }
+  },
+  "all": {
+    "title": "All Matches",
+    "description": "Every ingested job ranked by fit with your profile.",
+    "refreshFailed": "Could not refresh your matches",
+    "reload": "Reload Matches",
+    "loadFailed": "Could not load job matches.",
+    "searchPlaceholder": "Search by title, company, or skill",
+    "searchLabel": "Search matches",
+    "skillFilter": "Skill",
+    "searchSkills": "Search skills",
+    "noSkillsFound": "No skills match this search. Try a different word.",
+    "matchCount": "{count, plural, one {# match} other {# matches}}",
+    "activeSearch": "Search: {value}",
+    "activeSkill": "Skill: {value}",
+    "noFilteredTitle": "No matches for these filters",
+    "noFilteredDescription": "Try a different search or skill, or clear the filters to see every match.",
+    "emptyTitle": "No job matches yet",
+    "emptyDescription": "New postings are added regularly. Browse the listings now, or add skills to your profile so more jobs can be matched.",
+    "clearFilters": "Clear Filters",
+    "loadingListings": "Loading listings…",
+    "browseListings": "Browse Listings"
+  },
+  "detail": {
+    "backToMatches": "Back to all matches",
+    "aboutTheRole": "About the role",
+    "loadingApplications": "Loading applications…",
+    "savedViewApplications": "Saved. View Applications",
+    "saving": "Saving…",
+    "saveJob": "Save Job",
+    "dismissJob": "Dismiss Job",
+    "scoreExplanation": "Blends how well your skills fit this job with interest from similar seekers."
+  },
+  "insight": {
+    "heading": "Why this is a match",
+    "analyzing": "Analyzing this match",
+    "reload": "Reload Insight",
+    "loadFailed": "Could not load this match’s insight.",
+    "whyThisPercentage": "Why this percentage",
+    "skillsFit": "Skills & experience fit",
+    "requiredSkills": "Required skills",
+    "youMatched": "You matched",
+    "worthGrowing": "Worth growing",
+    "similarSeekers": "Interest from similar seekers",
+    "activityLogged": "Your activity logged",
+    "actionCount": "{count, plural, one {# action} other {# actions}}",
+    "overallWeight": "Weight in overall score",
+    "loadingSteps": {
+      "loadingJob": "Loading job details",
+      "comparingSkills": "Comparing skills & experience",
+      "checkingActivity": "Checking activity signals",
+      "writingExplanation": "Writing your personalized explanation"
+    }
+  },
+  "triage": {
+    "saved": "Saved to your applications",
+    "saveFailed": "Could not save this job",
+    "dismissed": "Job dismissed",
+    "dismissFailed": "Could not dismiss this job"
+  }
+}

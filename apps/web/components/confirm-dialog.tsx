@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,9 +14,9 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   confirmingLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   confirmVariant = 'destructive',
   isConfirming = false,
   onConfirm
@@ -34,16 +35,19 @@ export function ConfirmDialog({
   isConfirming?: boolean
   onConfirm: () => void
 }) {
+  const translate = useTranslations('common')
+  const resolvedConfirmLabel = confirmLabel ?? translate('confirm')
+
   return (
     <Dialog open={open} onOpenChange={(next) => !isConfirming && onOpenChange(next)}>
       <DialogContent size="xs">
         <DialogHeader title={title} description={description} />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isConfirming}>
-            {cancelLabel}
+            {cancelLabel ?? translate('cancel')}
           </Button>
           <Button variant={confirmVariant} onClick={onConfirm} disabled={isConfirming}>
-            {isConfirming ? (confirmingLabel ?? `${confirmLabel}…`) : confirmLabel}
+            {isConfirming ? (confirmingLabel ?? `${resolvedConfirmLabel}…`) : resolvedConfirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

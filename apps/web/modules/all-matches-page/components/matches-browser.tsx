@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { SearchX } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ActiveFilters, type ActiveFilter } from '@/components/common/active-filters'
 import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
@@ -63,6 +64,7 @@ export function MatchesBrowser({
   savingJobIds: Set<string>
   dismissingJobIds: Set<string>
 }) {
+  const translate = useTranslations('matches.all')
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const hasFilters = Boolean(appliedQuery) || Boolean(skill)
   const skillOptions = useMemo(
@@ -72,9 +74,9 @@ export function MatchesBrowser({
 
   const activeFilters: ActiveFilter[] = []
   if (appliedQuery) {
-    activeFilters.push({ key: 'q', label: `Search: ${appliedQuery}`, onRemove: () => onQueryChange('') })
+    activeFilters.push({ key: 'q', label: translate('activeSearch', { value: appliedQuery }), onRemove: () => onQueryChange('') })
   }
-  if (skill) activeFilters.push({ key: 'skill', label: `Skill: ${skill}`, onRemove: () => onSkillChange(undefined) })
+  if (skill) activeFilters.push({ key: 'skill', label: translate('activeSkill', { value: skill }), onRemove: () => onSkillChange(undefined) })
 
   return (
     <div className="flex flex-col gap-6">
@@ -84,24 +86,24 @@ export function MatchesBrowser({
             <SearchInput
               value={query}
               onValueChange={onQueryChange}
-              placeholder="Search by title, company, or skill"
-              aria-label="Search matches"
+              placeholder={translate('searchPlaceholder')}
+              aria-label={translate('searchLabel')}
               className="w-full sm:w-80"
             />
             <FilterSelect
-              label="Skill"
+              label={translate('skillFilter')}
               multiple={false}
               options={skillOptions}
               value={skill ? [skill] : []}
               onValueChange={(next) => onSkillChange(next[0])}
-              searchPlaceholder="Search skills"
-              emptyMessage="No skills match this search. Try a different word."
+              searchPlaceholder={translate('searchSkills')}
+              emptyMessage={translate('noSkillsFound')}
               onSearch={onSearchSkills}
               isLoading={isSearchingSkills}
             />
           </div>
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {total} match{total === 1 ? '' : 'es'}
+            {translate('matchCount', { count: total })}
           </p>
         </div>
         <ActiveFilters filters={activeFilters} onClearAll={onClearFilters} />
@@ -112,24 +114,24 @@ export function MatchesBrowser({
       ) : items.length === 0 && pendingSlots === 0 ? (
         <EmptyState
           icon={SearchX}
-          title={hasFilters ? 'No matches for these filters' : 'No job matches yet'}
+          title={hasFilters ? translate('noFilteredTitle') : translate('emptyTitle')}
           description={
             hasFilters
-              ? 'Try a different search or skill, or clear the filters to see every match.'
-              : 'New postings are added regularly. Browse the listings now, or add skills to your profile so more jobs can be matched.'
+              ? translate('noFilteredDescription')
+              : translate('emptyDescription')
           }
           action={
             hasFilters ? (
               <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
-                Clear Filters
+                {translate('clearFilters')}
               </Button>
             ) : (
               <NavLink
                 href="/listings"
-                pendingLabel="Loading listings…"
+                pendingLabel={translate('loadingListings')}
                 className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                Browse Listings
+                {translate('browseListings')}
               </NavLink>
             )
           }

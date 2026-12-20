@@ -1,5 +1,6 @@
 import { Mail, MapPin, PencilLine, Upload } from 'lucide-react'
-import { CAREER_LEVEL_LABELS, type CareerLevel } from '@angkop/shared'
+import type { CareerLevel } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -26,11 +27,15 @@ export function ProfileHeader({
   onEditClick: () => void
   onImportResumeClick: () => void
 }) {
+  const translate = useTranslations()
   const isOpenToWork = careerLevel ? OPEN_TO_WORK_LEVELS.has(careerLevel) : false
-  const headlineLine = [headline, careerLevel ? CAREER_LEVEL_LABELS[careerLevel] : null].filter(Boolean).join(' · ')
+  const headlineParts: string[] = []
+  if (headline) headlineParts.push(headline)
+  if (careerLevel) headlineParts.push(translate(`options.careerLevels.${careerLevel}`))
+  const headlineLine = headlineParts.join(' · ')
 
   return (
-    <section aria-label="Profile summary">
+    <section aria-label={translate('profile.header.summary')}>
       <div className="flex items-start gap-4">
         <Avatar className="size-16 shrink-0">
           <AvatarFallback className="bg-primary text-xl font-medium text-primary-foreground">
@@ -59,7 +64,7 @@ export function ProfileHeader({
 
           {isOpenToWork ? (
             <Badge variant="outline" className="mt-3">
-              Open to work
+              {translate('profile.header.openToWork')}
             </Badge>
           ) : null}
         </div>
@@ -69,12 +74,12 @@ export function ProfileHeader({
         {isEditing ? null : (
           <Button type="button" onClick={onEditClick}>
             <PencilLine className="size-3.5" />
-            Edit Profile
+            {translate('profile.header.editProfile')}
           </Button>
         )}
         <Button type="button" variant="outline" onClick={onImportResumeClick}>
           <Upload className="size-3.5" />
-          Import Resume
+          {translate('profile.header.importResume')}
         </Button>
       </div>
     </section>

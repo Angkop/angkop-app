@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { SearchInput } from '@/components/common/form/search-input'
 import type { FieldOption } from '@/components/common/form/types'
 import { Button } from '@/components/ui/button'
@@ -28,8 +29,8 @@ export function FilterSelect({
   onValueChange,
   multiple = true,
   visibleCount = DEFAULT_VISIBLE_COUNT,
-  searchPlaceholder = 'Search options',
-  emptyMessage = 'No options match this search. Try a different word.',
+  searchPlaceholder,
+  emptyMessage,
   onSearch,
   isLoading = false,
   disabled = false,
@@ -48,6 +49,7 @@ export function FilterSelect({
   disabled?: boolean
   className?: string
 }) {
+  const translate = useTranslations('controls.filterSelect')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   // True from the keystroke until the debounced search is sent: the list on screen is for the old
@@ -115,7 +117,7 @@ export function FilterSelect({
           variant='outline'
           size='sm'
           disabled={disabled}
-          aria-label={isActive ? `${label}, ${value.length} selected` : label}
+          aria-label={isActive ? translate('selectedCount', { label, count: value.length }) : label}
           className={cn(
             'justify-between gap-1.5 font-normal',
             isActive
@@ -137,18 +139,18 @@ export function FilterSelect({
         <SearchInput
           value={query}
           onValueChange={handleQueryChange}
-          placeholder={searchPlaceholder}
-          aria-label={`Search ${label}`}
+          placeholder={searchPlaceholder ?? translate('searchOptions')}
+          aria-label={translate('searchLabel', { label })}
         />
         <div className='max-h-60 overflow-y-auto'>
           {isShowingLoading ? (
-            <div className='space-y-1.5 p-1' role='status' aria-label='Loading options'>
+            <div className='space-y-1.5 p-1' role='status' aria-label={translate('loadingOptions')}>
               {Array.from({ length: LOADING_ROWS }, (_, index) => (
                 <Skeleton key={index} className='h-9' />
               ))}
             </div>
           ) : rows.length === 0 ? (
-            <p className='px-2 py-4 text-center text-xs text-muted-foreground'>{emptyMessage}</p>
+            <p className='px-2 py-4 text-center text-xs text-muted-foreground'>{emptyMessage ?? translate('noOptions')}</p>
           ) : (
             rows.map((option) =>
               multiple ? (
@@ -179,14 +181,14 @@ export function FilterSelect({
         {hiddenCount > 0 && !isShowingLoading ? (
           <p className='px-2 text-xs text-muted-foreground'>
             {trimmedQuery
-              ? `Showing the first ${shown.length} results. Type more to narrow them.`
-              : `Showing ${shown.length} of ${matches.length}. Search to find the rest.`}
+              ? translate('firstResults', { count: shown.length })
+              : translate('someResults', { shown: shown.length, total: matches.length })}
           </p>
         ) : null}
         {isActive ? (
           <div className='border-t border-border pt-2'>
             <Button type='button' variant='ghost' size='sm' onClick={() => onValueChange([])}>
-              Clear {label}
+              {translate('clearLabel', { label })}
             </Button>
           </div>
         ) : null}

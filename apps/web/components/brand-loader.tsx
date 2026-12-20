@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { BrandMark } from '@/components/brand-mark'
 import { cn } from '@/lib/utils'
 
@@ -24,6 +25,7 @@ export function BrandLoader({
   size?: keyof typeof SIZE_VARIANTS
   className?: string
 }) {
+  const translate = useTranslations('common')
   const container = useRef<HTMLDivElement>(null)
   const [isReady, setIsReady] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
@@ -51,7 +53,7 @@ export function BrandLoader({
   return (
     <div
       role="status"
-      aria-label="Loading"
+      aria-label={translate('loading')}
       className={cn('angkop-loader angkop-loader-delay relative shrink-0', SIZE_VARIANTS[size], className)}
     >
       {hasFailed && <BrandMark className="size-full animate-pulse motion-reduce:animate-none" />}

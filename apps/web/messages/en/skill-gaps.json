@@ -1,0 +1,22 @@
+{
+  "title": "Skill Gap Report",
+  "description": "See what’s missing for your saved jobs, and the courses that can close the gap.",
+  "building": "Building your skill gap report",
+  "basedOnSavedJobs": "Based on your saved jobs",
+  "reload": "Reload Skill Gaps",
+  "loadFailed": "Could not load skill gaps.",
+  "noSavedJobs": "No saved jobs yet. Save a job from your matches to get a skill gap report based on what it actually requires.",
+  "noGaps": "No skill gaps found against your saved jobs right now. Your profile already covers what they’re looking for.",
+  "addSkill": "Add {skill}",
+  "loadingSteps": {
+    "loadingSavedJobs": "Loading your saved jobs",
+    "comparingSkills": "Comparing against your skills",
+    "findingCourses": "Finding matching courses",
+    "finalizing": "Finalizing your report"
+  },
+  "course": {
+    "suggestedBecause": "Suggested because <emphasis>{skill}</emphasis> showed up as a gap against your saved jobs. It’s required by at least one of them but isn’t reflected in your profile yet.",
+    "noDescription": "No description available for this course.",
+    "openCourse": "Open Course"
+  }
+}

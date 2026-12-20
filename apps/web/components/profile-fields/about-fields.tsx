@@ -1,38 +1,42 @@
+import { useTranslations } from 'next-intl'
 import { FIELD_TYPE } from '@/components/common/form/constants/field-type'
-import { CAREER_LEVEL_OPTIONS } from '@/constants/profile-form'
+import { useProfileOptions } from '@/hooks/use-profile-options'
 import { ProfileField } from './profile-field'
 
 export function AboutFields() {
+  const translate = useTranslations('profile.fields')
+  const { careerLevels } = useProfileOptions()
+
   return (
     <>
       <ProfileField
         fieldType={FIELD_TYPE.TEXT_INPUT}
         name="headline"
-        label="Headline"
+        label={translate('headline')}
         orientation="horizontal"
-        placeholder="e.g. Front-End Developer"
+        placeholder={translate('headlinePlaceholder')}
       />
       <ProfileField
         fieldType={FIELD_TYPE.SELECT}
         name="careerLevel"
-        label="Where are you in your career?"
+        label={translate('careerLevel')}
         orientation="horizontal"
-        options={CAREER_LEVEL_OPTIONS}
-        placeholder="Select one"
+        options={careerLevels}
+        placeholder={translate('selectOne')}
       />
       <ProfileField
         fieldType={FIELD_TYPE.TEXT_INPUT}
         name="location"
-        label="Where are you based?"
+        label={translate('location')}
         orientation="horizontal"
-        placeholder="e.g. Muntinlupa City, Metro Manila"
+        placeholder={translate('locationPlaceholder')}
       />
       <ProfileField
         fieldType={FIELD_TYPE.MULTILINE_TEXT_INPUT}
         name="about"
-        label="About"
+        label={translate('about')}
         orientation="horizontal"
-        placeholder="A short introduction: what you do and what you're looking for."
+        placeholder={translate('aboutPlaceholder')}
       />
     </>
   )

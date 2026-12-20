@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
+import { getTranslations } from 'next-intl/server'
 import { ApplyLink } from './components/apply-link'
 import { ListingCard } from './components/listing-card'
 import { ViewTracker } from './components/view-tracker'
 import { getListing } from './queries'
 
 export async function ListingDetailPage({ jobId }: { jobId: string }) {
-  const listing = await getListing(jobId)
+  const [translate, listing] = await Promise.all([getTranslations('listings.detail'), getListing(jobId)])
   if (!listing) notFound()
 
   return (
@@ -19,7 +20,7 @@ export async function ListingDetailPage({ jobId }: { jobId: string }) {
         className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-3.5" />
-        Back to Listings
+        {translate('backToListings')}
       </Link>
 
       <ListingCard listing={listing} />

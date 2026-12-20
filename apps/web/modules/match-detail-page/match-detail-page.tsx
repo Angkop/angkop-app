@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
-import { CAREER_LEVEL_LABELS, EMPLOYMENT_TYPE_LABELS, WORK_SETUP_LABELS } from '@angkop/shared'
+import { getTranslations } from 'next-intl/server'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { DescriptionAccordion } from '@/modules/listing-detail-page/components/description-accordion'
@@ -18,15 +18,13 @@ import { Heading } from '@/components/common/typography'
 // The listing is public and fetched on the server; the score and its explanation are the
 // signed-in user's, so they load on the client (see the components under ./components).
 export async function MatchDetailPage({ jobId }: { jobId: string }) {
-  const listing = await getListing(jobId)
+  const [translate, listing] = await Promise.all([getTranslations(), getListing(jobId)])
   if (!listing) notFound()
 
-  const tags = [
-    listing.sourceName,
-    listing.workSetup ? WORK_SETUP_LABELS[listing.workSetup] : null,
-    listing.employmentType ? EMPLOYMENT_TYPE_LABELS[listing.employmentType] : null,
-    listing.experienceLevel ? CAREER_LEVEL_LABELS[listing.experienceLevel] : null
-  ].filter((tag): tag is string => Boolean(tag))
+  const tags = [listing.sourceName]
+  if (listing.workSetup) tags.push(translate(`options.workSetups.${listing.workSetup}`))
+  if (listing.employmentType) tags.push(translate(`options.employmentTypes.${listing.employmentType}`))
+  if (listing.experienceLevel) tags.push(translate(`options.careerLevels.${listing.experienceLevel}`))
 
   return (
     <div>
@@ -36,7 +34,7 @@ export async function MatchDetailPage({ jobId }: { jobId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/matches"
-            aria-label="Back to all matches"
+            aria-label={translate('matches.detail.backToMatches')}
             className={buttonVariants({ variant: 'outline', size: 'icon-sm' })}
           >
             <ArrowLeft className="size-4" />
@@ -77,7 +75,7 @@ export async function MatchDetailPage({ jobId }: { jobId: string }) {
 
           <section aria-labelledby="about-the-role-heading">
             <Heading id="about-the-role-heading" variant="title">
-              About the role
+              {translate('matches.detail.aboutTheRole')}
             </Heading>
             <ListingFacts listing={listing} />
             <DescriptionAccordion descriptionSections={listing.descriptionSections} />

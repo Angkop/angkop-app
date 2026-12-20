@@ -1,0 +1,39 @@
+{
+  "title": "Angkop Listings",
+  "description": "Real postings pulled from public job APIs, re-served here for the browser extension to read.",
+  "empty": "No listings are available yet. New postings are added regularly, so check back soon.",
+  "searchPlaceholder": "Search by title or company",
+  "sourceFilter": "Source",
+  "skillFilter": "Skill",
+  "searchSkills": "Search skills",
+  "noSkillsFound": "No skills match this search. Try a different word.",
+  "jobCount": "{count, plural, one {# job} other {# jobs}}",
+  "activeSearch": "Search: {value}",
+  "activeSource": "Source: {value}",
+  "activeSkill": "Skill: {value}",
+  "noResultsTitle": "No jobs match these filters",
+  "noResultsDescription": "Try a different search, source or skill, or clear the filters to see every listing.",
+  "row": {
+    "signInToSave": "Sign in to save jobs",
+    "saved": "Saved to your applications",
+    "saveFailed": "Could not save this job",
+    "saveJob": "Save job"
+  },
+  "detail": {
+    "backToListings": "Back to Listings",
+    "applyOn": "Apply on {source}",
+    "noSectionDetails": "No details were parsed for this section.",
+    "location": "Location",
+    "workSetup": "Work Setup",
+    "employmentType": "Employment Type",
+    "experienceLevel": "Experience Level",
+    "salary": "Salary",
+    "notSpecified": "Not specified",
+    "salaryRange": "{minimum} - {maximum}{suffix}",
+    "salarySingle": "{amount}{suffix}",
+    "languagesMentioned": "Languages mentioned",
+    "noLanguages": "No languages mentioned in this posting.",
+    "skills": "Skills",
+    "noSkills": "No skills identified for this listing."
+  }
+}

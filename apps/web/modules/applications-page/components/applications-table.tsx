@@ -1,11 +1,11 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import moment from 'moment-timezone'
 import type { SavedJob } from '@angkop/shared'
+import { useFormatter, useTranslations } from 'next-intl'
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/components/common/data-table'
 import { MatchScoreBadge } from '@/components/match-score-badge'
-import { DATE_FORMAT, MANILA_TIMEZONE } from '@/constants/date'
+import { formatShortDate } from '@/lib/format'
 import type { ApplicationRowHandlers, ApplicationRowPending } from '../types'
 import { ApplicationCard } from './application-card'
 import {
@@ -33,10 +33,13 @@ export function ApplicationsTable({
   handlers: ApplicationRowHandlers
   getPending: (jobId: string) => ApplicationRowPending
 }) {
+  const translate = useTranslations('applications.table')
+  const formatter = useFormatter()
+
   const columns: DataTableColumn<SavedJob>[] = [
     {
       key: 'job',
-      header: 'Job',
+      header: translate('job'),
       className: 'max-w-0 w-full',
       cell: (savedJob) => (
         <div className='flex min-w-0 flex-col gap-2'>
@@ -48,7 +51,7 @@ export function ApplicationsTable({
     },
     {
       key: 'status',
-      header: 'Status',
+      header: translate('status'),
       className: 'w-48 min-w-48',
       cell: (savedJob) => (
         <ApplicationStatusField
@@ -61,7 +64,7 @@ export function ApplicationsTable({
     },
     {
       key: 'INTERVIEW_DATE',
-      header: 'Interview date',
+      header: translate('interviewDate'),
       className: 'w-44 min-w-44',
       sortable: true,
       defaultDirection: 'ASC',
@@ -76,19 +79,19 @@ export function ApplicationsTable({
     },
     {
       key: 'SAVED_AT',
-      header: 'Saved',
+      header: translate('saved'),
       className: 'w-32 whitespace-nowrap',
       sortable: true,
       defaultDirection: 'DESC',
       cell: (savedJob) => (
         <time dateTime={savedJob.createdAt} className='text-sm text-muted-foreground'>
-          {moment(savedJob.createdAt).tz(MANILA_TIMEZONE).format(DATE_FORMAT)}
+          {formatShortDate(formatter, savedJob.createdAt)}
         </time>
       )
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: translate('actions'),
       className: 'w-24',
       cell: (savedJob) => (
         <ApplicationActions savedJob={savedJob} handlers={handlers} pending={getPending(savedJob.job.id)} />
@@ -98,7 +101,7 @@ export function ApplicationsTable({
 
   return (
     <DataTable
-      caption='Your tracked applications'
+      caption={translate('caption')}
       columns={columns}
       rows={rows}
       getRowKey={(savedJob) => savedJob.id}

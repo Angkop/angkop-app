@@ -1,19 +1,19 @@
-import {
-  CAREER_LEVEL_LABELS,
-  EMPLOYMENT_TYPE_LABELS,
-  LANGUAGE_PROFICIENCY_LABELS,
-  SKILL_LEVEL_LABELS,
-  WORK_SETUP_LABELS
-} from '@angkop/shared'
-import type { FieldOption } from '@/components/common/form/types'
+import type { CareerLevel, EmploymentType, LanguageProficiency, SkillLevel, WorkSetup } from '@angkop/shared'
 
-// The shared label maps as the option lists Form.Field's select takes.
-function toOptions(labels: Record<string, string>): FieldOption[] {
-  return Object.entries(labels).map(([value, label]) => ({ value, label }))
-}
+export const CAREER_LEVELS: CareerLevel[] = [
+  'STUDENT',
+  'ENTRY_LEVEL',
+  'JUNIOR',
+  'MID_LEVEL',
+  'SENIOR',
+  'LEAD',
+  'MANAGER'
+]
 
-export const CAREER_LEVEL_OPTIONS = toOptions(CAREER_LEVEL_LABELS)
-export const WORK_SETUP_OPTIONS = toOptions(WORK_SETUP_LABELS)
-export const EMPLOYMENT_TYPE_OPTIONS = toOptions(EMPLOYMENT_TYPE_LABELS)
-export const SKILL_LEVEL_OPTIONS = toOptions(SKILL_LEVEL_LABELS)
-export const LANGUAGE_PROFICIENCY_OPTIONS = toOptions(LANGUAGE_PROFICIENCY_LABELS)
+export const WORK_SETUPS: WorkSetup[] = ['REMOTE', 'HYBRID', 'ONSITE']
+
+export const EMPLOYMENT_TYPES: EmploymentType[] = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'FREELANCE']
+
+export const SKILL_LEVELS: SkillLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED']
+
+export const LANGUAGE_PROFICIENCIES: LanguageProficiency[] = ['BASIC', 'CONVERSATIONAL', 'PROFESSIONAL', 'NATIVE']

@@ -1,0 +1,87 @@
+{
+  "card": {
+    "openingMatch": "Binubuksan ang match…",
+    "requiredSkills": "Mga kailangang skill",
+    "saveJob": "I-save ang trabaho",
+    "savingJob": "Sine-save ang trabaho",
+    "saving": "Sine-save…",
+    "dismissJob": "I-dismiss ang trabaho"
+  },
+  "scoreRingLabel": "{percent}, {label}",
+  "skillsComparison": {
+    "heading": "Paano ka bumagay",
+    "count": "{matching} sa {total, plural, one {# skill} other {# na skill}} ang nasa profile mo",
+    "empty": "Wala pang nakalistang skill ang trabahong ito, kaya wala pang maikukumpara.",
+    "onProfile": ", nasa profile mo",
+    "toGrow": ", dapat pang matutunan"
+  },
+  "lanes": {
+    "strong": {
+      "title": "Mag-apply na",
+      "description": "Malakas na tugma, 70% pataas"
+    },
+    "partial": {
+      "title": "Sulit tingnan nang mabuti",
+      "description": "Bahagyang tugma, 40 hanggang 69%. Makakatulong ang ilang dagdag na skill."
+    }
+  },
+  "all": {
+    "title": "Lahat ng Match",
+    "description": "Lahat ng trabaho, nakaayos ayon sa pagtugma sa profile mo.",
+    "refreshFailed": "Hindi ma-refresh ang mga match mo",
+    "reload": "I-reload ang mga Match",
+    "loadFailed": "Hindi ma-load ang mga job match.",
+    "searchPlaceholder": "Maghanap ayon sa titulo, kumpanya, o skill",
+    "searchLabel": "Maghanap sa mga match",
+    "skillFilter": "Skill",
+    "searchSkills": "Maghanap ng skill",
+    "noSkillsFound": "Walang skill na tumugma sa paghahanap. Sumubok ng ibang salita.",
+    "matchCount": "{count, plural, one {# match} other {# na match}}",
+    "activeSearch": "Hinanap: {value}",
+    "activeSkill": "Skill: {value}",
+    "noFilteredTitle": "Walang match para sa mga filter na ito",
+    "noFilteredDescription": "Sumubok ng ibang paghahanap o skill, o i-clear ang mga filter para makita ang lahat ng match.",
+    "emptyTitle": "Wala pang job match",
+    "emptyDescription": "Regular na nadadagdagan ang mga posting. Tingnan muna ang mga listing, o magdagdag ng skill sa profile mo para mas maraming trabaho ang tumugma.",
+    "clearFilters": "I-clear ang mga Filter",
+    "loadingListings": "Nilo-load ang mga listing…",
+    "browseListings": "Tingnan ang mga Listing"
+  },
+  "detail": {
+    "backToMatches": "Bumalik sa lahat ng match",
+    "aboutTheRole": "Tungkol sa trabaho",
+    "loadingApplications": "Nilo-load ang mga aplikasyon…",
+    "savedViewApplications": "Na-save. Tingnan ang mga Aplikasyon",
+    "saving": "Sine-save…",
+    "saveJob": "I-save ang Trabaho",
+    "dismissJob": "I-dismiss ang Trabaho",
+    "scoreExplanation": "Pinagsasama kung gaano kabagay ang skills mo sa trabahong ito at ang interes ng mga katulad mong naghahanap."
+  },
+  "insight": {
+    "heading": "Bakit ito tumugma",
+    "analyzing": "Sinusuri ang match na ito",
+    "reload": "I-reload ang Paliwanag",
+    "loadFailed": "Hindi ma-load ang paliwanag ng match na ito.",
+    "whyThisPercentage": "Bakit ganito ang porsyento",
+    "skillsFit": "Tugma ng skills at karanasan",
+    "requiredSkills": "Mga kailangang skill",
+    "youMatched": "Tugma sa iyo",
+    "worthGrowing": "Dapat pang paunlarin",
+    "similarSeekers": "Interes ng mga katulad mong naghahanap",
+    "activityLogged": "Naitalang aktibidad mo",
+    "actionCount": "{count, plural, one {# aksyon} other {# na aksyon}}",
+    "overallWeight": "Bigat sa kabuuang score",
+    "loadingSteps": {
+      "loadingJob": "Nilo-load ang detalye ng trabaho",
+      "comparingSkills": "Ikinukumpara ang skills at karanasan",
+      "checkingActivity": "Tinitingnan ang mga aktibidad",
+      "writingExplanation": "Isinusulat ang paliwanag para sa iyo"
+    }
+  },
+  "triage": {
+    "saved": "Na-save sa mga aplikasyon mo",
+    "saveFailed": "Hindi ma-save ang trabahong ito",
+    "dismissed": "Na-dismiss ang trabaho",
+    "dismissFailed": "Hindi ma-dismiss ang trabahong ito"
+  }
+}

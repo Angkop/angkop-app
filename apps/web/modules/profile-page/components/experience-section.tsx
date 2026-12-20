@@ -1,12 +1,14 @@
 import { Briefcase } from 'lucide-react'
-import { EMPLOYMENT_TYPE_LABELS } from '@angkop/shared'
-import { formatExperiencePeriod } from '../utils'
+import { useFormatter, useTranslations } from 'next-intl'
+import { formatMonthYear } from '@/lib/format'
 import { SectionEmpty } from './section-empty'
 import { Timeline, TimelineItem } from './timeline'
 import type { MeProfile } from '../types'
 
 export function ExperienceSection({ experience }: { experience: MeProfile['experience'] }) {
-  if (experience.length === 0) return <SectionEmpty noun="experience" />
+  const translate = useTranslations()
+  const formatter = useFormatter()
+  if (experience.length === 0) return <SectionEmpty section="experience" />
 
   return (
     <Timeline>
@@ -14,13 +16,19 @@ export function ExperienceSection({ experience }: { experience: MeProfile['exper
         <TimelineItem
           key={index}
           icon={Briefcase}
-          title={item.title || 'Untitled role'}
+          title={item.title || translate('profile.view.untitledRole')}
           subtitle={
-            [item.company, item.employmentType ? EMPLOYMENT_TYPE_LABELS[item.employmentType] : null]
-              .filter(Boolean)
-              .join(' · ') || item.company
+            item.employmentType
+              ? [item.company, translate(`options.employmentTypes.${item.employmentType}`)].join(' · ')
+              : item.company
           }
-          period={formatExperiencePeriod(item.startDate, item.endDate, item.current)}
+          period={translate('profile.view.period', {
+            start: formatMonthYear(formatter, item.startDate),
+            end:
+              item.current || !item.endDate
+                ? translate('profile.view.present')
+                : formatMonthYear(formatter, item.endDate)
+          })}
           description={item.description}
           isLast={index === experience.length - 1}
         />

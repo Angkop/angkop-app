@@ -1,7 +1,8 @@
-import { getMatchLabel } from '@angkop/shared'
+import { useFormatter, useTranslations } from 'next-intl'
 import { variantForScore } from '@/components/match-score-badge'
 import { Badge } from '@/components/ui/badge'
 import { SCORE_RING, SCORE_RING_STROKE } from '@/constants/score-ring'
+import { formatMatchPercent } from '@/lib/format'
 
 const CENTER = SCORE_RING.SIZE / 2
 const CIRCUMFERENCE = 2 * Math.PI * SCORE_RING.RADIUS
@@ -10,13 +11,16 @@ const CIRCUMFERENCE = 2 * Math.PI * SCORE_RING.RADIUS
 // never shown without saying what it means. The sweep on load is the one animated moment on the
 // dashboard (angkop-ring in globals.css) and is off for reduced motion.
 export function ScoreRing({ score }: { score: number }) {
-  const percent = Math.round(score * 100)
+  const translate = useTranslations()
+  const formatter = useFormatter()
+  const percent = formatMatchPercent(formatter, score)
   const tone = variantForScore(score)
+  const label = translate(`options.matchLabels.${tone}`)
   const filled = CIRCUMFERENCE * Math.min(Math.max(score, 0), 1)
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="relative size-28 sm:size-32" role="img" aria-label={`${percent} percent, ${getMatchLabel(score)}`}>
+      <div className="relative size-28 sm:size-32" role="img" aria-label={translate('matches.scoreRingLabel', { percent, label })}>
         <svg viewBox={`0 0 ${SCORE_RING.SIZE} ${SCORE_RING.SIZE}`} className="size-full -rotate-90" aria-hidden="true">
           <circle
             cx={CENTER}
@@ -36,10 +40,10 @@ export function ScoreRing({ score }: { score: number }) {
           />
         </svg>
         <p className="absolute inset-0 flex items-center justify-center font-display text-3xl font-medium text-foreground tabular-nums sm:text-4xl">
-          {percent}%
+          {percent}
         </p>
       </div>
-      <Badge variant={tone}>{getMatchLabel(score)}</Badge>
+      <Badge variant={tone}>{label}</Badge>
     </div>
   )
 }

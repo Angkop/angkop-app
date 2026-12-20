@@ -12,15 +12,15 @@ import {
 import type { ProfileFormValues } from '@/lib/profile-form'
 
 export const STEPS = [
-  { id: 'about', label: 'About you', icon: User },
-  { id: 'skills', label: 'Skills', icon: ListChecks },
-  { id: 'education', label: 'Education', icon: GraduationCap },
-  { id: 'experience', label: 'Experience', icon: Briefcase },
-  { id: 'certifications', label: 'Certifications', icon: Award },
-  { id: 'projects', label: 'Projects', icon: FolderGit2 },
-  { id: 'languages', label: 'Languages', icon: LanguagesIcon },
-  { id: 'preferences', label: 'Preferences', icon: Target },
-  { id: 'review', label: 'Review', icon: Sparkles }
+  { id: 'about', icon: User },
+  { id: 'skills', icon: ListChecks },
+  { id: 'education', icon: GraduationCap },
+  { id: 'experience', icon: Briefcase },
+  { id: 'certifications', icon: Award },
+  { id: 'projects', icon: FolderGit2 },
+  { id: 'languages', icon: LanguagesIcon },
+  { id: 'preferences', icon: Target },
+  { id: 'review', icon: Sparkles }
 ] as const
 
 // Which form fields each step edits, so Continue can validate just that step and a failed

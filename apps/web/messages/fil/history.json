@@ -1,0 +1,69 @@
+{
+  "title": "Kasaysayan",
+  "description": "Lahat ng nagawa mo sa Angkop, at kung gaano ka na kalayo.",
+  "journeyHeading": "Ang Paglalakbay Mo",
+  "reloadJourney": "I-reload ang Paglalakbay",
+  "journeyLoadFailed": "Hindi ma-load ang paglalakbay mo.",
+  "activityHeading": "Aktibidad",
+  "activityType": "Uri ng aktibidad",
+  "eventCount": "{count, plural, one {# aktibidad} other {# na aktibidad}}",
+  "reloadHistory": "I-reload ang Kasaysayan",
+  "historyLoadFailed": "Hindi ma-load ang kasaysayan mo.",
+  "noFilteredTitle": {
+    "view": "Wala pang tiningnang trabaho",
+    "save": "Wala pang na-save na trabaho",
+    "apply": "Wala pang inapplyang trabaho",
+    "dismiss": "Wala pang na-dismiss na trabaho"
+  },
+  "noFilteredDescription": "Pumili ng ibang uri ng aktibidad, o i-clear ang filter para makita ang lahat.",
+  "emptyTitle": "Wala pang aktibidad",
+  "emptyDescription": "Mapupuno ang kasaysayan mo habang tumitingin, nagse-save at nagdi-dismiss ka ng trabaho. Magsimula sa mga trabahong tugma sa profile mo.",
+  "loadingMatches": "Nilo-load ang mga match…",
+  "viewMatches": "Tingnan ang mga Match",
+  "table": {
+    "activity": "Aktibidad",
+    "job": "Trabaho",
+    "date": "Petsa"
+  },
+  "stats": {
+    "viewed": "Mga trabahong tiningnan",
+    "viewedCaption": "Mga listing na binuksan mo",
+    "saved": "Mga trabahong na-save",
+    "savedCaption": "Bawat pag-save, kasama ang mga binawi kalaunan",
+    "inProgress": "Kasalukuyan",
+    "inProgressCaption": "{total} sinusubaybayan, {successful} natanggap",
+    "gapsClosed": "Mga kulang na skill na natugunan",
+    "gapsNone": "Mag-save ng trabaho para makita kung anong skill ang idadagdag",
+    "gapsCaption": "Naidagdag sa profile mo, mula sa {flagged} na natukoy"
+  },
+  "milestones": {
+    "JOINED": {
+      "title": "Sumali sa Angkop",
+      "description": "Ang una mong pag-sign in."
+    },
+    "PROFILE_COMPLETED": {
+      "title": "Inayos ang profile mo",
+      "description": "Nagsimulang humubog ng mga match mo ang skills mo."
+    },
+    "FIRST_VIEW": {
+      "title": "Tiningnan ang una mong trabaho",
+      "description": "Nagbukas ka ng listing para basahin ito."
+    },
+    "FIRST_SAVE": {
+      "title": "Na-save ang una mong trabaho",
+      "description": "Sinimulan nito ang pagsubaybay sa mga aplikasyon mo."
+    },
+    "FIRST_APPLY": {
+      "title": "Naipadala ang una mong aplikasyon",
+      "description": "Naitala ng browser extension."
+    },
+    "FIRST_DISMISS": {
+      "title": "Na-dismiss ang una mong trabaho",
+      "description": "Itinuturo ng pag-dismiss sa mga match mo kung ano ang lalaktawan."
+    },
+    "FIRST_SKILL_GAP": {
+      "title": "Natanggap ang una mong ulat ng kulang na skill",
+      "description": "Mga skill na idadagdag para sa mga trabahong na-save mo."
+    }
+  }
+}

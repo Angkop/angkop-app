@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronRight } from 'lucide-react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { variantForScore } from '@/components/match-score-badge'
 import { NavLink } from '@/components/nav-link'
 import { LANE_MATCHES_COUNT } from '@/constants/dashboard'
@@ -6,32 +7,33 @@ import { MATCH_LANES } from '@/constants/match-lanes'
 import { cn } from '@/lib/utils'
 import type { DashboardMatch } from '../types'
 import { Heading, Numeral, Text } from '@/components/common/typography'
+import { formatMatchPercent } from '@/lib/format'
 
 type LaneKey = keyof typeof MATCH_LANES
 
-function skillsToAddText(missingSkillCount: number) {
-  if (missingSkillCount === 0) return 'Covers every listed skill'
-  return `${missingSkillCount} ${missingSkillCount === 1 ? 'skill' : 'skills'} to add`
-}
-
 function MatchRow({ match }: { match: DashboardMatch }) {
+  const translate = useTranslations('dashboard')
+  const formatter = useFormatter()
+
   return (
     <li>
       <NavLink
         href={`/matches/${match.job.id}`}
-        pendingLabel="Opening match…"
+        pendingLabel={translate('openingMatch')}
         className="group flex min-w-0 items-center gap-3 py-3"
       >
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground group-hover:underline">{match.job.title}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {match.job.company} · {skillsToAddText(match.missingSkillCount)}
+            {match.job.company} · {translate('lanes.skillsToAdd', { count: match.missingSkillCount })}
           </p>
         </div>
         <p className="shrink-0 text-right">
-          <Numeral className="block text-foreground">{Math.round(match.hybridScore * 100)}%</Numeral>
+          <Numeral className="block text-foreground">
+            {formatMatchPercent(formatter, match.hybridScore)}
+          </Numeral>
           <Text as="span" variant="micro" className="block">
-            match
+            {translate('lanes.matchCaption')}
           </Text>
         </p>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -49,6 +51,7 @@ function Lane({
   matches: DashboardMatch[]
   emptyContent: React.ReactNode
 }) {
+  const translate = useTranslations('matches.lanes')
   const lane = MATCH_LANES[laneKey]
   const headingId = `lane-${laneKey}-heading`
 
@@ -57,8 +60,8 @@ function Lane({
     // past the container on a phone.
     <section aria-labelledby={headingId} className="min-w-0">
       <div className={cn('border-t-2 pt-3', lane.ruleClassName)}>
-        <Heading id={headingId}>{lane.title}</Heading>
-        <p className="text-xs text-muted-foreground">{lane.description}</p>
+        <Heading id={headingId}>{translate(`${laneKey}.title`)}</Heading>
+        <p className="text-xs text-muted-foreground">{translate(`${laneKey}.description`)}</p>
       </div>
       {matches.length === 0 ? (
         <p className="py-4 text-sm text-muted-foreground">{emptyContent}</p>
@@ -84,6 +87,7 @@ export function MatchLanes({
   totalCount: number
   strongMatchCount: number
 }) {
+  const translate = useTranslations('dashboard')
   const strong: DashboardMatch[] = []
   const partial: DashboardMatch[] = []
   for (const match of matches) {
@@ -104,8 +108,8 @@ export function MatchLanes({
           emptyContent={
             // The lanes start after the hero, so a lone strong match is the hero, not missing.
             strongMatchCount > 0
-              ? 'Your strong match is the next best move above.'
-              : 'No strong matches yet. Adding skills to your profile helps Angkop find more.'
+              ? translate('lanes.strongEmptyHero')
+              : translate('lanes.strongEmpty')
           }
         />
         <Lane
@@ -113,18 +117,20 @@ export function MatchLanes({
           matches={partial}
           emptyContent={
             unseenPartialCount > 0 ? (
-              <>
-                {unseenPartialCount} more in{' '}
-                <NavLink
-                  href="/matches"
-                  pendingLabel="Loading matches…"
-                  className="font-medium text-primary hover:underline"
-                >
-                  All Matches
-                </NavLink>
-              </>
+              translate.rich('lanes.partialMore', {
+                count: unseenPartialCount,
+                link: (chunks) => (
+                  <NavLink
+                    href="/matches"
+                    pendingLabel={translate('loadingMatches')}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {chunks}
+                  </NavLink>
+                )
+              })
             ) : (
-              'No partial matches right now.'
+              translate('lanes.partialEmpty')
             )
           }
         />
@@ -133,10 +139,10 @@ export function MatchLanes({
       {totalCount > strong.length + partial.length + 1 ? (
         <NavLink
           href="/matches"
-          pendingLabel="Loading matches…"
+          pendingLabel={translate('loadingMatches')}
           className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
-          View all {totalCount} matches
+          {translate('lanes.viewAll', { count: totalCount })}
           <ArrowRight className="size-3.5" />
         </NavLink>
       ) : null}

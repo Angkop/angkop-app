@@ -1,0 +1,36 @@
+{
+  "appName": "Angkop",
+  "headlineFirst": "Mga match na <highlight>talagang bagay</highlight>,",
+  "headlineSecond": "hindi lang mga keyword na magkatugma.",
+  "description": "Inihahanay ng Angkop ang mga job posting batay sa totoong skills at karanasan mo, saka ipinapakita kung ano mismo ang kulang para sa mga gusto mo.",
+  "signingIn": "Nagsa-sign in…",
+  "continueWithGoogle": "Magpatuloy gamit ang Google",
+  "signInFailed": "Hindi masimulan ang pag-sign in gamit ang Google. Subukan ulit.",
+  "callbackLoading": "Sina-sign in ka…",
+  "hero": {
+    "mySkills": "Ito ang mga skill ko",
+    "closerTo": "Mas malapit sa <emphasis>{title}</emphasis>, {percent}",
+    "whichIsCloser": "Aling trabaho ang mas malapit?",
+    "howWellDoIFit": "Gaano ako kabagay sa trabahong ito?",
+    "desks": {
+      "marketing": "Digital marketing",
+      "construction": "Konstruksyon"
+    },
+    "skills": {
+      "canva": "Canva",
+      "copywriting": "Copywriting",
+      "socialMedia": "Social media",
+      "teamwork": "Pakikipagtulungan"
+    },
+    "jobs": {
+      "digitalMarketer": {
+        "title": "Digital Marketer",
+        "gap": "Idagdag ang Google Ads"
+      },
+      "siteForeman": {
+        "title": "Site Foreman",
+        "gap": "Idagdag ang pagbasa ng blueprint"
+      }
+    }
+  }
+}

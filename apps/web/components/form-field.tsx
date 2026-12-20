@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { useValidationMessage } from '@/hooks/use-validation-message'
 
 export type FormControlProps = {
   id: string
@@ -43,6 +44,7 @@ export function FormField({
   className?: string
   children: (controlProps: FormControlProps) => ReactNode
 }) {
+  const translateValidation = useValidationMessage()
   const isHorizontal = orientation === 'horizontal' && !inlineLabel
   const messageId = error ? `${id}-error` : help ? `${id}-help` : undefined
   const control = children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': messageId })
@@ -89,7 +91,7 @@ export function FormField({
       )}
       {error ? (
         <p id={messageId} className={cn('text-xs text-destructive', isHorizontal && 'sm:col-start-2')}>
-          {error}
+          {translateValidation(error)}
         </p>
       ) : help ? (
         <p id={messageId} className={cn('text-xs text-muted-foreground', isHorizontal && 'sm:col-start-2')}>

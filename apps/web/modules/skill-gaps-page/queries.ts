@@ -1,4 +1,5 @@
 import { gql } from '@apollo/client'
+import type { Messages } from 'next-intl'
 
 export const SKILL_GAPS_QUERY = gql`
   query SkillGaps($page: Int, $pageSize: Int) {
@@ -20,9 +21,9 @@ export const SKILL_GAPS_QUERY = gql`
   }
 `
 
-export const SKILL_GAPS_LOADING_STEPS = [
-  'Loading your saved jobs',
-  'Comparing against your skills',
-  'Finding matching courses',
-  'Finalizing your report'
-]
+export const SKILL_GAPS_LOADING_STEP_KEYS = [
+  'loadingSavedJobs',
+  'comparingSkills',
+  'findingCourses',
+  'finalizing'
+] satisfies (keyof Messages['skillGaps']['loadingSteps'])[]

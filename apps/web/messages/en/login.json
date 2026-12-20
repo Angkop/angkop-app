@@ -1,0 +1,36 @@
+{
+  "appName": "Angkop",
+  "headlineFirst": "Matches that <highlight>actually fit</highlight>,",
+  "headlineSecond": "not just keywords that match.",
+  "description": "Angkop ranks job postings against your real skills and experience, then shows you exactly what’s missing for the ones you want.",
+  "signingIn": "Signing in…",
+  "continueWithGoogle": "Continue with Google",
+  "signInFailed": "Could not start Google sign-in. Try again.",
+  "callbackLoading": "Signing you in…",
+  "hero": {
+    "mySkills": "These are my skills",
+    "closerTo": "Closer to <emphasis>{title}</emphasis>, {percent}",
+    "whichIsCloser": "Which job is closer?",
+    "howWellDoIFit": "How well do I fit this job?",
+    "desks": {
+      "marketing": "Digital marketing",
+      "construction": "Construction"
+    },
+    "skills": {
+      "canva": "Canva",
+      "copywriting": "Copywriting",
+      "socialMedia": "Social media",
+      "teamwork": "Teamwork"
+    },
+    "jobs": {
+      "digitalMarketer": {
+        "title": "Digital Marketer",
+        "gap": "Add Google Ads"
+      },
+      "siteForeman": {
+        "title": "Site Foreman",
+        "gap": "Add blueprint reading"
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { HEADING_CLASS_NAMES } from '@/components/common/typography'
 import { NavLink } from '@/components/nav-link'
 import { buttonVariants } from '@/components/ui/button'
@@ -8,6 +9,8 @@ import { ScoreRing } from './score-ring'
 // The one match to act on, set apart in its own panel: big title, the score as a ring, and the
 // single primary action on the page. Everything else about the job lives on its match page.
 export function NextBestMove({ match }: { match: DashboardMatch }) {
+  const translate = useTranslations('dashboard')
+
   return (
     <section
       aria-labelledby="next-best-move-heading"
@@ -20,7 +23,7 @@ export function NextBestMove({ match }: { match: DashboardMatch }) {
             id="next-best-move-heading"
             className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
           >
-            Next best move
+            {translate('nextBestMove')}
           </h2>
           <p className={cn(HEADING_CLASS_NAMES.hero, 'mt-4 text-foreground sm:text-4xl')}>
             {match.job.title}
@@ -38,10 +41,10 @@ export function NextBestMove({ match }: { match: DashboardMatch }) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <NavLink
             href={`/matches/${match.job.id}`}
-            pendingLabel="Opening match…"
+            pendingLabel={translate('openingMatch')}
             className={buttonVariants({ size: 'lg', className: 'w-full sm:w-auto' })}
           >
-            View Match
+            {translate('viewMatch')}
           </NavLink>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 
 // Dismissing can't be undone from the UI, so it confirms first — in place, not in a dialog.
@@ -15,18 +16,23 @@ export function DismissConfirm({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const translate = useTranslations('common.dismissConfirm')
+
   return (
-    <div role="group" aria-label="Confirm dismiss" className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+    <div role="group" aria-label={translate('groupLabel')} className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
       <p className="text-xs leading-relaxed text-foreground">
-        Dismiss <span className="font-medium">{title}</span> at {company}? It won&apos;t show up in your matches
-        again.
+        {translate.rich('message', {
+          title,
+          company,
+          emphasis: (chunks) => <span className="font-medium">{chunks}</span>
+        })}
       </p>
       <div className="flex gap-2">
         <Button type="button" variant="destructive" size="sm" disabled={isDismissing} onClick={onConfirm}>
-          {isDismissing ? 'Dismissing…' : 'Dismiss Job'}
+          {isDismissing ? translate('dismissing') : translate('dismissJob')}
         </Button>
         <Button type="button" variant="ghost" size="sm" disabled={isDismissing} onClick={onCancel}>
-          Keep Job
+          {translate('keepJob')}
         </Button>
       </div>
     </div>

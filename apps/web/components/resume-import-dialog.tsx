@@ -1,7 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import moment from 'moment-timezone'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Award,
@@ -17,16 +16,14 @@ import {
   Zap,
   type LucideIcon
 } from 'lucide-react'
-import {
-  CAREER_LEVEL_LABELS,
-  EMPLOYMENT_TYPE_LABELS,
-  LANGUAGE_PROFICIENCY_LABELS,
-  type ParsedResumeProfile
-} from '@angkop/shared'
+import { isApiErrorCode, type ParsedResumeProfile } from '@angkop/shared'
+import { useFormatter, useTranslations, type Messages } from 'next-intl'
 import { FileDropzone } from '@/components/common/file-upload/file-dropzone'
 import { FilePreviewList } from '@/components/common/file-upload/file-preview-list'
 import { API_URL } from '@/constants/api'
-import { MANILA_TIMEZONE, MONTH_YEAR_FORMAT } from '@/constants/date'
+import { useErrorDescription } from '@/hooks/use-error-description'
+import { ApiError } from '@/lib/api-error'
+import { formatMonthYear, type Formatter } from '@/lib/format'
 import { getStoredToken } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,7 +37,9 @@ import { ErrorMessage } from '@/components/error-message'
 import { BrandLoader } from '@/components/brand-loader'
 import { StepProgress } from '@/components/step-progress'
 
-const PARSING_STEPS = ['Uploading file', 'Reading document', 'Extracting skills & experience', 'Matching to your profile']
+const PARSING_STEP_KEYS = ['uploading', 'reading', 'extracting', 'matching'] satisfies (keyof Messages['resumeImport']['loadingSteps'])[]
+
+type FileSelectionError = 'invalidFileType' | 'fileTooLarge'
 
 type Stage = 'upload' | 'parsing' | 'review' | 'error'
 
@@ -58,8 +57,9 @@ async function requestParsedResume(file: File): Promise<ParseResult> {
   })
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null
-    throw new Error(body?.error || "Couldn't read that file as a resume")
+    const body: { error?: string; code?: string } | null = await response.json().catch(() => null)
+    const code = body?.code && isApiErrorCode(body.code) ? body.code : 'RESUME_UNREADABLE'
+    throw new ApiError(body?.error || "Couldn't read that file as a resume", code)
   }
 
   const parsed = (await response.json()) as ParsedResumeProfile
@@ -70,27 +70,19 @@ async function requestParsedResume(file: File): Promise<ParseResult> {
 const VALID_RESUME_EXTENSIONS = ['.pdf', '.docx']
 const MAX_RESUME_SIZE_BYTES = 10 * 1024 * 1024
 
-function validateResumeFile(file: File): string | null {
+function validateResumeFile(file: File): FileSelectionError | null {
   const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
-  if (!VALID_RESUME_EXTENSIONS.includes(extension)) return 'Please upload a PDF or DOCX file'
-  if (file.size > MAX_RESUME_SIZE_BYTES) return 'File must be 10MB or smaller'
+  if (!VALID_RESUME_EXTENSIONS.includes(extension)) return 'invalidFileType'
+  if (file.size > MAX_RESUME_SIZE_BYTES) return 'fileTooLarge'
   return null
 }
 
-// moment.tz(value, zone) reads a date-only string like "2022-01-01" as Manila midnight, not
-// the browser's, so a browser on either side of UTC+8 still shows "Jan 2022".
-function formatMonthYear(iso: string | null): string {
-  if (!iso) return ''
-  const parsed = moment.tz(iso, MANILA_TIMEZONE)
-  return parsed.isValid() ? parsed.format(MONTH_YEAR_FORMAT) : ''
-}
-
-function dateRange(start: string | null, end: string | null, current?: boolean): string {
-  const startLabel = formatMonthYear(start)
-  const endLabel = current ? 'Present' : formatMonthYear(end)
-  if (!startLabel && !endLabel) return ''
-  if (!endLabel) return startLabel
-  return `${startLabel} - ${endLabel}`
+// A date-only string like "2022-01-01" parses as UTC midnight, and the formatter reads it in
+// Manila time (UTC+8), so every browser shows the same month whatever its own time zone.
+function formatParsedMonth(formatter: Formatter, value: string | null): string {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : formatMonthYear(formatter, date)
 }
 
 
@@ -110,6 +102,7 @@ function HighlightStat({ icon: Icon, label, value }: { icon: LucideIcon; label: 
 // collapsed to a preview by default — everything is still there behind "View more",
 // never silently dropped the way a hard truncation would.
 function ExpandableText({ text, previewLength = 160 }: { text: string; previewLength?: number }) {
+  const translate = useTranslations('resumeImport')
   const [expanded, setExpanded] = useState(false)
   const isLong = text.length > previewLength
 
@@ -122,7 +115,7 @@ function ExpandableText({ text, previewLength = 160 }: { text: string; previewLe
           onClick={() => setExpanded((prev) => !prev)}
           className="ml-1.5 cursor-pointer font-medium text-primary hover:underline"
         >
-          {expanded ? 'View less' : 'View more'}
+          {expanded ? translate('viewLess') : translate('viewMore')}
         </button>
       ) : null}
     </p>
@@ -130,19 +123,23 @@ function ExpandableText({ text, previewLength = 160 }: { text: string; previewLe
 }
 
 function SectionTrigger({ icon: Icon, label, count }: { icon: LucideIcon; label: string; count: number }) {
+  const translate = useTranslations('resumeImport')
+
   return (
     <>
       <span className="flex items-center gap-2 text-foreground">
         <Icon className="size-4 text-muted-foreground" />
         {label}
       </span>
-      <span className="text-xs text-muted-foreground">{count > 0 ? `${count} found` : 'None found'}</span>
+      <span className="text-xs text-muted-foreground">{translate('foundCount', { count })}</span>
     </>
   )
 }
 
 function EmptySection() {
-  return <p className="text-xs text-muted-foreground">Nothing found in this resume.</p>
+  const translate = useTranslations('resumeImport')
+
+  return <p className="text-xs text-muted-foreground">{translate('nothingFound')}</p>
 }
 
 function ChipList({ items }: { items: string[] }) {
@@ -166,13 +163,20 @@ export function ResumeImportDialog({
   onOpenChange: (open: boolean) => void
   onImport: (parsed: ParsedResumeProfile, fileName: string) => void
 }) {
+  const translate = useTranslations()
+  const formatter = useFormatter()
+  const describeError = useErrorDescription()
+  const parsingSteps = useMemo(
+    () => PARSING_STEP_KEYS.map((key) => translate(`resumeImport.loadingSteps.${key}`)),
+    [translate]
+  )
   const [stage, setStage] = useState<Stage>('upload')
   const [parsed, setParsed] = useState<ParsedResumeProfile | null>(null)
   const [isCacheHit, setIsCacheHit] = useState(false)
   const [fileName, setFileName] = useState('')
-  const [errorMessage, setErrorMessage] = useState('')
+  const [parseError, setParseError] = useState<Error | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [selectionError, setSelectionError] = useState('')
+  const [selectionError, setSelectionError] = useState<FileSelectionError | null>(null)
   const lastFileRef = useRef<File | null>(null)
 
   useEffect(() => {
@@ -181,9 +185,9 @@ export function ResumeImportDialog({
       setParsed(null)
       setIsCacheHit(false)
       setFileName('')
-      setErrorMessage('')
+      setParseError(null)
       setSelectedFile(null)
-      setSelectionError('')
+      setSelectionError(null)
       lastFileRef.current = null
     }
   }, [open])
@@ -198,7 +202,7 @@ export function ResumeImportDialog({
       setIsCacheHit(cacheHit)
       setStage('review')
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Something went wrong')
+      setParseError(error instanceof Error ? error : null)
       setStage('error')
     }
   }
@@ -210,13 +214,13 @@ export function ResumeImportDialog({
       setSelectedFile(null)
       return
     }
-    setSelectionError('')
+    setSelectionError(null)
     setSelectedFile(file)
   }
 
   function handleRemoveSelectedFile() {
     setSelectedFile(null)
-    setSelectionError('')
+    setSelectionError(null)
   }
 
   function handleSubmit() {
@@ -225,6 +229,14 @@ export function ResumeImportDialog({
 
   function handleRetry() {
     if (lastFileRef.current) runParse(lastFileRef.current)
+  }
+
+  function formatDateRange(start: string | null, end: string | null, current?: boolean): string {
+    const startLabel = formatParsedMonth(formatter, start)
+    const endLabel = current ? translate('resumeImport.present') : formatParsedMonth(formatter, end)
+    if (!startLabel && !endLabel) return ''
+    if (!endLabel) return startLabel
+    return translate('resumeImport.period', { start: startLabel, end: endLabel })
   }
 
   function handleImport() {
@@ -236,23 +248,26 @@ export function ResumeImportDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size={stage === 'review' ? 'md' : 'sm'}>
-        <DialogHeader title="Import from resume" description={<>Upload a resume (PDF or DOCX) and we&apos;ll read it to fill in your headline, skills, experience,
-                education, certifications, projects, and languages. You&apos;ll review everything before it&apos;s
-                applied.</>} />
+        <DialogHeader
+          title={translate('resumeImport.title')}
+          description={translate('resumeImport.description')}
+        />
 
         {stage === 'upload' ? (
           <div className="space-y-3">
             {!selectedFile ? (
               <FileDropzone
                 accept=".pdf,.docx"
-                hint="PDF or DOCX, up to 10MB"
+                hint={translate('resumeImport.dropzoneHint')}
                 invalid={Boolean(selectionError)}
                 onFilesSelected={(files) => selectFile(files[0])}
               />
             ) : (
               <FilePreviewList files={[selectedFile]} onRemove={handleRemoveSelectedFile} />
             )}
-            {selectionError ? <p className="text-xs text-destructive">{selectionError}</p> : null}
+            {selectionError ? (
+              <p className="text-xs text-destructive">{translate(`resumeImport.${selectionError}`)}</p>
+            ) : null}
           </div>
         ) : null}
 
@@ -262,13 +277,13 @@ export function ResumeImportDialog({
               <FileText className="size-5 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{fileName}</p>
-                <p className="text-xs text-muted-foreground">Reading your resume</p>
+                <p className="text-xs text-muted-foreground">{translate('resumeImport.reading')}</p>
               </div>
               <BrandLoader size="sm" />
             </div>
 
             <div className="mt-5 border-t border-border pt-4">
-              <StepProgress steps={PARSING_STEPS} />
+              <StepProgress steps={parsingSteps} />
             </div>
           </div>
         ) : null}
@@ -278,7 +293,7 @@ export function ResumeImportDialog({
             <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <AlertTriangle className="size-5" />
             </span>
-            <ErrorMessage>{errorMessage}</ErrorMessage>
+            <ErrorMessage>{describeError(parseError)}</ErrorMessage>
           </div>
         ) : null}
 
@@ -287,24 +302,36 @@ export function ResumeImportDialog({
             {isCacheHit ? (
               <div className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-medium text-accent-foreground">
                 <Zap className="size-3.5" />
-                Matched an earlier upload. Nothing new to process.
+                {translate('resumeImport.cacheHit')}
               </div>
             ) : null}
 
             <div className="grid grid-cols-1 gap-4 rounded-lg border border-border p-4 sm:grid-cols-3">
-              <HighlightStat icon={UserRound} label="Headline" value={parsed.headline || 'Not found'} />
+              <HighlightStat
+                icon={UserRound}
+                label={translate('resumeImport.headline')}
+                value={parsed.headline || translate('resumeImport.notFound')}
+              />
               <HighlightStat
                 icon={TrendingUp}
-                label="Career level"
-                value={parsed.careerLevel ? CAREER_LEVEL_LABELS[parsed.careerLevel] : 'Not found'}
+                label={translate('resumeImport.careerLevel')}
+                value={
+                  parsed.careerLevel
+                    ? translate(`options.careerLevels.${parsed.careerLevel}`)
+                    : translate('resumeImport.notFound')
+                }
               />
-              <HighlightStat icon={MapPin} label="Location" value={parsed.location || 'Not found'} />
+              <HighlightStat
+                icon={MapPin}
+                label={translate('resumeImport.location')}
+                value={parsed.location || translate('resumeImport.notFound')}
+              />
             </div>
 
             <Accordion type="multiple" className="rounded-lg border border-border px-4">
               <AccordionItem value="skills">
                 <AccordionTrigger>
-                  <SectionTrigger icon={Wrench} label="Skills" count={parsed.skills.length} />
+                  <SectionTrigger icon={Wrench} label={translate('resumeImport.sections.skills')} count={parsed.skills.length} />
                 </AccordionTrigger>
                 <AccordionContent>
                   {parsed.skills.length > 0 ? (
@@ -317,7 +344,7 @@ export function ResumeImportDialog({
 
               <AccordionItem value="education">
                 <AccordionTrigger>
-                  <SectionTrigger icon={GraduationCap} label="Education" count={parsed.education.length} />
+                  <SectionTrigger icon={GraduationCap} label={translate('resumeImport.sections.education')} count={parsed.education.length} />
                 </AccordionTrigger>
                 <AccordionContent>
                   {parsed.education.length > 0 ? (
@@ -326,7 +353,12 @@ export function ResumeImportDialog({
                         <div key={index}>
                           <p className="text-sm font-medium text-foreground">{entry.school}</p>
                           <p className="text-xs text-muted-foreground">
-                            {[entry.degree, entry.fieldOfStudy].filter(Boolean).join(' in ')}
+                            {entry.degree && entry.fieldOfStudy
+                              ? translate('resumeImport.degreeInField', {
+                                  degree: entry.degree,
+                                  field: entry.fieldOfStudy
+                                })
+                              : entry.degree || entry.fieldOfStudy}
                             {entry.startYear || entry.endYear
                               ? ` · ${entry.startYear ?? ''}${entry.endYear ? `-${entry.endYear}` : ''}`
                               : ''}
@@ -343,7 +375,7 @@ export function ResumeImportDialog({
 
               <AccordionItem value="experience">
                 <AccordionTrigger>
-                  <SectionTrigger icon={Briefcase} label="Experience" count={parsed.experience.length} />
+                  <SectionTrigger icon={Briefcase} label={translate('resumeImport.sections.experience')} count={parsed.experience.length} />
                 </AccordionTrigger>
                 <AccordionContent>
                   {parsed.experience.length > 0 ? (
@@ -351,12 +383,12 @@ export function ResumeImportDialog({
                       {parsed.experience.map((entry, index) => (
                         <div key={index}>
                           <p className="text-sm font-medium text-foreground">
-                            {entry.title} @ {entry.company}
+                            {translate('resumeImport.roleAtCompany', { title: entry.title, company: entry.company })}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {[
-                              entry.employmentType ? EMPLOYMENT_TYPE_LABELS[entry.employmentType] : null,
-                              dateRange(entry.startDate, entry.endDate, entry.current)
+                              entry.employmentType ? translate(`options.employmentTypes.${entry.employmentType}`) : '',
+                              formatDateRange(entry.startDate, entry.endDate, entry.current)
                             ]
                               .filter(Boolean)
                               .join(' · ')}
@@ -373,7 +405,7 @@ export function ResumeImportDialog({
 
               <AccordionItem value="certifications">
                 <AccordionTrigger>
-                  <SectionTrigger icon={Award} label="Certifications" count={parsed.certifications.length} />
+                  <SectionTrigger icon={Award} label={translate('resumeImport.sections.certifications')} count={parsed.certifications.length} />
                 </AccordionTrigger>
                 <AccordionContent>
                   {parsed.certifications.length > 0 ? (
@@ -382,7 +414,9 @@ export function ResumeImportDialog({
                         <div key={index}>
                           <p className="text-sm font-medium text-foreground">{entry.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            {[entry.issuer, dateRange(entry.issueDate, entry.expirationDate)].filter(Boolean).join(' · ')}
+                            {[entry.issuer, formatDateRange(entry.issueDate, entry.expirationDate)]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </p>
                         </div>
                       ))}
@@ -395,7 +429,7 @@ export function ResumeImportDialog({
 
               <AccordionItem value="projects">
                 <AccordionTrigger>
-                  <SectionTrigger icon={FolderGit2} label="Projects" count={parsed.projects.length} />
+                  <SectionTrigger icon={FolderGit2} label={translate('resumeImport.sections.projects')} count={parsed.projects.length} />
                 </AccordionTrigger>
                 <AccordionContent>
                   {parsed.projects.length > 0 ? (
@@ -420,13 +454,18 @@ export function ResumeImportDialog({
 
               <AccordionItem value="languages">
                 <AccordionTrigger>
-                  <SectionTrigger icon={LanguagesIcon} label="Languages" count={parsed.languages.length} />
+                  <SectionTrigger icon={LanguagesIcon} label={translate('resumeImport.sections.languages')} count={parsed.languages.length} />
                 </AccordionTrigger>
                 <AccordionContent>
                   {parsed.languages.length > 0 ? (
                     <ChipList
                       items={parsed.languages.map((entry) =>
-                        entry.proficiency ? `${entry.language} (${LANGUAGE_PROFICIENCY_LABELS[entry.proficiency]})` : entry.language
+                        entry.proficiency
+                          ? translate('resumeImport.languageWithProficiency', {
+                              language: entry.language,
+                              proficiency: translate(`options.languageProficiencies.${entry.proficiency}`)
+                            })
+                          : entry.language
                       )}
                     />
                   ) : (
@@ -442,30 +481,30 @@ export function ResumeImportDialog({
           {stage === 'upload' ? (
             <>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                {translate('resumeImport.cancel')}
               </Button>
               <Button type="button" onClick={handleSubmit} disabled={!selectedFile}>
-                Upload Resume
+                {translate('resumeImport.upload')}
               </Button>
             </>
           ) : null}
           {stage === 'error' ? (
             <>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                {translate('resumeImport.cancel')}
               </Button>
               <Button type="button" onClick={handleRetry}>
-                Retry
+                {translate('resumeImport.retry')}
               </Button>
             </>
           ) : null}
           {stage === 'review' ? (
             <>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
+                {translate('resumeImport.cancel')}
               </Button>
               <Button type="button" onClick={handleImport}>
-                Import this
+                {translate('resumeImport.import')}
               </Button>
             </>
           ) : null}

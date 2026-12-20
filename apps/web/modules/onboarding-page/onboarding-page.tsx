@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { FormProvider } from 'react-hook-form'
+import { useTranslations } from 'next-intl'
 import { BrandMark } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/page-loader'
@@ -19,9 +20,10 @@ import { ReviewStep } from './components/review-step'
 import { STEPS } from './constants'
 
 export function OnboardingPage() {
+  const translate = useTranslations('onboarding')
   const wizard = useOnboardingWizard()
 
-  if (wizard.isChecking) return <PageLoader label="Setting up your account…" />
+  if (wizard.isChecking) return <PageLoader label={translate('settingUp')} />
 
   return (
     // relative so the absolutely positioned sr-only labels inside the scroller are clipped by this
@@ -38,10 +40,12 @@ export function OnboardingPage() {
           <div className="flex items-center gap-2 lg:hidden">
             <BrandMark className="size-6" />
             <span className="text-sm text-muted-foreground">
-              Step {wizard.step + 1} of {STEPS.length}
+              {translate('stepOfTotal', { step: wizard.step + 1, total: STEPS.length })}
             </span>
           </div>
-          <span className="hidden text-sm font-medium text-foreground lg:inline">{wizard.activeStep.label}</span>
+          <span className="hidden text-sm font-medium text-foreground lg:inline">
+            {translate(`steps.${wizard.activeStep.id}`)}
+          </span>
           <Button
             type="button"
             variant="ghost"
@@ -49,7 +53,7 @@ export function OnboardingPage() {
             onClick={wizard.handleSkip}
             disabled={wizard.isSaving}
           >
-            {wizard.isSaving ? 'Saving…' : 'Skip onboarding'}
+            {wizard.isSaving ? translate('saving') : translate('skip')}
           </Button>
         </div>
 
@@ -88,16 +92,16 @@ export function OnboardingPage() {
               disabled={wizard.step === 0 || wizard.isSaving}
             >
               <ArrowLeft className="size-4" />
-              Back
+              {translate('back')}
             </Button>
             {wizard.step === STEPS.length - 1 ? (
               <Button type="button" onClick={wizard.handleFinish} disabled={wizard.isSaving}>
-                {wizard.isSaving ? 'Saving…' : 'Finish setup'}
+                {wizard.isSaving ? translate('saving') : translate('finish')}
                 <Check className="size-4" />
               </Button>
             ) : (
               <Button type="button" onClick={wizard.goNext} disabled={wizard.isSaving}>
-                Continue
+                {translate('continue')}
                 <ArrowRight className="size-4" />
               </Button>
             )}

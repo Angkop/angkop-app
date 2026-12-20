@@ -1,0 +1,22 @@
+{
+  "loading": "Loading…",
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "previous": "Previous",
+  "next": "Next",
+  "pageOfTotal": "Page {page} of {pageCount}",
+  "appName": "Angkop",
+  "reloadPage": "Reload Page",
+  "temporaryError": "This is usually temporary. Reload to try again.",
+  "dismissConfirm": {
+    "groupLabel": "Confirm dismiss",
+    "message": "Dismiss <emphasis>{title}</emphasis> at {company}? It won’t show up in your matches again.",
+    "dismissing": "Dismissing…",
+    "dismissJob": "Dismiss Job",
+    "keepJob": "Keep Job"
+  },
+  "routeErrors": {
+    "page": "Could not load this page",
+    "listings": "Could not load listings"
+  }
+}

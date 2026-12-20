@@ -1,0 +1,48 @@
+{
+  "title": "Ang mga match mo",
+  "nextBestMove": "Susunod na hakbang",
+  "viewMatch": "Tingnan ang Match",
+  "openingMatch": "Binubuksan ang match…",
+  "loadingMatches": "Nilo-load ang mga match…",
+  "loadingListings": "Nilo-load ang mga listing…",
+  "loadingSkillGaps": "Nilo-load ang mga kulang na skill…",
+  "loadingApplications": "Nilo-load ang mga aplikasyon…",
+  "matches": {
+    "reload": "I-reload ang mga Match",
+    "loadFailed": "Hindi ma-load ang mga job match.",
+    "emptyTitle": "Wala pang job match",
+    "emptyDescription": "Regular na nadadagdagan ang mga posting. Tingnan muna ang mga listing, o magdagdag ng skill sa profile mo para mas maraming trabaho ang tumugma.",
+    "browseListings": "Tingnan ang mga Listing"
+  },
+  "lanes": {
+    "skillsToAdd": "{count, plural, =0 {Pasok sa lahat ng nakalistang skill} one {# skill na idadagdag} other {# na skill na idadagdag}}",
+    "matchCaption": "tugma",
+    "strongEmptyHero": "Ang malakas mong match ay ang susunod na hakbang sa itaas.",
+    "strongEmpty": "Wala pang malakas na match. Makakatulong sa Angkop ang pagdagdag ng skill sa profile mo para makahanap ng higit pa.",
+    "partialMore": "{count} pa sa <link>Lahat ng Match</link>",
+    "partialEmpty": "Walang bahagyang match sa ngayon.",
+    "viewAll": "Tingnan ang lahat ng {count} na match"
+  },
+  "gaps": {
+    "reload": "I-reload ang mga Kulang na Skill",
+    "loadFailed": "Hindi ma-load ang mga kulang mong skill.",
+    "heading": "Ang Landas ng Skill Mo",
+    "viewAll": "Tingnan ang lahat ng {count} na skill",
+    "noSavedJobsTitle": "Wala pang na-save na trabahong maikukumpara",
+    "noSavedJobsDescription": "Mag-save ng trabaho at ikukumpara ng Angkop ang mga kailangan nitong skill sa iyo, saka magmumungkahi ng mga kurso para sa mga idadagdag.",
+    "noGapsTitle": "Walang skill na kailangang idagdag ngayon",
+    "noGapsDescription": "Pasok ang profile mo sa mga skill ng mga trabahong na-save mo. Mag-save pa ng trabaho para makita kung saan ka pa puwedeng umunlad.",
+    "addSkill": "Idagdag ang {skill}",
+    "noCourse": "Wala pang mungkahing kurso."
+  },
+  "pipeline": {
+    "reload": "I-reload ang Pipeline",
+    "loadFailed": "Hindi ma-load ang mga aplikasyon mo.",
+    "heading": "Pipeline ng Aplikasyon",
+    "viewApplications": "Tingnan ang mga Aplikasyon",
+    "emptyTitle": "Wala pang sinusubaybayang aplikasyon",
+    "emptyDescription": "Mag-save ng trabaho mula sa mga match mo at lalabas ito rito, handang dumaan sa bawat yugto.",
+    "viewMatches": "Tingnan ang mga Match",
+    "unsuccessfulCount": "<emphasis>{count}</emphasis> hindi natanggap"
+  }
+}

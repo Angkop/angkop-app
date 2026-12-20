@@ -1,7 +1,9 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { RouteError } from '@/components/route-error'
 
 export default function ListingsError({ reset }: { error: Error; reset: () => void }) {
-  return <RouteError title="Could not load listings" onReset={reset} />
+  const translate = useTranslations('common.routeErrors')
+  return <RouteError title={translate('listings')} onReset={reset} />
 }

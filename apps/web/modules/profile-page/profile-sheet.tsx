@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { LogOut, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ErrorMessage } from '@/components/error-message'
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/sheet'
 import { useProfileEditor } from '@/hooks/use-profile-editor'
 import { ProfilePage } from './profile-page'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 // What an open discard prompt will do once confirmed: leave the sheet, or just leave edit mode.
 type DiscardTarget = 'close' | 'edit'
@@ -32,6 +34,8 @@ export function ProfileSheet({
   isSigningOut: boolean
   onSignOut: () => void
 }) {
+  const translate = useTranslations('profile.sheet')
+  const describeError = useErrorDescription()
   const editor = useProfileEditor()
   const [isEditing, setIsEditing] = useState(false)
   const [discardTarget, setDiscardTarget] = useState<DiscardTarget | null>(null)
@@ -72,7 +76,7 @@ export function ProfileSheet({
     // editor.save() toasts and shows the inline error when it fails — stay in edit mode
     // instead of closing out of an edit that didn't actually save.
     if (!(await editor.save())) return
-    toast.success('Profile saved', { description: 'New match scores will reflect this on next load.' })
+    toast.success(translate('saved'), { description: translate('savedDescription') })
     setIsEditing(false)
   }
 
@@ -81,24 +85,24 @@ export function ProfileSheet({
       <SheetContent showCloseButton={false}>
         <SheetHeader>
           <div className="min-w-0 flex-1">
-            <SheetTitle>Profile</SheetTitle>
-            <SheetDescription className="sr-only">View and edit your profile, or sign out.</SheetDescription>
+            <SheetTitle>{translate('title')}</SheetTitle>
+            <SheetDescription className="sr-only">{translate('description')}</SheetDescription>
           </div>
           <Button
             variant="ghost"
             size="sm"
             onClick={onSignOut}
             disabled={isSigningOut}
-            aria-label={isSigningOut ? 'Signing out' : 'Sign out'}
+            aria-label={isSigningOut ? translate('signingOut') : translate('signOut')}
             className="gap-1.5"
           >
             <LogOut className="size-3.5" />
-            <span className="hidden sm:inline">{isSigningOut ? 'Signing out…' : 'Sign out'}</span>
+            <span className="hidden sm:inline">{isSigningOut ? translate('signingOutProgress') : translate('signOut')}</span>
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Close profile"
+            aria-label={translate('close')}
             onClick={() => handleOpenChange(false)}
             className="text-muted-foreground"
           >
@@ -114,15 +118,17 @@ export function ProfileSheet({
           <SheetFooter>
             {editor.saveError ? (
               <div className="mb-3">
-                <ErrorMessage>Could not save your profile: {editor.saveError.message}</ErrorMessage>
+                <ErrorMessage>
+                  {translate('saveFailed')} {describeError(editor.saveError)}
+                </ErrorMessage>
               </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-3">
               <Button type="button" onClick={handleSave} disabled={editor.isSaving}>
-                {editor.isSaving ? 'Saving…' : 'Save Profile'}
+                {editor.isSaving ? translate('saving') : translate('saveProfile')}
               </Button>
               <Button type="button" variant="outline" onClick={handleCancelEdit} disabled={editor.isSaving}>
-                Cancel
+                {translate('cancel')}
               </Button>
             </div>
           </SheetFooter>
@@ -133,10 +139,10 @@ export function ProfileSheet({
           onOpenChange={(next) => {
             if (!next) setDiscardTarget(null)
           }}
-          title="Discard unsaved changes?"
-          description="Your edits to this profile, including any details imported from a resume, have not been saved. Discarding returns it to the last saved version."
-          confirmLabel="Discard Changes"
-          cancelLabel="Keep Editing"
+          title={translate('discardTitle')}
+          description={translate('discardDescription')}
+          confirmLabel={translate('discardConfirm')}
+          cancelLabel={translate('keepEditing')}
           onConfirm={handleDiscard}
         />
       </SheetContent>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Archive, Bookmark, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { JobMatchSummary } from '@/lib/job-matches'
 import { DismissConfirm } from '@/components/dismiss-confirm'
 import { MatchScoreBadge } from '@/components/match-score-badge'
@@ -27,6 +28,7 @@ type MatchCardProps = {
 // in the footer as a small badge. The whole card is the link to the match's own page, through a
 // stretched link on the title; the footer actions sit above it so they stay clickable.
 export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isDismissing = false }: MatchCardProps) {
+  const translate = useTranslations('matches.card')
   const [isConfirmingDismiss, setIsConfirmingDismiss] = useState(false)
   const summary = summarizeDescription(job.description, MATCH_CARD_SUMMARY_LENGTH)
   const visibleSkills = job.requiredSkills.slice(0, MATCH_CARD_MAX_SKILLS)
@@ -39,7 +41,7 @@ export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isD
           <Heading as="h3" variant="title" className="leading-snug text-balance text-card-foreground">
             <NavLink
               href={`/matches/${job.id}`}
-              pendingLabel="Opening match…"
+              pendingLabel={translate('openingMatch')}
               className="underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0"
             >
               {job.title}
@@ -54,7 +56,7 @@ export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isD
         {summary ? <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{summary}</p> : null}
 
         {job.requiredSkills.length > 0 ? (
-          <ul aria-label="Required skills" className="mt-auto flex flex-wrap gap-1.5 pt-2">
+          <ul aria-label={translate('requiredSkills')} className="mt-auto flex flex-wrap gap-1.5 pt-2">
             {visibleSkills.map((skill) => (
               <li key={skill}>
                 <Badge>{skill}</Badge>
@@ -92,14 +94,14 @@ export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isD
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={isSaving ? 'Saving job' : 'Save job'}
+                      aria-label={isSaving ? translate('savingJob') : translate('saveJob')}
                       disabled={isSaving}
                       onClick={() => onSave(job.id)}
                     >
                       {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Bookmark className="size-4" />}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{isSaving ? 'Saving…' : 'Save job'}</TooltipContent>
+                  <TooltipContent>{isSaving ? translate('saving') : translate('saveJob')}</TooltipContent>
                 </Tooltip>
               ) : null}
               {onDismiss ? (
@@ -109,13 +111,13 @@ export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isD
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Dismiss job"
+                      aria-label={translate('dismissJob')}
                       onClick={() => setIsConfirmingDismiss(true)}
                     >
                       <Archive className="size-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Dismiss job</TooltipContent>
+                  <TooltipContent>{translate('dismissJob')}</TooltipContent>
                 </Tooltip>
               ) : null}
             </div>

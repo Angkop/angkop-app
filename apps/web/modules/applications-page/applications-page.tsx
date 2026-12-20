@@ -5,7 +5,8 @@ import { SearchX } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { toast } from 'sonner'
-import { APPLICATION_STATUS_LABELS, type ApplicationStatus, type SavedJob } from '@angkop/shared'
+import type { ApplicationStatus, SavedJob } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
@@ -18,7 +19,8 @@ import { invalidateCachedFields } from '@/lib/job-cache'
 import { ApplicationStatsRow } from './components/application-stats-row'
 import { ApplicationsTable } from './components/applications-table'
 import { ApplicationsSkeleton } from './components/applications-skeleton'
-import { PAGE_SIZE, STATUS_OPTIONS } from './constants'
+import { PAGE_SIZE } from './constants'
+import { useStatusOptions } from './hooks/use-status-options'
 import type { ApplicationRowPending } from './types'
 import { isApplicationStatus, isSavedJobSortField } from './utils'
 import {
@@ -30,6 +32,7 @@ import {
   UNSAVE_JOB_MUTATION,
   UPDATE_STATUS_MUTATION
 } from './queries'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 // Only needed once the user opens a job's match details, not on every applications load.
 const ApplicationInsightDialog = dynamic(
@@ -62,6 +65,9 @@ const EMPTY_PENDING_STATE: ApplicationRowPending = {
 }
 
 export function ApplicationsPage() {
+  const translate = useTranslations()
+  const describeError = useErrorDescription()
+  const statusOptions = useStatusOptions()
   const apolloClient = useApolloClient()
   // The status filter and page live in the URL, so they survive a refresh.
   const filters = useUrlFilters()
@@ -146,10 +152,14 @@ export function ApplicationsPage() {
         status ? refetch() : Promise.resolve(),
         refetchStats()
       ])
-      toast.success(`Status updated to ${APPLICATION_STATUS_LABELS[newStatus]}`)
+      toast.success(
+        translate('applications.statusUpdated', {
+          status: translate(`options.applicationStatuses.${newStatus}`)
+        })
+      )
     } catch (error) {
-      toast.error('Could not update status', {
-        description: error instanceof Error ? error.message : undefined
+      toast.error(translate('applications.statusUpdateFailed'), {
+        description: describeError(error instanceof Error ? error : undefined)
       })
     } finally {
       setPendingField(jobId, 'status', false)
@@ -165,10 +175,14 @@ export function ApplicationsPage() {
       // Only the (cheap, non-scoring) stats row needs a fresh read.
       // Sorted by interview date, the row may move to another page, so the list is read again.
       await Promise.allSettled([sort.key === 'INTERVIEW_DATE' ? refetch() : Promise.resolve(), refetchStats()])
-      toast.success(interviewDate ? 'Interview date saved' : 'Interview date cleared')
+      toast.success(
+        interviewDate
+          ? translate('applications.interviewDateSaved')
+          : translate('applications.interviewDateCleared')
+      )
     } catch (error) {
-      toast.error('Could not update interview date', {
-        description: error instanceof Error ? error.message : undefined
+      toast.error(translate('applications.interviewDateFailed'), {
+        description: describeError(error instanceof Error ? error : undefined)
       })
     } finally {
       setPendingField(jobId, 'interviewDate', false)
@@ -181,10 +195,10 @@ export function ApplicationsPage() {
       // response already updates this row via Apollo's normalized cache, so no follow-up
       // network call is needed at all.
       await addTag({ variables: { jobId, tag } })
-      toast.success(`Tag "${tag}" added`)
+      toast.success(translate('applications.tagAdded', { tag }))
     } catch (error) {
-      toast.error('Could not add tag', {
-        description: error instanceof Error ? error.message : undefined
+      toast.error(translate('applications.tagAddFailed'), {
+        description: describeError(error instanceof Error ? error : undefined)
       })
     }
   }
@@ -193,10 +207,10 @@ export function ApplicationsPage() {
     setPendingField(jobId, 'removingTag', tag)
     try {
       await removeTag({ variables: { jobId, tag } })
-      toast.success(`Tag "${tag}" removed`)
+      toast.success(translate('applications.tagRemoved', { tag }))
     } catch (error) {
-      toast.error('Could not remove tag', {
-        description: error instanceof Error ? error.message : undefined
+      toast.error(translate('applications.tagRemoveFailed'), {
+        description: describeError(error instanceof Error ? error : undefined)
       })
     } finally {
       setPendingField(jobId, 'removingTag', null)
@@ -214,10 +228,10 @@ export function ApplicationsPage() {
       // This page refreshed its own list and stats above. Everything else that reads the saved
       // set - the skill gap report, saved ids on Listings, the matches feed - is now stale.
       invalidateCachedFields(apolloClient, ['jobMatches', 'savedJobIds', 'savedJobCount', 'skillGaps'])
-      toast.success('Removed from your applications')
+      toast.success(translate('applications.removed'))
     } catch (unsaveError) {
-      toast.error('Could not remove this job', {
-        description: unsaveError instanceof Error ? unsaveError.message : undefined
+      toast.error(translate('applications.removeFailed'), {
+        description: describeError(unsaveError instanceof Error ? unsaveError : undefined)
       })
     } finally {
       setPendingField(jobId, 'unsave', false)
@@ -226,17 +240,20 @@ export function ApplicationsPage() {
 
   return (
     <div>
-      <PageHeader title="Applications" description="Track every saved job through your application process." />
+      <PageHeader
+        title={translate('applications.title')}
+        description={translate('applications.description')}
+      />
 
       {statsLoading && !statsData ? (
         <ApplicationsSkeleton />
       ) : error && !data ? (
-        <ErrorMessage onRetry={refetch} retryLabel="Reload Applications">
-          Could not load applications: {error.message}
+        <ErrorMessage onRetry={refetch} retryLabel={translate('applications.reload')}>
+          {translate('applications.loadFailed')} {describeError(error)}
         </ErrorMessage>
       ) : !stats || stats.total === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No saved jobs yet. Save a job from your matches to start tracking its status here.
+          {translate('applications.empty')}
         </p>
       ) : (
         <div className="flex flex-col gap-6">
@@ -245,14 +262,14 @@ export function ApplicationsPage() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <FilterSelect
-                label="Status"
+                label={translate('applications.statusFilter')}
                 multiple={false}
-                options={STATUS_OPTIONS}
+                options={statusOptions}
                 value={status ? [status] : []}
                 onValueChange={(next) => handleStatusFilterChange(next[0])}
               />
               <p className="text-xs text-muted-foreground">
-                {total} application{total === 1 ? '' : 's'}
+                {translate('applications.applicationCount', { count: total })}
               </p>
             </div>
             <ActiveFilters
@@ -261,7 +278,9 @@ export function ApplicationsPage() {
                   ? [
                       {
                         key: 'status',
-                        label: `Status: ${APPLICATION_STATUS_LABELS[status]}`,
+                        label: translate('applications.activeStatus', {
+                          status: translate(`options.applicationStatuses.${status}`)
+                        }),
                         onRemove: () => handleStatusFilterChange(undefined)
                       }
                     ]
@@ -277,8 +296,8 @@ export function ApplicationsPage() {
             emptyState={
               <EmptyState
                 icon={SearchX}
-                title="No applications with this status"
-                description="Pick another status, or clear the filter to see every application."
+                title={translate('applications.noFilteredTitle')}
+                description={translate('applications.noFilteredDescription')}
               />
             }
             sort={sort}

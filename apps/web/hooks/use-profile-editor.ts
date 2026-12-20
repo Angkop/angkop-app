@@ -5,6 +5,7 @@ import { useForm, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import type { ParsedResumeProfile } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import {
   EMPTY_PROFILE_FORM_VALUES,
   buildCompleteOnboardingInput,
@@ -14,6 +15,7 @@ import {
   type ProfileFormValues
 } from '@/lib/profile-form'
 import { profileSchema } from '@/lib/profile-schema'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 const ME_QUERY = gql`
   query ProfileEditorMe {
@@ -101,6 +103,8 @@ type MeQueryResult = {
 }
 
 export function useProfileEditor() {
+  const translate = useTranslations('profile')
+  const describeError = useErrorDescription()
   const apolloClient = useApolloClient()
   const { data, loading, error, refetch } = useQuery<MeQueryResult>(ME_QUERY)
   const [completeOnboarding, { loading: isMutating, error: saveError }] = useMutation(COMPLETE_ONBOARDING_MUTATION)
@@ -134,8 +138,8 @@ export function useProfileEditor() {
     try {
       await completeOnboarding({ variables: { input: buildCompleteOnboardingInput(values) } })
     } catch (caught) {
-      toast.error('Could not save your profile', {
-        description: caught instanceof Error ? caught.message : undefined
+      toast.error(translate('saveFailedToast'), {
+        description: describeError(caught instanceof Error ? caught : undefined)
       })
       return false
     }
@@ -171,7 +175,7 @@ export function useProfileEditor() {
         isSaved = await persist(values)
       },
       (errors) => {
-        toast.error('Some fields need attention', { description: 'Fix the highlighted fields, then save again.' })
+        toast.error(translate('invalidToast'), { description: translate('invalidToastDescription') })
         onInvalid?.(errors)
       }
     )()

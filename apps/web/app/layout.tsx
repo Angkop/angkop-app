@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
+import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { AppApolloProvider } from '@/providers/apollo-provider'
 import { AuthSyncProvider } from '@/providers/auth-sync-provider'
+import { IntlProvider } from '@/providers/intl-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { getTextDirection } from '@/i18n/config'
 import './globals.css'
 
 const inter = Inter({
@@ -11,21 +14,32 @@ const inter = Inter({
   subsets: ['latin']
 })
 
-export const metadata: Metadata = {
-  title: 'Angkop',
-  description: 'Hybrid semantic job matching for Filipino job seekers'
+export async function generateMetadata(): Promise<Metadata> {
+  const translate = await getTranslations('metadata')
+  return {
+    title: translate('title'),
+    description: translate('description')
+  }
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()])
+
   return (
-    <html lang='en' className={`${inter.variable} h-full antialiased`}>
+    <html
+      lang={locale}
+      dir={getTextDirection(locale)}
+      className={`${inter.variable} h-full antialiased`}
+    >
       <body className='min-h-full flex flex-col'>
-        <AuthSyncProvider>
-          <AppApolloProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-          </AppApolloProvider>
-        </AuthSyncProvider>
-        <Toaster />
+        <IntlProvider locale={locale} messages={messages}>
+          <AuthSyncProvider>
+            <AppApolloProvider>
+              <TooltipProvider>{children}</TooltipProvider>
+            </AppApolloProvider>
+          </AuthSyncProvider>
+          <Toaster />
+        </IntlProvider>
       </body>
     </html>
   )

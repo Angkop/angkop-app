@@ -1,0 +1,40 @@
+{
+  "title": "Mag-import mula sa resume",
+  "description": "Mag-upload ng resume (PDF o DOCX) at babasahin namin ito para punan ang headline, skills, karanasan, edukasyon, sertipikasyon, proyekto, at mga wika mo. Masusuri mo muna ang lahat bago ito ilapat.",
+  "dropzoneHint": "PDF o DOCX, hanggang 10MB",
+  "invalidFileType": "Mag-upload ng PDF o DOCX na file",
+  "fileTooLarge": "Dapat 10MB o mas maliit ang file",
+  "reading": "Binabasa ang resume mo",
+  "cacheHit": "Tugma sa naunang upload. Walang bagong ipoproseso.",
+  "headline": "Headline",
+  "careerLevel": "Antas ng karera",
+  "location": "Lokasyon",
+  "notFound": "Hindi nakita",
+  "sections": {
+    "skills": "Mga Skill",
+    "education": "Edukasyon",
+    "experience": "Karanasan",
+    "certifications": "Mga Sertipikasyon",
+    "projects": "Mga Proyekto",
+    "languages": "Mga Wika"
+  },
+  "foundCount": "{count, plural, =0 {Walang nakita} one {# ang nakita} other {# ang nakita}}",
+  "nothingFound": "Walang nakita sa resume na ito.",
+  "viewLess": "Ipakita ang mas kaunti",
+  "viewMore": "Ipakita ang higit pa",
+  "degreeInField": "{degree} sa {field}",
+  "roleAtCompany": "{title} @ {company}",
+  "period": "{start} - {end}",
+  "present": "Kasalukuyan",
+  "languageWithProficiency": "{language} ({proficiency})",
+  "cancel": "Kanselahin",
+  "upload": "I-upload ang Resume",
+  "retry": "Subukan Ulit ang Upload",
+  "import": "I-import ang mga Detalye",
+  "loadingSteps": {
+    "uploading": "Ina-upload ang file",
+    "reading": "Binabasa ang dokumento",
+    "extracting": "Kinukuha ang skills at karanasan",
+    "matching": "Itinutugma sa profile mo"
+  }
+}

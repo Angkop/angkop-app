@@ -1,5 +1,6 @@
-import { DESCRIPTION_CATEGORIES, SALARY_PERIOD_SUFFIXES, findDescriptionCategoryByHeading } from '@angkop/shared'
-import type { DescriptionCategory, SalaryPeriod } from '@angkop/shared'
+import { DESCRIPTION_CATEGORIES, findDescriptionCategoryByHeading } from '@angkop/shared'
+import type { DescriptionCategory, DescriptionCategoryValue, SalaryPeriod } from '@angkop/shared'
+import { formatWholeCurrency, type Formatter } from '@/lib/format'
 import type { ListingDetail } from './types'
 
 // Rows ingested before salaryCurrency/salaryPeriod existed carry neither, and every one of
@@ -7,24 +8,30 @@ import type { ListingDetail } from './types'
 const LEGACY_SALARY_CURRENCY = 'USD'
 const LEGACY_SALARY_PERIOD: SalaryPeriod = 'YEARLY'
 
-export function formatSalaryRange(
-  listing: Pick<ListingDetail, 'salaryMin' | 'salaryMax' | 'salaryCurrency' | 'salaryPeriod'>
-): string | null {
+export type SalaryRangeParts = {
+  minimum: string | null
+  maximum: string | null
+  period: SalaryPeriod | null
+}
+
+export function getSalaryRangeParts(
+  listing: Pick<ListingDetail, 'salaryMin' | 'salaryMax' | 'salaryCurrency' | 'salaryPeriod'>,
+  formatter: Formatter
+): SalaryRangeParts | null {
   const { salaryMin, salaryMax } = listing
   if (salaryMin === null && salaryMax === null) return null
   const isLegacyRow = listing.salaryCurrency === null && listing.salaryPeriod === null
   const currency = listing.salaryCurrency ?? LEGACY_SALARY_CURRENCY
   const period = isLegacyRow ? LEGACY_SALARY_PERIOD : listing.salaryPeriod
-  const format = (value: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value)
-  const suffix = period ? SALARY_PERIOD_SUFFIXES[period] : ''
-  if (salaryMin !== null && salaryMax !== null) return `${format(salaryMin)} - ${format(salaryMax)}${suffix}`
-  return `${format(salaryMin ?? salaryMax ?? 0)}${suffix}`
+  return {
+    minimum: salaryMin === null ? null : formatWholeCurrency(formatter, salaryMin, currency),
+    maximum: salaryMax === null ? null : formatWholeCurrency(formatter, salaryMax, currency),
+    period
+  }
 }
 
 export type GroupedDescriptionSection = {
-  value: string
-  label: string
+  value: DescriptionCategoryValue
   items: string[]
 }
 
@@ -51,11 +58,11 @@ export function groupDescriptionSections(sections: ListingDetail['descriptionSec
     if (existing) {
       existing.items.push(...section.items)
     } else {
-      itemsByCategory.set(category.value, { value: category.value, label: category.label, items: [...section.items] })
+      itemsByCategory.set(category.value, { value: category.value, items: [...section.items] })
     }
   }
 
   return DESCRIPTION_CATEGORIES.map(
-    (category) => itemsByCategory.get(category.value) ?? { value: category.value, label: category.label, items: [] }
+    (category) => itemsByCategory.get(category.value) ?? { value: category.value, items: [] }
   )
 }

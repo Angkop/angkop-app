@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { FieldErrors } from 'react-hook-form'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import { supabaseClient } from '@/lib/supabase-client'
 import { useProfileEditor } from '@/hooks/use-profile-editor'
 import type { ProfileFormValues } from '@/lib/profile-form'
 import { STEPS, STEP_FIELDS } from '../constants'
 
 export function useOnboardingWizard() {
+  const translate = useTranslations('onboarding')
   const router = useRouter()
   const profileEditor = useProfileEditor()
   const { form } = profileEditor
@@ -68,13 +70,13 @@ export function useOnboardingWizard() {
   // profile that didn't actually save.
   async function handleFinish() {
     if (!(await profileEditor.save(goToFirstInvalidStep))) return
-    toast.success('Profile saved')
+    toast.success(translate('profileSaved'))
     router.push('/dashboard')
   }
 
   async function handleSkip() {
     if (!(await profileEditor.saveDraft())) return
-    toast.success('Progress saved — finish your profile anytime')
+    toast.success(translate('progressSaved'))
     router.push('/dashboard')
   }
 

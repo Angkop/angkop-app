@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { useApolloClient, useMutation } from '@apollo/client/react'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import { SAVED_JOB_DERIVED_FIELDS } from '@/constants/job-cache'
 import { invalidateCachedFields } from '@/lib/job-cache'
 import { LOG_INTERACTION_MUTATION, SAVE_JOB_MUTATION } from '@/lib/job-matches'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 function withId(ids: Set<string>, jobId: string) {
   return new Set(ids).add(jobId)
@@ -27,6 +29,8 @@ function withoutId(ids: Set<string>, jobId: string) {
 export function useJobTriage() {
   const apolloClient = useApolloClient()
   const [logInteraction] = useMutation(LOG_INTERACTION_MUTATION)
+  const translate = useTranslations('matches.triage')
+  const describeError = useErrorDescription()
   const [saveJob] = useMutation(SAVE_JOB_MUTATION)
   const [handledJobIds, setHandledJobIds] = useState<Set<string>>(new Set())
   // Apollo's mutation `loading` flag is shared across every call made from that one hook
@@ -43,11 +47,11 @@ export function useJobTriage() {
       setHandledJobIds((prev) => withId(prev, jobId))
       // Saving changes the saved lists, the skill gap report and which jobs the feed excludes.
       invalidateCachedFields(apolloClient, SAVED_JOB_DERIVED_FIELDS)
-      toast.success('Saved to your applications')
+      toast.success(translate('saved'))
       return true
     } catch (saveError) {
-      toast.error('Could not save this job', {
-        description: saveError instanceof Error ? saveError.message : undefined
+      toast.error(translate('saveFailed'), {
+        description: describeError(saveError instanceof Error ? saveError : undefined)
       })
       return false
     } finally {
@@ -61,11 +65,11 @@ export function useJobTriage() {
       await logInteraction({ variables: { jobId, eventType: 'dismiss' } })
       setHandledJobIds((prev) => withId(prev, jobId))
       invalidateCachedFields(apolloClient, ['jobMatches'])
-      toast.success('Job dismissed')
+      toast.success(translate('dismissed'))
       return true
     } catch (dismissError) {
-      toast.error('Could not dismiss this job', {
-        description: dismissError instanceof Error ? dismissError.message : undefined
+      toast.error(translate('dismissFailed'), {
+        description: describeError(dismissError instanceof Error ? dismissError : undefined)
       })
       return false
     } finally {

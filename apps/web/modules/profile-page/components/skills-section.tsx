@@ -1,17 +1,19 @@
-import { SKILL_LEVEL_LABELS } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { SectionEmpty } from './section-empty'
 import type { MeProfile } from '../types'
 
 export function SkillsSection({ skills }: { skills: MeProfile['skills'] }) {
-  if (skills.length === 0) return <SectionEmpty noun="skills" />
+  const translate = useTranslations()
+  if (skills.length === 0) return <SectionEmpty section="skills" />
 
   return (
     <ul className="flex flex-wrap gap-2">
       {skills.map((skill) => {
-        const detail = [skill.level ? SKILL_LEVEL_LABELS[skill.level] : null, skill.years ? `${skill.years} yrs` : null]
-          .filter(Boolean)
-          .join(' · ')
+        const detailParts: string[] = []
+        if (skill.level) detailParts.push(translate(`options.skillLevels.${skill.level}`))
+        if (skill.years) detailParts.push(translate('profile.view.yearsOfExperience', { years: skill.years }))
+        const detail = detailParts.join(' · ')
 
         return (
           <li key={skill.name}>

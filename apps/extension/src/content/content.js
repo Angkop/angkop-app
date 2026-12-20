@@ -45,7 +45,15 @@ async function fetchMatchScore(jobId) {
   return response.json()
 }
 
+function rememberPageLocale() {
+  const locale = angkopResolveLocale(document.documentElement.lang)
+  chrome.storage?.local.set({ [ANGKOP_LOCALE_STORAGE_KEY]: locale }).catch(() => {
+    // the popup falls back to English when nothing is stored
+  })
+}
+
 async function main() {
+  rememberPageLocale()
   const job = scrapeDemoPlatform()
   if (!job) {
     console.warn('[Angkop] Could not find a supported job listing on this page.')

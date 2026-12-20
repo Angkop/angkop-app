@@ -1,0 +1,20 @@
+{
+  "links": {
+    "jobFeed": "Job Feed",
+    "matches": "Matches",
+    "jobs": "Jobs",
+    "skillGaps": "Skill Gaps",
+    "applications": "Applications",
+    "history": "History"
+  },
+  "appName": "Angkop",
+  "signingOut": "Signing you out…",
+  "signOutFailed": "Could not sign out",
+  "openAccount": "Account, open profile",
+  "account": "Account",
+  "signIn": "Sign in",
+  "toggleNavigation": "Toggle navigation",
+  "closeMenu": "Close menu",
+  "openMenu": "Open menu",
+  "primaryNavigation": "Main navigation"
+}

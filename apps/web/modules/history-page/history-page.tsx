@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { History, SearchX } from 'lucide-react'
-import { INTERACTION_EVENT_LABELS, INTERACTION_EVENT_TYPES } from '@angkop/shared'
+import { INTERACTION_EVENT_TYPES } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
 import { ErrorMessage } from '@/components/error-message'
@@ -18,8 +19,11 @@ import { PAGE_SIZE } from './constants'
 import { useHistoryFilters } from './hooks/use-history-filters'
 import { INTERACTION_HISTORY_QUERY, JOURNEY_QUERY } from './queries'
 import type { InteractionHistoryQueryResult, JourneyQueryResult } from './types'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 export function HistoryPage() {
+  const translate = useTranslations()
+  const describeError = useErrorDescription()
   const filters = useHistoryFilters()
   const activityRef = useRef<HTMLElement>(null)
 
@@ -54,8 +58,11 @@ export function HistoryPage() {
 
   const eventTypeOptions = useMemo(
     () =>
-      INTERACTION_EVENT_TYPES.map((eventType) => ({ value: eventType, label: INTERACTION_EVENT_LABELS[eventType] })),
-    []
+      INTERACTION_EVENT_TYPES.map((eventType) => ({
+        value: eventType,
+        label: translate(`options.interactionEvents.${eventType}`)
+      })),
+    [translate]
   )
 
   const items = history.data?.interactionHistory.items ?? []
@@ -64,17 +71,17 @@ export function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title='History' description='Everything you have done on Angkop, and how far you have come.' />
+      <PageHeader title={translate('history.title')} description={translate('history.description')} />
 
       <section aria-labelledby='journey-heading' className='mb-10'>
         <h2 id='journey-heading' className='mb-4 text-sm font-semibold text-foreground'>
-          Your Journey
+          {translate('history.journeyHeading')}
         </h2>
         {journey.loading && !journey.data ? (
           <JourneySkeleton />
         ) : journey.error ? (
-          <ErrorMessage onRetry={journey.refetch} retryLabel='Reload Journey'>
-            Could not load your journey: {journey.error.message}
+          <ErrorMessage onRetry={journey.refetch} retryLabel={translate('history.reloadJourney')}>
+            {translate('history.journeyLoadFailed')} {describeError(journey.error)}
           </ErrorMessage>
         ) : journey.data ? (
           <JourneyRoadmap journey={journey.data.journey} applications={journey.data.savedJobStats} />
@@ -85,10 +92,10 @@ export function HistoryPage() {
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-center gap-3'>
             <h2 id='activity-heading' className='text-sm font-semibold text-foreground'>
-              Activity
+              {translate('history.activityHeading')}
             </h2>
             <FilterSelect
-              label='Activity type'
+              label={translate('history.activityType')}
               multiple={false}
               options={eventTypeOptions}
               value={filters.eventType ? [filters.eventType] : []}
@@ -101,7 +108,7 @@ export function HistoryPage() {
           </div>
           {history.data ? (
             <p className='text-xs text-muted-foreground' aria-live='polite'>
-              {total} event{total === 1 ? '' : 's'}
+              {translate('history.eventCount', { count: total })}
             </p>
           ) : null}
         </div>
@@ -109,28 +116,28 @@ export function HistoryPage() {
         {history.loading && !history.data ? (
           <HistoryRowsSkeleton />
         ) : history.error ? (
-          <ErrorMessage onRetry={history.refetch} retryLabel='Reload History'>
-            Could not load your history: {history.error.message}
+          <ErrorMessage onRetry={history.refetch} retryLabel={translate('history.reloadHistory')}>
+            {translate('history.historyLoadFailed')} {describeError(history.error)}
           </ErrorMessage>
         ) : items.length === 0 ? (
           filters.eventType ? (
             <EmptyState
               icon={SearchX}
-              title={`No ${INTERACTION_EVENT_LABELS[filters.eventType].toLowerCase()} jobs yet`}
-              description='Pick another activity type, or clear the filter to see everything.'
+              title={translate(`history.noFilteredTitle.${filters.eventType}`)}
+              description={translate('history.noFilteredDescription')}
             />
           ) : (
             <EmptyState
               icon={History}
-              title='No activity yet'
-              description='Your history fills in as you view, save and dismiss jobs. Start with the jobs that match your profile.'
+              title={translate('history.emptyTitle')}
+              description={translate('history.emptyDescription')}
               action={
                 <NavLink
                   href='/matches'
-                  pendingLabel='Loading matches…'
+                  pendingLabel={translate('history.loadingMatches')}
                   className={buttonVariants({ variant: 'outline', size: 'sm' })}
                 >
-                  View Matches
+                  {translate('history.viewMatches')}
                 </NavLink>
               }
             />

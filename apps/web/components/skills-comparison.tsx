@@ -1,10 +1,13 @@
 import { Check, Plus } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 // A skill you have is a filled tile; a skill to grow is an empty slot waiting for its piece.
 // The icon and the screen-reader text say the same thing as the style, so color is never the
 // only signal.
 function SkillTile({ skill, matched }: { skill: string; matched: boolean }) {
+  const translate = useTranslations('matches.skillsComparison')
+
   return (
     <li
       className={cn(
@@ -21,29 +24,30 @@ function SkillTile({ skill, matched }: { skill: string; matched: boolean }) {
       )}
       <span className="min-w-0">
         {skill}
-        <span className="sr-only">{matched ? ', on your profile' : ', to grow'}</span>
+        <span className="sr-only">{matched ? translate('onProfile') : translate('toGrow')}</span>
       </span>
     </li>
   )
 }
 
 export function SkillsComparison({ matching, growing }: { matching: string[]; growing: string[] }) {
+  const translate = useTranslations('matches.skillsComparison')
   const total = matching.length + growing.length
 
   return (
     <div>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <p className="text-sm font-medium text-muted-foreground">How you fit</p>
+        <p className="text-sm font-medium text-muted-foreground">{translate('heading')}</p>
         {total > 0 ? (
           <p className="text-xs text-muted-foreground tabular-nums">
-            {matching.length} of {total} {total === 1 ? 'skill' : 'skills'} on your profile
+            {translate('count', { matching: matching.length, total })}
           </p>
         ) : null}
       </div>
 
       {total === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
-          This job doesn&apos;t list any skills yet, so there is nothing to compare.
+          {translate('empty')}
         </p>
       ) : (
         <ul className="flex flex-wrap gap-2">

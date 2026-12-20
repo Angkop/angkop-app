@@ -1,4 +1,5 @@
 import { INTERACTION_WEIGHTS, type ApplicationStatus, type InteractionEventType } from '@angkop/shared'
+import { GraphQLError } from 'graphql'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import { invalidateMatchScoresForUser, invalidateSkillGapsForUser } from '../../lib/redis'
@@ -306,7 +307,9 @@ export const mutationResolvers = {
     context: GraphQLContext
   ) => {
     if (!VALID_EVENT_TYPES.includes(args.eventType as InteractionEventType)) {
-      throw new Error(`eventType must be one of ${VALID_EVENT_TYPES.join(', ')}`)
+      throw new GraphQLError(`eventType must be one of ${VALID_EVENT_TYPES.join(', ')}`, {
+        extensions: { code: 'INVALID_EVENT_TYPE' }
+      })
     }
 
     const job = await prisma.job.findFirstOrThrow({ where: { id: args.jobId, deleted: false } })

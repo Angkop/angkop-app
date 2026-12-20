@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatFileSize } from './format-file-size'
 
 function FileThumbnail({ file }: { file: File }) {
+  const translate = useTranslations('controls.fileUpload')
   const [previewUrl, setPreviewUrl] = useState('')
   const isImage = file.type.startsWith('image/')
 
@@ -28,7 +30,9 @@ function FileThumbnail({ file }: { file: File }) {
     )
   }
 
-  const extension = file.name.includes('.') ? file.name.split('.').pop()?.toUpperCase() : 'FILE'
+  const extension = file.name.includes('.')
+    ? file.name.split('.').pop()?.toUpperCase()
+    : translate('genericExtension')
   return (
     <span className='flex size-[72px] shrink-0 items-center justify-center rounded-md bg-muted text-sm font-medium text-muted-foreground'>
       {extension}
@@ -39,6 +43,9 @@ function FileThumbnail({ file }: { file: File }) {
 // The files picked so far, each with a 72px preview (an image thumbnail, or its extension), its
 // name and size, and a remove button.
 export function FilePreviewList({ files, onRemove }: { files: File[]; onRemove?: (file: File) => void }) {
+  const translate = useTranslations('controls.fileUpload')
+  const formatter = useFormatter()
+
   return (
     <ul className='space-y-2'>
       {files.map((file) => (
@@ -49,7 +56,7 @@ export function FilePreviewList({ files, onRemove }: { files: File[]; onRemove?:
           <FileThumbnail file={file} />
           <div className='min-w-0 flex-1'>
             <p className='truncate text-sm font-medium text-foreground'>{file.name}</p>
-            <p className='text-xs text-muted-foreground'>{formatFileSize(file.size)}</p>
+            <p className='text-xs text-muted-foreground'>{formatFileSize(formatter, file.size)}</p>
           </div>
           {onRemove ? (
             <Tooltip>
@@ -59,12 +66,12 @@ export function FilePreviewList({ files, onRemove }: { files: File[]; onRemove?:
                   variant='ghost'
                   size='icon'
                   onClick={() => onRemove(file)}
-                  aria-label={`Remove ${file.name}`}
+                  aria-label={translate('removeNamedFile', { name: file.name })}
                 >
                   <X className='size-4' />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Remove file</TooltipContent>
+              <TooltipContent>{translate('removeFile')}</TooltipContent>
             </Tooltip>
           ) : null}
         </li>

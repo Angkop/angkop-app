@@ -1,12 +1,15 @@
+import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/page-header'
 import { SkillGapsSkeleton } from '@/modules/skill-gaps-page/components/skill-gaps-skeleton'
 
 export default function Loading() {
+  const translate = useTranslations('skillGaps')
+
   return (
     <div>
       <PageHeader
-        title="Skill Gap Report"
-        description="See what's missing for your saved jobs, and the courses that can close the gap."
+        title={translate('title')}
+        description={translate('description')}
       />
       <SkillGapsSkeleton />
     </div>

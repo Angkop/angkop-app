@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@apollo/client/react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { JOB_MATCH_INSIGHT_QUERY, type JobMatchInsightQueryResult } from '@/lib/job-match-insight'
 import { ScoreRing } from '@/modules/dashboard-page/components/score-ring'
@@ -9,6 +10,7 @@ import { ScoreRing } from '@/modules/dashboard-page/components/score-ring'
 // Apollo shares, so the two never disagree and the match is only scored once. Failures are
 // reported in the sections beside it, with a retry, so this card just steps aside.
 export function MatchScoreCard({ jobId }: { jobId: string }) {
+  const translate = useTranslations('matches.detail')
   const { data, loading } = useQuery<JobMatchInsightQueryResult>(JOB_MATCH_INSIGHT_QUERY, {
     variables: { jobId }
   })
@@ -27,7 +29,7 @@ export function MatchScoreCard({ jobId }: { jobId: string }) {
     <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-muted/30 p-6">
       <ScoreRing score={data.jobMatchInsight.hybridScore} />
       <p className="text-center text-xs text-muted-foreground">
-        Blends how well your skills fit this job with interest from similar seekers.
+        {translate('scoreExplanation')}
       </p>
     </div>
   )

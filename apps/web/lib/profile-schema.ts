@@ -6,19 +6,22 @@ import {
   SKILL_LEVEL_LABELS,
   WORK_SETUP_LABELS
 } from '@angkop/shared'
+import type { Messages } from 'next-intl'
 import type { ProfileFormValues } from '@/lib/profile-form'
 
-type RowIssue = { path: string; message: string }
+type ValidationKey = keyof Messages['validation']
 
-function enumFromLabels<T extends string>(labels: Record<T, string>, message: string) {
+type RowIssue = { path: string; message: ValidationKey }
+
+function enumFromLabels<T extends string>(labels: Record<T, string>, message: ValidationKey) {
   return z.enum(Object.keys(labels) as [T, ...T[]], { error: message })
 }
 
-const careerLevelSchema = enumFromLabels(CAREER_LEVEL_LABELS, 'Select where you are in your career')
-const employmentTypeSchema = enumFromLabels(EMPLOYMENT_TYPE_LABELS, 'Select an employment type')
-const workSetupSchema = enumFromLabels(WORK_SETUP_LABELS, 'Select a work setup')
-const skillLevelSchema = enumFromLabels(SKILL_LEVEL_LABELS, 'Select a skill level')
-const languageProficiencySchema = enumFromLabels(LANGUAGE_PROFICIENCY_LABELS, 'Select a proficiency')
+const careerLevelSchema = enumFromLabels(CAREER_LEVEL_LABELS, 'selectCareerLevel')
+const employmentTypeSchema = enumFromLabels(EMPLOYMENT_TYPE_LABELS, 'selectEmploymentType')
+const workSetupSchema = enumFromLabels(WORK_SETUP_LABELS, 'selectWorkSetup')
+const skillLevelSchema = enumFromLabels(SKILL_LEVEL_LABELS, 'selectSkillLevel')
+const languageProficiencySchema = enumFromLabels(LANGUAGE_PROFICIENCY_LABELS, 'selectProficiency')
 
 // Rows start out empty and the form drops rows that stay empty on save, so an untouched
 // row is fine. The moment any field in a row has something in it, its required fields do.
@@ -28,7 +31,7 @@ function isBlankRow(row: object): boolean {
   )
 }
 
-function missingWhenFilled<T extends object>(row: T, required: [keyof T & string, string][]): RowIssue[] {
+function missingWhenFilled<T extends object>(row: T, required: [keyof T & string, ValidationKey][]): RowIssue[] {
   if (isBlankRow(row)) return []
   return required
     .filter(([key]) => String(row[key] ?? '').trim() === '')
@@ -39,13 +42,13 @@ function yearIssues(row: { startYear: string; endYear: string }): RowIssue[] {
   const isYear = (value: string) => /^\d{4}$/.test(value)
   const issues: RowIssue[] = []
   if (row.startYear && !isYear(row.startYear)) {
-    issues.push({ path: 'startYear', message: 'Enter a four-digit year, like 2022' })
+    issues.push({ path: 'startYear', message: 'startYearFormat' })
   }
   if (row.endYear && !isYear(row.endYear)) {
-    issues.push({ path: 'endYear', message: 'Enter a four-digit year, like 2026' })
+    issues.push({ path: 'endYear', message: 'endYearFormat' })
   }
   if (issues.length === 0 && row.startYear && row.endYear && row.endYear < row.startYear) {
-    issues.push({ path: 'endYear', message: "End year can't be before the start year" })
+    issues.push({ path: 'endYear', message: 'endYearBeforeStart' })
   }
   return issues
 }
@@ -53,7 +56,7 @@ function yearIssues(row: { startYear: string; endYear: string }): RowIssue[] {
 // Month inputs hold YYYY-MM, which sorts the same as the dates it stands for.
 function monthRangeIssues(startDate: string, endDate: string, endPath: string): RowIssue[] {
   if (startDate && endDate && endDate < startDate) {
-    return [{ path: endPath, message: "End date can't be before the start date" }]
+    return [{ path: endPath, message: 'endDateBeforeStart' }]
   }
   return []
 }
@@ -68,7 +71,7 @@ function isHttpUrl(value: string): boolean {
 }
 
 function urlIssues(value: string, path: string): RowIssue[] {
-  if (value && !isHttpUrl(value)) return [{ path, message: 'Enter a full link starting with https://' }]
+  if (value && !isHttpUrl(value)) return [{ path, message: 'fullLink' }]
   return []
 }
 
@@ -77,13 +80,13 @@ function salaryIssues(preferences: { minimumSalary: string; maximumSalary: strin
   const { minimumSalary, maximumSalary } = preferences
   const issues: RowIssue[] = []
   if (minimumSalary && !isSalary(minimumSalary)) {
-    issues.push({ path: 'minimumSalary', message: 'Enter a salary of 0 or more' })
+    issues.push({ path: 'minimumSalary', message: 'salaryPositive' })
   }
   if (maximumSalary && !isSalary(maximumSalary)) {
-    issues.push({ path: 'maximumSalary', message: 'Enter a salary of 0 or more' })
+    issues.push({ path: 'maximumSalary', message: 'salaryPositive' })
   }
   if (issues.length === 0 && minimumSalary && maximumSalary && Number(maximumSalary) < Number(minimumSalary)) {
-    issues.push({ path: 'maximumSalary', message: "Maximum salary can't be lower than the minimum" })
+    issues.push({ path: 'maximumSalary', message: 'maximumBelowMinimum' })
   }
   return issues
 }
@@ -100,7 +103,7 @@ const skillSchema = z.object({
   name: z.string(),
   category: z.string().optional(),
   level: skillLevelSchema.optional(),
-  years: z.number({ error: 'Enter years as a number' }).min(0, 'Enter years as 0 or more').optional()
+  years: z.number({ error: 'yearsNumber' }).min(0, 'yearsPositive').optional()
 })
 
 const educationSchema = withIssues(
@@ -112,7 +115,7 @@ const educationSchema = withIssues(
     endYear: z.string(),
     description: z.string()
   }),
-  (row) => [...missingWhenFilled(row, [['school', 'Add a school name']]), ...yearIssues(row)]
+  (row) => [...missingWhenFilled(row, [['school', 'schoolRequired']]), ...yearIssues(row)]
 )
 
 const experienceSchema = withIssues(
@@ -128,9 +131,9 @@ const experienceSchema = withIssues(
   }),
   (row) => [
     ...missingWhenFilled(row, [
-      ['title', 'Add a job title'],
-      ['company', 'Add a company name'],
-      ['startDate', 'Add a start date']
+      ['title', 'jobTitleRequired'],
+      ['company', 'companyRequired'],
+      ['startDate', 'startDateRequired']
     ]),
     ...(row.current ? [] : monthRangeIssues(row.startDate, row.endDate, 'endDate'))
   ]
@@ -147,8 +150,8 @@ const certificationSchema = withIssues(
   }),
   (row) => [
     ...missingWhenFilled(row, [
-      ['name', 'Add a certification name'],
-      ['issuer', 'Add the issuer']
+      ['name', 'certificationRequired'],
+      ['issuer', 'issuerRequired']
     ]),
     ...monthRangeIssues(row.issueDate, row.expirationDate, 'expirationDate'),
     ...urlIssues(row.credentialUrl, 'credentialUrl')
@@ -166,8 +169,8 @@ const projectSchema = withIssues(
   }),
   (row) => [
     ...missingWhenFilled(row, [
-      ['name', 'Add a project name'],
-      ['description', 'Add a short description']
+      ['name', 'projectRequired'],
+      ['description', 'descriptionRequired']
     ]),
     ...monthRangeIssues(row.startDate, row.endDate, 'endDate'),
     ...urlIssues(row.url, 'url')
@@ -176,7 +179,7 @@ const projectSchema = withIssues(
 
 const languageSchema = withIssues(
   z.object({ language: z.string(), proficiency: languageProficiencySchema.optional() }),
-  (row) => missingWhenFilled(row, [['language', 'Add a language']])
+  (row) => missingWhenFilled(row, [['language', 'languageRequired']])
 )
 
 const preferencesSchema = withIssues(

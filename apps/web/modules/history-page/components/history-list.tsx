@@ -1,21 +1,18 @@
 import Link from 'next/link'
-import moment from 'moment-timezone'
-import { INTERACTION_EVENT_LABELS, type InteractionEventType, type InteractionHistoryItem } from '@angkop/shared'
+import type { InteractionEventType, InteractionHistoryItem } from '@angkop/shared'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { DATE_FORMAT, MANILA_TIMEZONE } from '@/constants/date'
+import { formatShortDate } from '@/lib/format'
 import { EVENT_TYPE_ICONS } from '../constants'
 
-function formatDate(iso: string) {
-  return moment(iso).tz(MANILA_TIMEZONE).format(DATE_FORMAT)
-}
-
 function EventBadge({ eventType }: { eventType: InteractionEventType }) {
+  const translate = useTranslations('options.interactionEvents')
   const Icon = EVENT_TYPE_ICONS[eventType]
   return (
     <Badge variant='outline' className='gap-1.5'>
       <Icon className='size-3.5' aria-hidden />
-      {INTERACTION_EVENT_LABELS[eventType]}
+      {translate(eventType)}
     </Badge>
   )
 }
@@ -31,15 +28,18 @@ function JobLink({ job }: { job: InteractionHistoryItem['job'] }) {
 
 // A table from `sm` up; below that each event is a stacked row, so the page never scrolls sideways.
 export function HistoryList({ items }: { items: InteractionHistoryItem[] }) {
+  const translate = useTranslations('history.table')
+  const formatter = useFormatter()
+
   return (
     <>
       <div className='hidden sm:block'>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className='w-36'>Activity</TableHead>
-              <TableHead>Job</TableHead>
-              <TableHead className='w-36 text-right'>Date</TableHead>
+              <TableHead className='w-36'>{translate('activity')}</TableHead>
+              <TableHead>{translate('job')}</TableHead>
+              <TableHead className='w-36 text-right'>{translate('date')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -52,7 +52,7 @@ export function HistoryList({ items }: { items: InteractionHistoryItem[] }) {
                   <JobLink job={item.job} />
                 </TableCell>
                 <TableCell className='text-right text-sm whitespace-nowrap text-muted-foreground'>
-                  <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                  <time dateTime={item.createdAt}>{formatShortDate(formatter, item.createdAt)}</time>
                 </TableCell>
               </TableRow>
             ))}
@@ -66,7 +66,7 @@ export function HistoryList({ items }: { items: InteractionHistoryItem[] }) {
             <div className='flex items-center justify-between gap-3'>
               <EventBadge eventType={item.eventType} />
               <time dateTime={item.createdAt} className='text-xs text-muted-foreground'>
-                {formatDate(item.createdAt)}
+                {formatShortDate(formatter, item.createdAt)}
               </time>
             </div>
             <JobLink job={item.job} />

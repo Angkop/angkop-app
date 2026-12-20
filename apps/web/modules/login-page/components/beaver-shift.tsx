@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { useTranslations } from 'next-intl'
 import { disposeOf } from '@/components/beaver/dispose-scene'
 import { buildFoamyBeaver } from '@/components/beaver/foamy-beaver'
 import { readToken } from '@/components/beaver/read-token'
@@ -25,6 +26,9 @@ const HEAD_TOP = 3.35
 // It never mounts for reduced-motion users beyond one still frame. The stage stays empty until the
 // first frame is drawn, then fades in; without WebGL the flat BeaverHero takes its place.
 export function BeaverShift({ className }: { className?: string }) {
+  const translate = useTranslations('login.hero.desks')
+  const marketingLabel = translate('marketing')
+  const constructionLabel = translate('construction')
   const container = useRef<HTMLDivElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
   const [isReady, setIsReady] = useState(false)
@@ -80,7 +84,7 @@ export function BeaverShift({ className }: { className?: string }) {
     stage.receiveShadow = true
     scene.add(stage)
 
-    const desks = buildDesks()
+    const desks = buildDesks({ marketing: marketingLabel, construction: constructionLabel })
     desks.forEach((desk, index) => {
       desk.group.position.x = STATION_X[index]
       desk.group.traverse((object) => {
@@ -216,7 +220,7 @@ export function BeaverShift({ className }: { className?: string }) {
       cancelAnimationFrame(frame)
       cleanup()
     }
-  }, [])
+  }, [marketingLabel, constructionLabel])
 
   return (
     <div className={cn('relative aspect-[3/2] w-full', className)}>

@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import moment from 'moment-timezone'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@apollo/client/react'
 import {
@@ -16,13 +15,15 @@ import {
   Target,
   Users
 } from 'lucide-react'
-import { APPLICATION_STATUS_LABELS, getMatchLabel, type SavedJob } from '@angkop/shared'
+import type { SavedJob } from '@angkop/shared'
+import { useFormatter, useTranslations } from 'next-intl'
 import {
   JOB_MATCH_INSIGHT_QUERY,
-  MATCH_INSIGHT_LOADING_STEPS,
+  MATCH_INSIGHT_LOADING_STEP_KEYS,
   type JobMatchInsightQueryResult
 } from '@/lib/job-match-insight'
-import { DATE_FORMAT, MANILA_TIMEZONE } from '@/constants/date'
+import { formatMatchPercent, formatShortDate } from '@/lib/format'
+import { useErrorDescription } from '@/hooks/use-error-description'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -40,13 +41,14 @@ import { variantForScore } from '@/components/match-score-badge'
 import { Text } from '@/components/common/typography'
 
 function ScoreMeter({ label, score }: { label: string; score: number }) {
+  const formatter = useFormatter()
   const percent = Math.round(score * 100)
   const variant = variantForScore(score)
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between text-xs">
         <span className="font-medium text-foreground">{label}</span>
-        <span className="text-muted-foreground">{percent}%</span>
+        <span className="text-muted-foreground">{formatMatchPercent(formatter, score)}</span>
       </div>
       <div
         className="h-2 w-full overflow-hidden rounded-full bg-muted"
@@ -78,7 +80,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function SkillChips({ skills, tone }: { skills: string[]; tone: 'match' | 'growth' }) {
-  if (skills.length === 0) return <p className="text-xs text-muted-foreground">None found.</p>
+  const translate = useTranslations('applications.insight')
+  if (skills.length === 0) return <p className="text-xs text-muted-foreground">{translate('noneFound')}</p>
   return (
     <div className="flex flex-wrap gap-1.5">
       {skills.map((skill) => (
@@ -99,6 +102,13 @@ export function ApplicationInsightDialog({
   onOpenChange: (open: boolean) => void
   savedJob: SavedJob
 }) {
+  const translate = useTranslations()
+  const formatter = useFormatter()
+  const describeError = useErrorDescription()
+  const loadingSteps = useMemo(
+    () => MATCH_INSIGHT_LOADING_STEP_KEYS.map((key) => translate(`matches.insight.loadingSteps.${key}`)),
+    [translate]
+  )
   const [expanded, setExpanded] = useState(true)
   const { data, loading, error, refetch } = useQuery<JobMatchInsightQueryResult>(JOB_MATCH_INSIGHT_QUERY, {
     variables: { jobId: savedJob.job.id },
@@ -111,7 +121,7 @@ export function ApplicationInsightDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md" className={cn(expanded && 'max-h-[90vh] max-w-5xl')}>
         <DialogHeader
-          title="How this job matches you"
+          title={translate('applications.insight.title')}
           description={
             <>
               {savedJob.job.title} · {savedJob.job.company}
@@ -123,13 +133,17 @@ export function ApplicationInsightDialog({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={expanded ? 'Shrink dialog' : 'Enlarge dialog'}
+                  aria-label={
+                    expanded ? translate('applications.insight.shrink') : translate('applications.insight.enlarge')
+                  }
                   onClick={() => setExpanded((value) => !value)}
                 >
                   {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="left">{expanded ? 'Shrink dialog' : 'Enlarge dialog'}</TooltipContent>
+              <TooltipContent side="left">
+                {expanded ? translate('applications.insight.shrink') : translate('applications.insight.enlarge')}
+              </TooltipContent>
             </Tooltip>
           }
         />
@@ -139,12 +153,12 @@ export function ApplicationInsightDialog({
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-foreground">{savedJob.job.title}</p>
-                <p className="text-xs text-muted-foreground">Analyzing this match</p>
+                <p className="text-xs text-muted-foreground">{translate('matches.insight.analyzing')}</p>
               </div>
               <BrandLoader size="sm" />
             </div>
             <div className="mt-5 border-t border-border pt-4">
-              <StepProgress steps={MATCH_INSIGHT_LOADING_STEPS} />
+              <StepProgress steps={loadingSteps} />
             </div>
           </div>
         ) : null}
@@ -154,8 +168,8 @@ export function ApplicationInsightDialog({
             <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <AlertTriangle className="size-5" />
             </span>
-            <ErrorMessage onRetry={refetch} retryLabel="Reload Insight">
-              Could not load this match&apos;s insight: {error.message}
+            <ErrorMessage onRetry={refetch} retryLabel={translate('matches.insight.reload')}>
+              {translate('matches.insight.loadFailed')} {describeError(error)}
             </ErrorMessage>
           </div>
         ) : null}
@@ -164,7 +178,7 @@ export function ApplicationInsightDialog({
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <div className="space-y-4">
-                <p className="text-sm font-medium text-muted-foreground">Job snapshot</p>
+                <p className="text-sm font-medium text-muted-foreground">{translate('applications.insight.jobSnapshot')}</p>
                 <div className="rounded-lg border border-border p-4">
                   <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                     <Building2 className="size-3.5 shrink-0 text-muted-foreground" />
@@ -185,28 +199,30 @@ export function ApplicationInsightDialog({
 
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
                     <div>
-                      <dt className="text-muted-foreground">Status</dt>
+                      <dt className="text-muted-foreground">{translate('applications.insight.status')}</dt>
                       <dd className="mt-0.5 font-medium text-foreground">
-                        {APPLICATION_STATUS_LABELS[savedJob.status]}
+                        {translate(`options.applicationStatuses.${savedJob.status}`)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">Saved</dt>
+                      <dt className="text-muted-foreground">{translate('applications.insight.saved')}</dt>
                       <dd className="mt-0.5 font-medium text-foreground">
-                        {moment(savedJob.createdAt).tz(MANILA_TIMEZONE).format(DATE_FORMAT)}
+                        {formatShortDate(formatter, savedJob.createdAt)}
                       </dd>
                     </div>
                     {savedJob.interviewDate ? (
                       <div>
-                        <dt className="text-muted-foreground">Interview date</dt>
+                        <dt className="text-muted-foreground">
+                          {translate('applications.insight.interviewDate')}
+                        </dt>
                         <dd className="mt-0.5 font-medium text-foreground">
-                          {moment(savedJob.interviewDate).tz(MANILA_TIMEZONE).format(DATE_FORMAT)}
+                          {formatShortDate(formatter, savedJob.interviewDate)}
                         </dd>
                       </div>
                     ) : null}
                     {savedJob.tags.length > 0 ? (
                       <div className="col-span-2">
-                        <dt className="text-muted-foreground">Tags</dt>
+                        <dt className="text-muted-foreground">{translate('applications.insight.tags')}</dt>
                         <dd className="mt-1 flex flex-wrap gap-1.5">
                           {savedJob.tags.map((tag) => (
                             <Badge key={tag} variant="secondary">
@@ -222,23 +238,25 @@ export function ApplicationInsightDialog({
                     href={`/listings/${savedJob.job.id}`}
                     className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
                   >
-                    View full listing
+                    {translate('applications.insight.viewListing')}
                     <ExternalLink className="size-3.5" />
                   </Link>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <p className="text-sm font-medium text-muted-foreground">Match breakdown</p>
+                <p className="text-sm font-medium text-muted-foreground">{translate('applications.insight.breakdown')}</p>
 
                 <div className="flex items-center gap-3 border-b border-border pb-4">
                   <Target className="size-5 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-foreground">Overall match</p>
-                    <p className="text-xs text-muted-foreground">{getMatchLabel(insight.hybridScore)}</p>
+                    <p className="text-sm font-medium text-foreground">{translate('applications.insight.overall')}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {translate(`options.matchLabels.${variantForScore(insight.hybridScore)}`)}
+                    </p>
                   </div>
                   <Badge variant={variantForScore(insight.hybridScore)} className="font-display text-sm tabular-nums">
-                    {Math.round(insight.hybridScore * 100)}%
+                    {formatMatchPercent(formatter, insight.hybridScore)}
                   </Badge>
                 </div>
 
@@ -247,19 +265,28 @@ export function ApplicationInsightDialog({
                     <AccordionTrigger>
                       <span className="flex items-center gap-2 text-foreground">
                         <BarChart3 className="size-4 shrink-0 text-primary" />
-                        Skills & experience fit
+                        {translate('matches.insight.skillsFit')}
                       </span>
                       <Badge variant={variantForScore(insight.semanticScore)} className="font-display tabular-nums">
-                        {Math.round(insight.semanticScore * 100)}%
+                        {formatMatchPercent(formatter, insight.semanticScore)}
                       </Badge>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-3">
-                      <ScoreMeter label="Skills & experience fit" score={insight.semanticScore} />
+                      <ScoreMeter label={translate('matches.insight.skillsFit')} score={insight.semanticScore} />
                       <p className="text-xs leading-relaxed text-muted-foreground">{insight.skillsReason}</p>
                       <div className="grid grid-cols-3 gap-2">
-                        <Metric label="Required skills" value={String(insight.requiredSkillsCount)} />
-                        <Metric label="You matched" value={String(insight.matchingSkills.length)} />
-                        <Metric label="Worth growing" value={String(insight.missingSkills.length)} />
+                        <Metric
+                          label={translate('matches.insight.requiredSkills')}
+                          value={formatter.number(insight.requiredSkillsCount)}
+                        />
+                        <Metric
+                          label={translate('matches.insight.youMatched')}
+                          value={formatter.number(insight.matchingSkills.length)}
+                        />
+                        <Metric
+                          label={translate('matches.insight.worthGrowing')}
+                          value={formatter.number(insight.missingSkills.length)}
+                        />
                       </div>
                     </AccordionContent>
                   </AccordionItem>
@@ -268,23 +295,26 @@ export function ApplicationInsightDialog({
                     <AccordionTrigger>
                       <span className="flex items-center gap-2 text-foreground">
                         <Users className="size-4 shrink-0 text-primary" />
-                        Interest from similar seekers
+                        {translate('matches.insight.similarSeekers')}
                       </span>
                       <Badge variant={variantForScore(insight.collaborativeScore)} className="font-display tabular-nums">
-                        {Math.round(insight.collaborativeScore * 100)}%
+                        {formatMatchPercent(formatter, insight.collaborativeScore)}
                       </Badge>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-3">
-                      <ScoreMeter label="Interest from similar seekers" score={insight.collaborativeScore} />
+                      <ScoreMeter
+                        label={translate('matches.insight.similarSeekers')}
+                        score={insight.collaborativeScore}
+                      />
                       <p className="text-xs leading-relaxed text-muted-foreground">{insight.activityReason}</p>
                       <div className="grid grid-cols-2 gap-2">
                         <Metric
-                          label="Your activity logged"
-                          value={`${insight.interactionCount} action${insight.interactionCount === 1 ? '' : 's'}`}
+                          label={translate('matches.insight.activityLogged')}
+                          value={translate('matches.insight.actionCount', { count: insight.interactionCount })}
                         />
                         <Metric
-                          label="Weight in overall score"
-                          value={`${Math.round(insight.collaborativeWeight * 100)}%`}
+                          label={translate('matches.insight.overallWeight')}
+                          value={formatMatchPercent(formatter, insight.collaborativeWeight)}
                         />
                       </div>
                     </AccordionContent>
@@ -295,14 +325,14 @@ export function ApplicationInsightDialog({
                   <div>
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       <CheckCircle2 className="size-3.5" />
-                      Matching skills
+                      {translate('applications.insight.matchingSkills')}
                     </p>
                     <SkillChips skills={insight.matchingSkills} tone="match" />
                   </div>
                   <div>
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       <GraduationCap className="size-3.5" />
-                      Skills to grow
+                      {translate('applications.insight.skillsToGrow')}
                     </p>
                     <SkillChips skills={insight.missingSkills} tone="growth" />
                   </div>
@@ -311,7 +341,7 @@ export function ApplicationInsightDialog({
             </div>
 
             <div>
-              <p className="mb-2 text-sm font-medium text-muted-foreground">AI insight</p>
+              <p className="mb-2 text-sm font-medium text-muted-foreground">{translate('applications.insight.aiInsight')}</p>
               <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
                 {insight.explanation}
               </p>

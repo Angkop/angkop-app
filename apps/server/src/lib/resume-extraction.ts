@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import mammoth from 'mammoth'
 import { PDFParse } from 'pdf-parse'
+import type { ApiErrorCode } from '@angkop/shared'
 
 export type ResumeFileKind = 'pdf' | 'docx'
 
@@ -17,9 +18,21 @@ export function detectResumeFileKind(buffer: Buffer): ResumeFileKind | null {
 
 const MIN_RESUME_TEXT_LENGTH = 200
 
-export class ScannedResumeError extends Error {
+export class ResumeExtractionError extends Error {
+  constructor(
+    message: string,
+    readonly code: ApiErrorCode
+  ) {
+    super(message)
+  }
+}
+
+export class ScannedResumeError extends ResumeExtractionError {
   constructor() {
-    super('This looks like a scanned or image-only document — upload a text-based PDF or DOCX instead')
+    super(
+      'This looks like a scanned or image-only document — upload a text-based PDF or DOCX instead',
+      'RESUME_SCANNED'
+    )
   }
 }
 
@@ -30,9 +43,12 @@ async function extractTextFromPdf(buffer: Buffer): Promise<string> {
     return result.text
   } catch (error) {
     if (error instanceof Error && error.name === 'PasswordException') {
-      throw new Error('This PDF is password-protected — remove the password and try again')
+      throw new ResumeExtractionError(
+        'This PDF is password-protected — remove the password and try again',
+        'RESUME_PASSWORD_PROTECTED'
+      )
     }
-    throw new Error("Couldn't read this PDF")
+    throw new ResumeExtractionError("Couldn't read this PDF", 'RESUME_UNREADABLE')
   } finally {
     await parser.destroy()
   }

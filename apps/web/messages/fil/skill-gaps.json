@@ -1,0 +1,22 @@
+{
+  "title": "Ulat ng mga Kulang na Skill",
+  "description": "Tingnan kung ano ang kulang para sa mga na-save mong trabaho, at ang mga kursong makakatulong.",
+  "building": "Binubuo ang ulat ng mga kulang mong skill",
+  "basedOnSavedJobs": "Batay sa mga na-save mong trabaho",
+  "reload": "I-reload ang mga Kulang na Skill",
+  "loadFailed": "Hindi ma-load ang mga kulang na skill.",
+  "noSavedJobs": "Wala ka pang na-save na trabaho. Mag-save ng trabaho mula sa mga match mo para makakuha ng ulat batay sa talagang kailangan nito.",
+  "noGaps": "Walang nakitang kulang na skill para sa mga na-save mong trabaho ngayon. Pasok na ang profile mo sa hinahanap nila.",
+  "addSkill": "Idagdag ang {skill}",
+  "loadingSteps": {
+    "loadingSavedJobs": "Nilo-load ang mga na-save mong trabaho",
+    "comparingSkills": "Ikinukumpara sa mga skill mo",
+    "findingCourses": "Naghahanap ng angkop na kurso",
+    "finalizing": "Tinatapos ang ulat mo"
+  },
+  "course": {
+    "suggestedBecause": "Iminungkahi dahil lumabas ang <emphasis>{skill}</emphasis> bilang kulang para sa mga na-save mong trabaho. Kailangan ito ng kahit isa sa kanila pero wala pa ito sa profile mo.",
+    "noDescription": "Walang available na paglalarawan para sa kursong ito.",
+    "openCourse": "Buksan ang Kurso"
+  }
+}

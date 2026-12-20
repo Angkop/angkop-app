@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { SearchX } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { ActiveFilters, type ActiveFilter } from '@/components/common/active-filters'
 import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
@@ -27,6 +28,7 @@ export function ListingsBrowser({
   skills: string[]
   pageSize: number
 }) {
+  const translate = useTranslations('listings')
   const filters = useListingsFilters()
 
   // Skipped entirely for anonymous browsing — /listings itself is public, this just adds
@@ -48,13 +50,13 @@ export function ListingsBrowser({
 
   const activeFilters: ActiveFilter[] = []
   if (filters.appliedQuery) {
-    activeFilters.push({ key: 'q', label: `Search: ${filters.appliedQuery}`, onRemove: () => filters.setDraftQuery('') })
+    activeFilters.push({ key: 'q', label: translate('activeSearch', { value: filters.appliedQuery }), onRemove: () => filters.setDraftQuery('') })
   }
   if (filters.source) {
-    activeFilters.push({ key: 'source', label: `Source: ${filters.source}`, onRemove: () => filters.setSource(undefined) })
+    activeFilters.push({ key: 'source', label: translate('activeSource', { value: filters.source }), onRemove: () => filters.setSource(undefined) })
   }
   if (filters.skill) {
-    activeFilters.push({ key: 'skill', label: `Skill: ${filters.skill}`, onRemove: () => filters.setSkill(undefined) })
+    activeFilters.push({ key: 'skill', label: translate('activeSkill', { value: filters.skill }), onRemove: () => filters.setSkill(undefined) })
   }
 
   return (
@@ -64,24 +66,24 @@ export function ListingsBrowser({
           <SearchInput
             value={filters.draftQuery}
             onValueChange={filters.setDraftQuery}
-            placeholder="Search by title or company"
-            aria-label="Search by title or company"
+            placeholder={translate('searchPlaceholder')}
+            aria-label={translate('searchPlaceholder')}
             className="w-full sm:w-64"
           />
           <div className="flex flex-wrap items-center gap-2">
             <FilterSelect
-              label="Source"
+              label={translate('sourceFilter')}
               multiple={false}
               options={sourceOptions}
               value={filters.source ? [filters.source] : []}
               onValueChange={(next) => filters.setSource(next[0])}
             />
             <FilterSelect
-              label="Skill"
+              label={translate('skillFilter')}
               multiple={false}
               options={skillOptions}
-              searchPlaceholder="Search skills"
-              emptyMessage="No skills match this search. Try a different word."
+              searchPlaceholder={translate('searchSkills')}
+              emptyMessage={translate('noSkillsFound')}
               onSearch={skillSearch.search}
               isLoading={skillSearch.isSearching}
               value={filters.skill ? [filters.skill] : []}
@@ -90,7 +92,7 @@ export function ListingsBrowser({
           </div>
         </div>
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          {listings.total} job{listings.total === 1 ? '' : 's'}
+          {translate('jobCount', { count: listings.total })}
         </p>
       </div>
 
@@ -101,8 +103,8 @@ export function ListingsBrowser({
       ) : listings.items.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="No jobs match these filters"
-          description="Try a different search, source or skill, or clear the filters to see every listing."
+          title={translate('noResultsTitle')}
+          description={translate('noResultsDescription')}
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -7,7 +7,8 @@ import {
   detectResumeFileKind,
   extractContactFields,
   extractResumeText,
-  hashResumeText
+  hashResumeText,
+  ResumeExtractionError
 } from '../lib/resume-extraction'
 import {
   checkQuota,
@@ -58,7 +59,7 @@ async function callMlWithRetry(request: Parameters<typeof parseResume>[0]): Prom
 // -> Gemini (with retry) -> regex fields merged back over the model's output -> cached.
 resumeRouter.post('/parse', requireAuth, upload.single('resume'), async (req, res) => {
   if (!req.file) {
-    res.status(400).json({ error: 'Attach a PDF or DOCX resume file' })
+    res.status(400).json({ error: 'Attach a PDF or DOCX resume file', code: 'RESUME_FILE_MISSING' })
     return
   }
 
@@ -66,7 +67,7 @@ resumeRouter.post('/parse', requireAuth, upload.single('resume'), async (req, re
   // controlled — the magic bytes are what the file actually is.
   const kind = detectResumeFileKind(req.file.buffer)
   if (!kind) {
-    res.status(400).json({ error: "That file doesn't look like a PDF or DOCX" })
+    res.status(400).json({ error: "That file doesn't look like a PDF or DOCX", code: 'RESUME_FILE_UNSUPPORTED' })
     return
   }
 
@@ -74,7 +75,11 @@ resumeRouter.post('/parse', requireAuth, upload.single('resume'), async (req, re
   try {
     resumeText = await extractResumeText(req.file.buffer, kind)
   } catch (error) {
-    res.status(422).json({ error: error instanceof Error ? error.message : "Couldn't read that file" })
+    if (error instanceof ResumeExtractionError) {
+      res.status(422).json({ error: error.message, code: error.code })
+      return
+    }
+    res.status(422).json({ error: "Couldn't read that file", code: 'RESUME_UNREADABLE' })
     return
   }
 
@@ -92,14 +97,17 @@ resumeRouter.post('/parse', requireAuth, upload.single('resume'), async (req, re
   if (quotaBlock) {
     if (quotaBlock.kind === 'cooldown') {
       res.set('Retry-After', String(quotaBlock.retryAfterSeconds))
-      res.status(429).json({ error: 'Please wait a moment before uploading again' })
+      res.status(429).json({ error: 'Please wait a moment before uploading again', code: 'RESUME_COOLDOWN' })
       return
     }
     if (quotaBlock.kind === 'daily-limit' || quotaBlock.kind === 'weekly-limit') {
-      res.status(429).json({ error: "You've reached your resume import limit for now — try again later" })
+      res.status(429).json({
+        error: "You've reached your resume import limit for now — try again later",
+        code: 'RESUME_LIMIT_REACHED'
+      })
       return
     }
-    res.status(503).json({ error: 'Resume parsing is temporarily paused — try again soon' })
+    res.status(503).json({ error: 'Resume parsing is temporarily paused — try again soon', code: 'RESUME_PARSING_PAUSED' })
     return
   }
 
@@ -117,7 +125,7 @@ resumeRouter.post('/parse', requireAuth, upload.single('resume'), async (req, re
     await recordGeminiSuccess()
   } catch {
     await recordGeminiFailure()
-    res.status(503).json({ error: 'Resume parsing is not available right now' })
+    res.status(503).json({ error: 'Resume parsing is not available right now', code: 'RESUME_PARSING_UNAVAILABLE' })
     return
   }
 

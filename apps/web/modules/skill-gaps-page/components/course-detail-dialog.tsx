@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { BookOpen, ExternalLink, Lightbulb } from 'lucide-react'
 import type { Course } from '@angkop/shared'
+import { useTranslations } from 'next-intl'
 import { buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
@@ -23,6 +24,8 @@ export function CourseDetailDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const translate = useTranslations('skillGaps.course')
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -34,9 +37,10 @@ export function CourseDetailDialog({
               <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-border p-3">
                 <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" />
                 <p className="text-xs leading-relaxed text-foreground">
-                  Suggested because <span className="font-medium">{skill}</span> showed up as a gap against your
-                  saved jobs. It&apos;s required by at least one of them but isn&apos;t reflected in your profile
-                  yet.
+                  {translate.rich('suggestedBecause', {
+                    skill,
+                    emphasis: (chunks) => <span className="font-medium">{chunks}</span>
+                  })}
                 </p>
               </div>
             ) : null}
@@ -58,7 +62,7 @@ export function CourseDetailDialog({
             </div>
 
             <p className="mt-4 line-clamp-6 text-sm leading-relaxed text-foreground">
-              {course.description || 'No description available for this course.'}
+              {course.description || translate('noDescription')}
             </p>
 
             <DialogFooter>
@@ -68,7 +72,7 @@ export function CourseDetailDialog({
                 rel="noopener noreferrer"
                 className={cn(buttonVariants({ size: 'default' }), 'w-full')}
               >
-                Open Course
+                {translate('openCourse')}
                 <ExternalLink className="size-3.5" />
               </a>
             </DialogFooter>

@@ -1,0 +1,20 @@
+{
+  "links": {
+    "jobFeed": "Job Feed",
+    "matches": "Mga Match",
+    "jobs": "Mga Trabaho",
+    "skillGaps": "Mga Kulang na Skill",
+    "applications": "Mga Aplikasyon",
+    "history": "Kasaysayan"
+  },
+  "appName": "Angkop",
+  "signingOut": "Nila-log out ka…",
+  "signOutFailed": "Hindi maka-log out",
+  "openAccount": "Account, buksan ang profile",
+  "account": "Account",
+  "signIn": "Mag-sign in",
+  "toggleNavigation": "Ipakita o itago ang navigation",
+  "closeMenu": "Isara ang menu",
+  "openMenu": "Buksan ang menu",
+  "primaryNavigation": "Pangunahing navigation"
+}

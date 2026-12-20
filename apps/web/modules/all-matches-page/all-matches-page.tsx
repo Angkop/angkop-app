@@ -3,6 +3,7 @@
 import { NetworkStatus } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { useJobTriage } from '@/hooks/use-job-triage'
@@ -13,8 +14,11 @@ import { PAGE_SIZE } from './constants'
 import { useMatchFilters } from './hooks/use-match-filters'
 import { JOB_MATCHES_QUERY } from './queries'
 import type { JobMatchesQueryResult } from './types'
+import { useErrorDescription } from '@/hooks/use-error-description'
 
 export function AllMatchesPage() {
+  const translate = useTranslations('matches.all')
+  const describeError = useErrorDescription()
   const filters = useMatchFilters()
   const skillSearch = useSkillSearch()
   const triage = useJobTriage()
@@ -40,8 +44,8 @@ export function AllMatchesPage() {
         filters.goToPage(filters.page - 1)
       }
     } catch (refillError) {
-      toast.error('Could not refresh your matches', {
-        description: refillError instanceof Error ? refillError.message : undefined
+      toast.error(translate('refreshFailed'), {
+        description: describeError(refillError instanceof Error ? refillError : undefined)
       })
     }
   }
@@ -65,12 +69,12 @@ export function AllMatchesPage() {
 
   return (
     <div>
-      <PageHeader title="All Matches" description="Every ingested job ranked by fit with your profile." />
+      <PageHeader title={translate('title')} description={translate('description')} />
       {loading && !data && !isRefilling ? (
         <AllMatchesSkeleton />
       ) : error ? (
-        <ErrorMessage onRetry={refetch} retryLabel="Reload Matches">
-          Could not load job matches: {error.message}
+        <ErrorMessage onRetry={refetch} retryLabel={translate('reload')}>
+          {translate('loadFailed')} {describeError(error)}
         </ErrorMessage>
       ) : (
         <MatchesBrowser
