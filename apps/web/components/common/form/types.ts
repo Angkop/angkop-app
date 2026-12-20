@@ -30,6 +30,11 @@ export type FormFieldProps<T extends FieldValues> = {
   required?: boolean
   options?: FieldOption[]
   rows?: number
+  // For fieldType="number": the lowest value and the step of the browser's number control.
+  min?: number
+  step?: number
+  // For fieldType="number": the most digits kept after the decimal point. Defaults to 2.
+  maxDecimals?: number
   inputType?: 'text' | 'email' | 'url' | 'tel' | 'number' | 'password'
   className?: string
   // Runs after the form value changes, for dependent fields (clear the end date when

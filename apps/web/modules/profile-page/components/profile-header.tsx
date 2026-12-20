@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getInitials } from '@/lib/utils'
 import { OPEN_TO_WORK_LEVELS } from '../constants'
+import { Heading } from '@/components/common/typography'
 
 export function ProfileHeader({
   email,
@@ -38,9 +39,9 @@ export function ProfileHeader({
         </Avatar>
 
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-xl font-medium tracking-tight text-foreground">
+          <Heading as="h3" variant="title" className="truncate">
             {name ?? email}
-          </h3>
+          </Heading>
           {headlineLine ? <p className="mt-0.5 text-sm text-muted-foreground">{headlineLine}</p> : null}
 
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">

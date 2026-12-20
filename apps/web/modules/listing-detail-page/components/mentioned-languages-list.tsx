@@ -1,13 +1,14 @@
 import { Languages } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Heading } from '@/components/common/typography'
 
 export function MentionedLanguagesList({ languages }: { languages: string[] }) {
   return (
     <div className="mt-4 border-t border-border pt-4">
-      <h2 className="mb-2 flex items-center gap-1.5 font-display text-sm font-medium text-foreground">
+      <Heading variant="subsection" className="mb-2 flex items-center gap-1.5">
         <Languages className="size-3.5" />
         Languages mentioned
-      </h2>
+      </Heading>
       {languages.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {languages.map((language) => (

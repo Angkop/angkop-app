@@ -281,6 +281,11 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   UNSUCCESSFUL: 'Unsuccessful'
 }
 
+// How the Applications table can be ordered. Sorting runs on the server, before paging.
+export type SavedJobSortField = 'SAVED_AT' | 'INTERVIEW_DATE'
+
+export type SortDirection = 'ASC' | 'DESC'
+
 export type SavedJob = {
   id: number
   job: Job

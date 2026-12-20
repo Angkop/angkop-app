@@ -126,7 +126,7 @@ export function FilterSelect({
         >
           <span className='truncate'>{activeText ?? label}</span>
           {isActive && multiple ? (
-            <span className='flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground tabular-nums'>
+            <span className='flex size-4 items-center justify-center rounded-full bg-primary text-2xs font-medium text-primary-foreground tabular-nums'>
               {value.length}
             </span>
           ) : null}

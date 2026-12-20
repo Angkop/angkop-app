@@ -1,4 +1,5 @@
 export const PLAYGROUND_SECTIONS = [
+  { id: 'typography', title: 'Typography' },
   { id: 'fields', title: 'Fields and Inputs' },
   { id: 'buttons', title: 'Buttons' },
   { id: 'selects-filters', title: 'Selects and Filters' },

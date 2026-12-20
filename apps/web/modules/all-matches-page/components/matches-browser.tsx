@@ -1,17 +1,18 @@
 'use client'
 
-import { Search, SearchX } from 'lucide-react'
+import { useMemo } from 'react'
+import { SearchX } from 'lucide-react'
+import { ActiveFilters, type ActiveFilter } from '@/components/common/active-filters'
 import { EmptyState } from '@/components/common/empty-state'
+import { FilterSelect } from '@/components/common/filter-select'
+import { SearchInput } from '@/components/common/form/search-input'
 import { MatchCard } from '@/components/match-card'
 import { MatchGrid } from '@/components/match-grid'
 import { NavLink } from '@/components/nav-link'
 import { PaginationControls } from '@/components/pagination-controls'
-import { buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { ALL_FILTER_VALUE } from '@/constants/filters'
+import { Button, buttonVariants } from '@/components/ui/button'
 import type { JobMatchSummary } from '../types'
 import { MatchCardSkeleton, MatchesGridSkeleton } from './all-matches-skeleton'
-import { SkillFilter } from './skill-filter'
 
 export function MatchesBrowser({
   items,
@@ -19,6 +20,7 @@ export function MatchesBrowser({
   page,
   pageSize,
   query,
+  appliedQuery,
   skill,
   skills,
   skillSearchResults,
@@ -29,6 +31,7 @@ export function MatchesBrowser({
   onSkillChange,
   onSearchSkills,
   onPageChange,
+  onClearFilters,
   onSave,
   onDismiss,
   savingJobIds,
@@ -38,53 +41,70 @@ export function MatchesBrowser({
   total: number
   page: number
   pageSize: number
+  // What is typed in the search box, and what the list is currently searched by.
   query: string
+  appliedQuery: string
+  // The picked skill, or an empty string for every skill.
   skill: string
   skills: string[]
-  // Skills matching what was typed in the "More skills" search, or null while nothing is searched.
+  // Skills matching what was typed in the skill filter's search, or null while nothing is searched.
   skillSearchResults: string[] | null
   isSearchingSkills: boolean
   isLoading: boolean
   // Jobs just saved or dismissed whose replacements are still loading, one empty cell each.
   pendingSlots: number
   onQueryChange: (value: string) => void
-  onSkillChange: (value: string) => void
+  onSkillChange: (value: string | undefined) => void
   onSearchSkills: (query: string) => void
   onPageChange: (page: number) => void
+  onClearFilters: () => void
   onSave: (jobId: string) => void
   onDismiss: (jobId: string) => Promise<boolean>
   savingJobIds: Set<string>
   dismissingJobIds: Set<string>
 }) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
-  const hasFilters = Boolean(query) || skill !== ALL_FILTER_VALUE
+  const hasFilters = Boolean(appliedQuery) || Boolean(skill)
+  const skillOptions = useMemo(
+    () => (skillSearchResults ?? skills).map((name) => ({ value: name, label: name })),
+    [skillSearchResults, skills]
+  )
+
+  const activeFilters: ActiveFilter[] = []
+  if (appliedQuery) {
+    activeFilters.push({ key: 'q', label: `Search: ${appliedQuery}`, onRemove: () => onQueryChange('') })
+  }
+  if (skill) activeFilters.push({ key: 'skill', label: `Skill: ${skill}`, onRemove: () => onSkillChange(undefined) })
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <SearchInput
               value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
+              onValueChange={onQueryChange}
               placeholder="Search by title, company, or skill"
               aria-label="Search matches"
-              className="pl-8"
+              className="w-full sm:w-80"
+            />
+            <FilterSelect
+              label="Skill"
+              multiple={false}
+              options={skillOptions}
+              value={skill ? [skill] : []}
+              onValueChange={(next) => onSkillChange(next[0])}
+              searchPlaceholder="Search skills"
+              emptyMessage="No skills match this search. Try a different word."
+              onSearch={onSearchSkills}
+              isLoading={isSearchingSkills}
             />
           </div>
           <p className="text-xs text-muted-foreground" aria-live="polite">
             {total} match{total === 1 ? '' : 'es'}
           </p>
         </div>
-        <SkillFilter
-          skills={skills}
-          searchResults={skillSearchResults}
-          isSearching={isSearchingSkills}
-          selected={skill}
-          onSelect={onSkillChange}
-          onSearch={onSearchSkills}
-        />
+        <ActiveFilters filters={activeFilters} onClearAll={onClearFilters} />
       </div>
 
       {isLoading ? (
@@ -95,11 +115,15 @@ export function MatchesBrowser({
           title={hasFilters ? 'No matches for these filters' : 'No job matches yet'}
           description={
             hasFilters
-              ? 'Try a different search, or pick another skill or All to see every match.'
+              ? 'Try a different search or skill, or clear the filters to see every match.'
               : 'New postings are added regularly. Browse the listings now, or add skills to your profile so more jobs can be matched.'
           }
           action={
-            hasFilters ? undefined : (
+            hasFilters ? (
+              <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+                Clear Filters
+              </Button>
+            ) : (
               <NavLink
                 href="/listings"
                 pendingLabel="Loading listings…"

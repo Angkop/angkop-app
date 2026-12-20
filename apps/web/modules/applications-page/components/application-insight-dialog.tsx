@@ -37,6 +37,7 @@ import { BrandLoader } from '@/components/brand-loader'
 import { StepProgress } from '@/components/step-progress'
 import { cn } from '@/lib/utils'
 import { variantForScore } from '@/components/match-score-badge'
+import { Text } from '@/components/common/typography'
 
 function ScoreMeter({ label, score }: { label: string; score: number }) {
   const percent = Math.round(score * 100)
@@ -71,7 +72,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="font-display text-base font-medium tabular-nums text-foreground">{value}</p>
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <Text variant="micro">{label}</Text>
     </div>
   )
 }

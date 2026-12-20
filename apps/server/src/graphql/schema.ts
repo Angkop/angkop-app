@@ -83,6 +83,16 @@ export const typeDefs = `#graphql
     hybridScore: Float!
   }
 
+  enum SavedJobSortField {
+    SAVED_AT
+    INTERVIEW_DATE
+  }
+
+  enum SortDirection {
+    ASC
+    DESC
+  }
+
   type SavedJobPage {
     items: [SavedJob!]!
     total: Int!
@@ -285,7 +295,14 @@ export const typeDefs = `#graphql
     savedJobCount: Int!
     appliedJobCount: Int!
     savedJobIds: [ID!]!
-    savedJobs(page: Int, pageSize: Int, status: ApplicationStatus): SavedJobPage!
+    # Newest saved first unless sortBy says otherwise. Jobs without an interview date sort last.
+    savedJobs(
+      page: Int
+      pageSize: Int
+      status: ApplicationStatus
+      sortBy: SavedJobSortField
+      sortDirection: SortDirection
+    ): SavedJobPage!
     savedJobStats: SavedJobStats!
     savedCourses: [SavedCourse!]!
     interactionHistory(page: Int, pageSize: Int, eventType: String): InteractionHistoryPage!

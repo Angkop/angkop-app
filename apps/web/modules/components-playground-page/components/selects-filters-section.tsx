@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EMPLOYMENT_TYPE_LABELS, type EmploymentType } from '@angkop/shared'
 import { Bookmark, CheckCircle2, Send, XCircle } from 'lucide-react'
+import { ActiveFilters } from '@/components/common/active-filters'
 import { ChipDropdown } from '@/components/common/chip-dropdown'
 import { FilterSelect } from '@/components/common/filter-select'
 import type { FieldOption } from '@/components/common/form/types'
@@ -27,6 +28,7 @@ export function SelectsFiltersSection() {
   const [chips, setChips] = useState(['Remote', 'Junior'])
   const [selectedChip, setSelectedChip] = useState(true)
   const [describedValue, setDescribedValue] = useState('')
+  const [appliedFilters, setAppliedFilters] = useState(['Skill: React', 'Source: RemoteOK', 'Search: frontend'])
   const serverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => () => clearTimeout(serverTimer.current), [])
@@ -51,7 +53,7 @@ export function SelectsFiltersSection() {
     <PlaygroundSection
       id='selects-filters'
       title='Selects and Filters'
-      description='A filter pill starts inactive and shows a count once a value is applied. It lists a few options and searches for the rest, on the client or through a server query.'
+      description='A filter pill starts inactive and shows a count once a value is applied. It lists a few options and searches for the rest, on the client or through a server query. Filters apply as soon as they are picked, a search applies after a pause in typing, and both live in the URL through useUrlFilters, so they survive a refresh.'
     >
       <Variant label='Select over a label map' usage={'<OptionSelect options={EMPLOYMENT_TYPE_LABELS} />'}>
         <OptionSelect
@@ -116,6 +118,29 @@ export function SelectsFiltersSection() {
           onValueChange={() => undefined}
           disabled
         />
+      </Variant>
+      <Variant
+        label='Active filters'
+        usage={'<ActiveFilters filters={[{ key, label, onRemove }]} onClearAll />'}
+      >
+        {appliedFilters.length === 0 ? (
+          <button
+            type='button'
+            className='text-sm text-primary hover:underline'
+            onClick={() => setAppliedFilters(['Skill: React', 'Source: RemoteOK', 'Search: frontend'])}
+          >
+            Restore sample filters
+          </button>
+        ) : (
+          <ActiveFilters
+            filters={appliedFilters.map((label) => ({
+              key: label,
+              label,
+              onRemove: () => setAppliedFilters((current) => current.filter((item) => item !== label))
+            }))}
+            onClearAll={() => setAppliedFilters([])}
+          />
+        )}
       </Variant>
       <Variant label='Chip dropdown' usage={'<ChipDropdown label variant><ChipDropdown.Action icon onClick /></ChipDropdown>'}>
         <div className='flex flex-wrap items-center gap-2'>

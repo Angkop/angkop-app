@@ -2,6 +2,7 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Heading } from '@/components/common/typography'
 
 export function RemoveEntryButton({ label, onRemove }: { label?: string; onRemove: () => void }) {
   return (
@@ -61,7 +62,9 @@ export function Entry({
   return (
     <div className="space-y-4 py-6 first:pt-0">
       <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+        <Heading as="h3" variant="subsection">
+          {title}
+        </Heading>
         {onRemove ? <RemoveEntryButton label={removeLabel} onRemove={onRemove} /> : null}
       </div>
       {children}

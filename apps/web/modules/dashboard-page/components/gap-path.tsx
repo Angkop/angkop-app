@@ -9,6 +9,7 @@ import { GAP_PATH_COUNT } from '@/constants/dashboard'
 import { DASHBOARD_GAPS_QUERY } from '../queries'
 import type { DashboardGapsQueryResult } from '../types'
 import { GapPathSkeleton } from './dashboard-skeleton'
+import { Heading } from '@/components/common/typography'
 
 // The top skill gaps from the seeker's saved jobs as a route: each stop is a skill to add
 // and the first course that teaches it. skillGaps can take a while on a cold cache (it calls
@@ -34,9 +35,7 @@ export function GapPath() {
   return (
     <section aria-labelledby="gap-path-heading">
       <div className="mb-3 flex items-center justify-between">
-        <h2 id="gap-path-heading" className="text-sm font-semibold text-foreground">
-          Your Skill Path
-        </h2>
+        <Heading id="gap-path-heading">Your Skill Path</Heading>
         {totalGaps > gaps.length ? (
           <NavLink
             href="/skill-gaps"

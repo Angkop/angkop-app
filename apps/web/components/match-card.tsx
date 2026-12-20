@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { MATCH_CARD_MAX_SKILLS, MATCH_CARD_SUMMARY_LENGTH } from '@/constants/match-card'
 import { summarizeDescription } from '@/lib/job-summary'
+import { Heading } from '@/components/common/typography'
 
 type MatchCardProps = {
   job: JobMatchSummary['job']
@@ -35,7 +36,7 @@ export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isD
     <article className="group relative flex flex-col border-r border-b border-border bg-background transition-colors hover:bg-muted/30 has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:-outline-offset-2 has-[h3_a:focus-visible]:outline-primary">
       <div className="flex flex-1 flex-col gap-3 p-6">
         <div className="space-y-1">
-          <h3 className="text-xl leading-snug font-semibold text-balance text-card-foreground">
+          <Heading as="h3" variant="title" className="leading-snug text-balance text-card-foreground">
             <NavLink
               href={`/matches/${job.id}`}
               pendingLabel="Opening match…"
@@ -43,7 +44,7 @@ export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isD
             >
               {job.title}
             </NavLink>
-          </h3>
+          </Heading>
           <p className="text-sm text-muted-foreground">
             {job.company}
             {job.sourceName ? ` · ${job.sourceName}` : ''}

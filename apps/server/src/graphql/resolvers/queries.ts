@@ -1,4 +1,5 @@
 import { APPLICATION_STATUS_ORDER, MATCH_SCORE_THRESHOLDS, type Course } from '@angkop/shared'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import { skillGap as skillGapRequest } from '../../lib/ml-client'
 import { getOrSetSkillGaps } from '../../lib/redis'
@@ -7,7 +8,9 @@ import type {
   ApplicationStatus,
   InteractionEventType,
   JourneyMilestone,
-  JourneyMilestoneKind
+  JourneyMilestoneKind,
+  SavedJobSortField,
+  SortDirection
 } from '@angkop/shared'
 import {
   DEFAULT_INTERACTION_HISTORY_PAGE_SIZE,
@@ -50,6 +53,24 @@ type SavedJobsArgs = {
   page?: number | null
   pageSize?: number | null
   status?: ApplicationStatus | null
+  sortBy?: SavedJobSortField | null
+  sortDirection?: SortDirection | null
+}
+
+// id breaks ties, so rows with the same date keep one order and pages never overlap.
+function savedJobsOrderBy(
+  sortBy?: SavedJobSortField | null,
+  sortDirection?: SortDirection | null
+): Prisma.SavedJobOrderByWithRelationInput[] {
+  const direction: Prisma.SortOrder = sortDirection === 'ASC' ? 'asc' : 'desc'
+  if (sortBy === 'INTERVIEW_DATE') {
+    return [
+      { interviewDate: { sort: direction, nulls: 'last' } },
+      { createdAt: 'desc' },
+      { id: 'desc' }
+    ]
+  }
+  return [{ createdAt: direction }, { id: direction }]
 }
 
 type InteractionHistoryArgs = {
@@ -226,7 +247,7 @@ export const queryResolvers = {
       prisma.savedJob.findMany({
         where,
         include: { job: { select: SAVED_JOB_JOB_SELECT } },
-        orderBy: { createdAt: 'desc' },
+        orderBy: savedJobsOrderBy(args.sortBy, args.sortDirection),
         skip: (page - 1) * pageSize,
         take: pageSize
       }),
