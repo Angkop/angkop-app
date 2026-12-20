@@ -1,6 +1,8 @@
-import type { ApplicationStatus, InteractionEventType } from '@angkop/shared'
+import { INTERACTION_EVENT_TYPES, type ApplicationStatus, type InteractionEventType } from '@angkop/shared'
 
-export const VALID_EVENT_TYPES: InteractionEventType[] = ['view', 'save', 'apply', 'dismiss']
+export const VALID_EVENT_TYPES: InteractionEventType[] = INTERACTION_EVENT_TYPES
+export const DEFAULT_INTERACTION_HISTORY_PAGE_SIZE = 20
+export const MAX_INTERACTION_HISTORY_PAGE_SIZE = 50
 export const DEFAULT_JOB_MATCHES_PAGE_SIZE = 20
 export const MAX_JOB_MATCHES_PAGE_SIZE = 50
 export const DEFAULT_SKILL_GAPS_PAGE_SIZE = 10
