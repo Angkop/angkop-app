@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { SearchX } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { toast } from 'sonner'
@@ -8,13 +9,16 @@ import { APPLICATION_STATUS_LABELS, type ApplicationStatus, type SavedJob } from
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ALL_FILTER_VALUE } from '@/constants/filters'
+import { ActiveFilters } from '@/components/common/active-filters'
+import { EmptyState } from '@/components/common/empty-state'
+import { FilterSelect } from '@/components/common/filter-select'
+import { useUrlFilters } from '@/hooks/use-url-filters'
 import { invalidateCachedFields } from '@/lib/job-cache'
 import { ApplicationStatsRow } from './components/application-stats-row'
 import { ApplicationCard } from './components/application-card'
 import { ApplicationsSkeleton } from './components/applications-skeleton'
-import { PAGE_SIZE, STATUS_ORDER } from './constants'
+import { PAGE_SIZE, STATUS_OPTIONS } from './constants'
+import { isApplicationStatus } from './utils'
 import {
   ADD_TAG_MUTATION,
   REMOVE_TAG_MUTATION,
@@ -62,8 +66,11 @@ const EMPTY_PENDING_STATE: JobPendingState = {
 
 export function ApplicationsPage() {
   const apolloClient = useApolloClient()
-  const [statusFilter, setStatusFilter] = useState<string>(ALL_FILTER_VALUE)
-  const [page, setPage] = useState(1)
+  // The status filter and page live in the URL, so they survive a refresh.
+  const filters = useUrlFilters()
+  const page = filters.page
+  const rawStatus = filters.getParam('status')
+  const status = rawStatus && isApplicationStatus(rawStatus) ? rawStatus : undefined
   const [insightTarget, setInsightTarget] = useState<SavedJob | null>(null)
   // Each card has five independently-triggerable mutations, and Apollo's mutation `loading`
   // is shared across every row — keyed per-job state is what lets one job's tag edit stay
@@ -80,8 +87,6 @@ export function ApplicationsPage() {
       [jobId]: { ...(prev[jobId] ?? EMPTY_PENDING_STATE), [field]: value }
     }))
   }
-
-  const status = statusFilter === ALL_FILTER_VALUE ? undefined : (statusFilter as ApplicationStatus)
 
   // cache-and-network, not the default cache-first — saving a job happens from Listings
   // or Matches, not this page, so a cached result here would otherwise keep showing the
@@ -109,9 +114,8 @@ export function ApplicationsPage() {
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const stats = statsData?.savedJobStats
 
-  function handleStatusFilterChange(value: string) {
-    setStatusFilter(value)
-    setPage(1)
+  function handleStatusFilterChange(next: string | undefined) {
+    filters.setFilter('status', next)
   }
 
   async function handleStatusChange(jobId: string, newStatus: ApplicationStatus) {
@@ -126,7 +130,7 @@ export function ApplicationsPage() {
       // allSettled: the status is already saved, so a failed refresh must not read as a failed
       // update. The list and stats keep their current values until the next load.
       await Promise.allSettled([
-        statusFilter === ALL_FILTER_VALUE ? Promise.resolve() : refetch(),
+        status ? refetch() : Promise.resolve(),
         refetchStats()
       ])
       toast.success(`Status updated to ${APPLICATION_STATUS_LABELS[newStatus]}`)
@@ -212,7 +216,7 @@ export function ApplicationsPage() {
 
       {(loading && !data) || (statsLoading && !statsData) ? (
         <ApplicationsSkeleton />
-      ) : error ? (
+      ) : error && !data ? (
         <ErrorMessage onRetry={refetch} retryLabel="Reload Applications">
           Could not load applications: {error.message}
         </ErrorMessage>
@@ -224,29 +228,41 @@ export function ApplicationsPage() {
         <div className="flex flex-col gap-6">
           <ApplicationStatsRow stats={stats} />
 
-          <div className="flex items-center justify-between gap-3">
-            <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
-              <SelectTrigger className="w-56">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_FILTER_VALUE}>All statuses</SelectItem>
-                {STATUS_ORDER.map((statusOption) => (
-                  <SelectItem key={statusOption} value={statusOption}>
-                    {APPLICATION_STATUS_LABELS[statusOption]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {total} application{total === 1 ? '' : 's'}
-            </p>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <FilterSelect
+                label="Status"
+                multiple={false}
+                options={STATUS_OPTIONS}
+                value={status ? [status] : []}
+                onValueChange={(next) => handleStatusFilterChange(next[0])}
+              />
+              <p className="text-xs text-muted-foreground">
+                {total} application{total === 1 ? '' : 's'}
+              </p>
+            </div>
+            <ActiveFilters
+              filters={
+                status
+                  ? [
+                      {
+                        key: 'status',
+                        label: `Status: ${APPLICATION_STATUS_LABELS[status]}`,
+                        onRemove: () => handleStatusFilterChange(undefined)
+                      }
+                    ]
+                  : []
+              }
+              onClearAll={() => handleStatusFilterChange(undefined)}
+            />
           </div>
 
           {pageItems.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              No applications with this status.
-            </p>
+            <EmptyState
+              icon={SearchX}
+              title="No applications with this status"
+              description="Pick another status, or clear the filter to see every application."
+            />
           ) : (
             <>
               <div className="flex flex-col gap-3">
@@ -271,7 +287,7 @@ export function ApplicationsPage() {
                 })}
               </div>
 
-              <PaginationControls page={page} pageCount={pageCount} onChange={setPage} />
+              <PaginationControls page={page} pageCount={pageCount} onChange={filters.goToPage} />
             </>
           )}
         </div>
