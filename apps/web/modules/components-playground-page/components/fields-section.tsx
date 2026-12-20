@@ -30,6 +30,7 @@ type PlaygroundFormValues = {
   interviewAt: string
   query: string
   salary: string
+  years: number | undefined
 }
 
 const DEFAULT_VALUES: PlaygroundFormValues = {
@@ -44,7 +45,8 @@ const DEFAULT_VALUES: PlaygroundFormValues = {
   startMonth: '',
   interviewAt: '',
   query: '',
-  salary: ''
+  salary: '',
+  years: undefined
 }
 
 const WORK_SETUP_OPTIONS = [
@@ -87,6 +89,16 @@ export function FieldsSection() {
         </Variant>
         <Variant label='Amount with thousands separators' usage={'<Form.Field fieldType="amount" />'}>
           <PlaygroundField fieldType={FIELD_TYPE.AMOUNT} name='salary' label='Expected salary (₱)' placeholder='25,000' />
+        </Variant>
+        <Variant label='Number, up to 2 decimals' usage={'<Form.Field fieldType="number" min={0} step={0.5} maxDecimals={2} />'}>
+          <PlaygroundField
+            fieldType={FIELD_TYPE.NUMBER}
+            name='years'
+            label='Years of experience'
+            min={0}
+            step={0.5}
+            placeholder='2'
+          />
         </Variant>
         <Variant label='Multiline text' usage={'<Form.Field fieldType="multilineTextInput" rows={3} />'}>
           <PlaygroundField
