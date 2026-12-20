@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@apollo/client/react'
+import { Bookmark, CheckCircle2 } from 'lucide-react'
 import type { Course } from '@angkop/shared'
+import { EmptyState } from '@/components/common/empty-state'
+import { NavLink } from '@/components/nav-link'
+import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
@@ -60,7 +64,7 @@ export function SkillGapsPage() {
     <div>
       <PageHeader
         title="Skill Gap Report"
-        description="See what's missing for your saved jobs, and the courses that can close the gap."
+        description="See which skills to add for your saved jobs, and the courses that can help you build them."
       />
 
       {isInitialLoad ? (
@@ -85,15 +89,35 @@ export function SkillGapsPage() {
           Could not load skill gaps: {error.message}
         </ErrorMessage>
       ) : savedJobCount === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No saved jobs yet. Save a job from your matches to get a skill gap report based on what it actually
-          requires.
-        </p>
+        <EmptyState
+          icon={Bookmark}
+          title="No saved jobs yet"
+          description="Your skill gap report is built from the jobs you save. Save a job from your matches to see which skills to add for it."
+          action={
+            <NavLink
+              href="/matches"
+              pendingLabel="Loading matches…"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              Browse Matches
+            </NavLink>
+          }
+        />
       ) : gaps.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No skill gaps found against your saved jobs right now. Your profile already covers what they&apos;re
-          looking for.
-        </p>
+        <EmptyState
+          icon={CheckCircle2}
+          title="No skill gaps found"
+          description="Your profile already covers what your saved jobs ask for. Save more jobs to compare against a wider range of roles."
+          action={
+            <NavLink
+              href="/matches"
+              pendingLabel="Loading matches…"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              Browse Matches
+            </NavLink>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-3">
           {gaps.map((gap) => (

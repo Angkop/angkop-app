@@ -1,3 +1,5 @@
+import { Briefcase } from 'lucide-react'
+import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/page-header'
 import { SKILL_OPTION_COUNT } from '@/constants/skills'
 import { ListingsBrowser } from './components/listings-browser'
@@ -30,9 +32,11 @@ export async function ListingsPage({
       />
 
       {listings.total === 0 && !q && !source && !skill ? (
-        <p className="text-sm text-muted-foreground">
-          No listings are available yet. New postings are added regularly, so check back soon.
-        </p>
+        <EmptyState
+          icon={Briefcase}
+          title="No listings yet"
+          description="New postings are added from public job APIs on a regular schedule. Check back soon to browse and save jobs."
+        />
       ) : (
         <ListingsBrowser listings={listings} sources={sources} skills={skills} pageSize={PAGE_SIZE} />
       )}

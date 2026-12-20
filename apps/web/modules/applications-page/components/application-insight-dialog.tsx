@@ -38,9 +38,19 @@ import { StepProgress } from '@/components/step-progress'
 import { cn } from '@/lib/utils'
 import { variantForScore } from '@/components/match-score-badge'
 
+const SCORE_SEGMENT_COUNT = 20
+
+const SEGMENT_FILL_CLASS: Record<ReturnType<typeof variantForScore>, string> = {
+  strong: 'bg-match-strong',
+  partial: 'bg-match-partial',
+  weak: 'bg-match-weak'
+}
+
 function ScoreMeter({ label, score }: { label: string; score: number }) {
   const percent = Math.round(score * 100)
-  const variant = variantForScore(score)
+  const filledSegments = Math.round((percent / 100) * SCORE_SEGMENT_COUNT)
+  const fillClass = SEGMENT_FILL_CLASS[variantForScore(score)]
+
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between text-xs">
@@ -48,20 +58,16 @@ function ScoreMeter({ label, score }: { label: string; score: number }) {
         <span className="text-muted-foreground">{percent}%</span>
       </div>
       <div
-        className="h-2 w-full overflow-hidden rounded-full bg-muted"
+        className="flex h-2 w-full gap-0.5"
         role="progressbar"
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label}
       >
-        <div
-          className={cn(
-            'h-full rounded-full',
-            variant === 'strong' ? 'bg-match-strong' : variant === 'partial' ? 'bg-match-partial' : 'bg-match-weak'
-          )}
-          style={{ width: `${percent}%` }}
-        />
+        {Array.from({ length: SCORE_SEGMENT_COUNT }, (_, index) => (
+          <div key={index} className={cn('h-full flex-1 rounded-full', index < filledSegments ? fillClass : 'bg-muted')} />
+        ))}
       </div>
     </div>
   )

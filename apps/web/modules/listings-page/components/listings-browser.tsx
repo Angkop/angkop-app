@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react'
 import { useQuery } from '@apollo/client/react'
+import { SearchX } from 'lucide-react'
+import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
 import { SearchInput } from '@/components/common/form/search-input'
 import { LoadingSkeleton } from '@/components/loading-skeleton'
@@ -89,9 +91,11 @@ export function ListingsBrowser({
       {filters.isPending ? (
         <LoadingSkeleton rows={4} heightClassName="h-20" />
       ) : listings.items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No jobs match these filters. Try a different search, source, or skill.
-        </p>
+        <EmptyState
+          icon={SearchX}
+          title="No jobs match these filters"
+          description="Try a different search word, or change the source or skill filter to see more postings."
+        />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {listings.items.map((listing) => (

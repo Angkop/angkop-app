@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Calendar, Eye, Trash2 } from 'lucide-react'
 import Link from 'next/link'
-import { APPLICATION_STATUS_LABELS, type ApplicationStatus, type SavedJob } from '@angkop/shared'
+import {
+  APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_ORDER,
+  type ApplicationStatus,
+  type SavedJob
+} from '@angkop/shared'
 import { Button } from '@/components/ui/button'
 import { ChipList } from '@/components/chip-list'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -9,7 +14,7 @@ import { DateInput } from '@/components/common/form/date-input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MatchScoreBadge } from '@/components/match-score-badge'
-import { STATUS_ORDER } from '../constants'
+import { isApplicationStatus } from '../utils/is-application-status'
 
 export function ApplicationCard({
   savedJob,
@@ -86,13 +91,15 @@ export function ApplicationCard({
           <Select
             value={savedJob.status}
             disabled={isStatusPending}
-            onValueChange={(value) => onStatusChange(savedJob.job.id, value as ApplicationStatus)}
+            onValueChange={(value) => {
+              if (isApplicationStatus(value)) onStatusChange(savedJob.job.id, value)
+            }}
           >
             <SelectTrigger id={`status-${savedJob.id}`} className="w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {STATUS_ORDER.map((status) => (
+              {APPLICATION_STATUS_ORDER.map((status) => (
                 <SelectItem key={status} value={status}>
                   {APPLICATION_STATUS_LABELS[status]}
                 </SelectItem>
@@ -134,8 +141,8 @@ export function ApplicationCard({
         onOpenChange={setConfirmUnsaveOpen}
         title="Remove this application?"
         description={`"${savedJob.job.title}" at ${savedJob.job.company} will be removed from your tracked applications, including its status, tags, and interview date.`}
-        confirmLabel="Remove"
-        confirmingLabel="Removing…"
+        confirmLabel="Remove Application"
+        confirmingLabel="Removing Application…"
         isConfirming={isUnsavePending}
         onConfirm={async () => {
           await onUnsave(savedJob.job.id)

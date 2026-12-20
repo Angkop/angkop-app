@@ -4,17 +4,26 @@ import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { toast } from 'sonner'
-import { APPLICATION_STATUS_LABELS, type ApplicationStatus, type SavedJob } from '@angkop/shared'
+import { Bookmark, ListFilter } from 'lucide-react'
+import {
+  APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_ORDER,
+  type ApplicationStatus,
+  type SavedJob
+} from '@angkop/shared'
+import { EmptyState } from '@/components/common/empty-state'
+import { NavLink } from '@/components/nav-link'
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ALL_FILTER_VALUE } from '@/constants/filters'
 import { invalidateCachedFields } from '@/lib/job-cache'
 import { ApplicationStatsRow } from './components/application-stats-row'
 import { ApplicationCard } from './components/application-card'
 import { ApplicationsSkeleton } from './components/applications-skeleton'
-import { PAGE_SIZE, STATUS_ORDER } from './constants'
+import { PAGE_SIZE } from './constants'
 import {
   ADD_TAG_MUTATION,
   REMOVE_TAG_MUTATION,
@@ -24,6 +33,7 @@ import {
   UNSAVE_JOB_MUTATION,
   UPDATE_STATUS_MUTATION
 } from './queries'
+import { isApplicationStatus } from './utils/is-application-status'
 
 // Only needed once the user opens a job's match details, not on every applications load.
 const ApplicationInsightDialog = dynamic(
@@ -81,7 +91,7 @@ export function ApplicationsPage() {
     }))
   }
 
-  const status = statusFilter === ALL_FILTER_VALUE ? undefined : (statusFilter as ApplicationStatus)
+  const status = isApplicationStatus(statusFilter) ? statusFilter : undefined
 
   // cache-and-network, not the default cache-first — saving a job happens from Listings
   // or Matches, not this page, so a cached result here would otherwise keep showing the
@@ -217,9 +227,20 @@ export function ApplicationsPage() {
           Could not load applications: {error.message}
         </ErrorMessage>
       ) : !stats || stats.total === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No saved jobs yet. Save a job from your matches to start tracking its status here.
-        </p>
+        <EmptyState
+          icon={Bookmark}
+          title="No saved jobs yet"
+          description="Every job you save appears here so you can track its status, interview date, and tags. Save a job from your matches to start."
+          action={
+            <NavLink
+              href="/matches"
+              pendingLabel="Loading matches…"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              Browse Matches
+            </NavLink>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-6">
           <ApplicationStatsRow stats={stats} />
@@ -231,7 +252,7 @@ export function ApplicationsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL_FILTER_VALUE}>All statuses</SelectItem>
-                {STATUS_ORDER.map((statusOption) => (
+                {APPLICATION_STATUS_ORDER.map((statusOption) => (
                   <SelectItem key={statusOption} value={statusOption}>
                     {APPLICATION_STATUS_LABELS[statusOption]}
                   </SelectItem>
@@ -244,9 +265,16 @@ export function ApplicationsPage() {
           </div>
 
           {pageItems.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              No applications with this status.
-            </p>
+            <EmptyState
+              icon={ListFilter}
+              title="No applications with this status"
+              description="None of your saved jobs are at this stage yet. Pick another status, or show every application."
+              action={
+                <Button variant="outline" size="sm" onClick={() => handleStatusFilterChange(ALL_FILTER_VALUE)}>
+                  Show All Statuses
+                </Button>
+              }
+            />
           ) : (
             <>
               <div className="flex flex-col gap-3">
