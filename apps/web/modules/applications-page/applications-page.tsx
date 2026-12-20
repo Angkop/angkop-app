@@ -10,6 +10,7 @@ import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ALL_FILTER_VALUE } from '@/constants/filters'
+import { TOP_BEHAVIOR_JOBS_FIELD } from '@/constants/job-cache'
 import { invalidateCachedFields } from '@/lib/job-cache'
 import { ApplicationStatsRow } from './components/application-stats-row'
 import { ApplicationCard } from './components/application-card'
@@ -129,6 +130,8 @@ export function ApplicationsPage() {
         statusFilter === ALL_FILTER_VALUE ? Promise.resolve() : refetch(),
         refetchStats()
       ])
+      // A status past Pending counts as an application in top picks.
+      invalidateCachedFields(apolloClient, [TOP_BEHAVIOR_JOBS_FIELD])
       toast.success(`Status updated to ${APPLICATION_STATUS_LABELS[newStatus]}`)
     } catch (error) {
       toast.error('Could not update status', {
@@ -194,8 +197,14 @@ export function ApplicationsPage() {
       await unsaveJob({ variables: { jobId } })
       await Promise.allSettled([refetch(), refetchStats()])
       // This page refreshed its own list and stats above. Everything else that reads the saved
-      // set - the skill gap report, saved ids on Listings, the matches feed - is now stale.
-      invalidateCachedFields(apolloClient, ['jobMatches', 'savedJobIds', 'savedJobCount', 'skillGaps'])
+      // set - the skill gap report, saved ids on Listings, the matches feed, top picks - is now stale.
+      invalidateCachedFields(apolloClient, [
+        'jobMatches',
+        'savedJobIds',
+        'savedJobCount',
+        'skillGaps',
+        TOP_BEHAVIOR_JOBS_FIELD
+      ])
       toast.success('Removed from your applications')
     } catch (unsaveError) {
       toast.error('Could not remove this job', {

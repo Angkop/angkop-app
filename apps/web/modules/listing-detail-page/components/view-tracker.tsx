@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient, useMutation } from '@apollo/client/react'
+import { TOP_BEHAVIOR_JOBS_FIELD } from '@/constants/job-cache'
+import { invalidateCachedFields } from '@/lib/job-cache'
 import { LOG_INTERACTION_MUTATION } from '@/lib/job-matches'
 import { getStoredToken } from '@/lib/auth'
 
@@ -31,6 +33,7 @@ function markViewLogged(jobId: string): void {
 // same passive signal the extension's content script logs on Angkop's own listing pages,
 // so the signal exists for users who browse the dashboard directly instead.
 export function ViewTracker({ jobId }: { jobId: string }) {
+  const apolloClient = useApolloClient()
   const [logInteraction] = useMutation(LOG_INTERACTION_MUTATION)
   const hasFired = useRef(false)
 
@@ -41,10 +44,12 @@ export function ViewTracker({ jobId }: { jobId: string }) {
 
     hasFired.current = true
     markViewLogged(jobId)
-    logInteraction({ variables: { jobId, eventType: 'view' } }).catch(() => {
-      // best-effort signal — a failed log shouldn't disrupt browsing
-    })
-  }, [jobId, logInteraction])
+    logInteraction({ variables: { jobId, eventType: 'view' } })
+      .then(() => invalidateCachedFields(apolloClient, [TOP_BEHAVIOR_JOBS_FIELD]))
+      .catch(() => {
+        // best-effort signal — a failed log shouldn't disrupt browsing
+      })
+  }, [jobId, logInteraction, apolloClient])
 
   return null
 }

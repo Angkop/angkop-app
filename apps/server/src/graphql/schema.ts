@@ -63,6 +63,26 @@ export const typeDefs = `#graphql
     explanation: String!
   }
 
+  type JobSummary {
+    id: ID!
+    title: String!
+    company: String!
+    sourceName: String
+  }
+
+  # One of the user's top picks, ranked from their views, saves and applications.
+  type BehaviorJobPick {
+    job: JobSummary!
+    hybridScore: Float!
+    reason: String!
+  }
+
+  type TopBehaviorJobs {
+    items: [BehaviorJobPick!]!
+    # False for a user with no views, saves or applications yet, so the client can say why it is empty.
+    hasInteractions: Boolean!
+  }
+
   enum ApplicationStatus {
     PENDING
     APPLIED
@@ -238,6 +258,7 @@ export const typeDefs = `#graphql
     me: Me!
     jobMatches(page: Int, pageSize: Int, search: String, skill: String): JobMatchPage!
     jobMatchInsight(jobId: ID!): MatchInsight!
+    topBehaviorJobs: TopBehaviorJobs!
     skillGaps(page: Int, pageSize: Int): SkillGapPage!
     savedJobCount: Int!
     appliedJobCount: Int!

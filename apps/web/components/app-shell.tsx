@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { LoadingSkeleton } from '@/components/loading-skeleton'
 import { PageLoader } from '@/components/page-loader'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { TopPicksPopover } from '@/components/top-picks-popover/top-picks-popover'
 import { SIGN_OUT_MIN_DURATION_MS } from '@/constants/auth'
 import { NAV_LINKS, WIDE_PAGE_PATHS } from '@/constants/nav'
 import { clearStoredToken, getStoredToken } from '@/lib/auth'
@@ -156,22 +157,25 @@ export function AppShell({
             {isChecking ? (
               <div className="size-9 animate-pulse rounded-full bg-muted" aria-hidden />
             ) : isAuthenticated ? (
-              <button
-                type="button"
-                onClick={handleOpenProfile}
-                onPointerEnter={preloadProfileSheet}
-                onFocus={preloadProfileSheet}
-                aria-label="Account, open profile"
-                aria-haspopup="dialog"
-                className="flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Avatar className="size-7">
-                  <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="hidden text-xs leading-none font-normal text-foreground sm:block">Account</span>
-              </button>
+              <>
+                <TopPicksPopover />
+                <button
+                  type="button"
+                  onClick={handleOpenProfile}
+                  onPointerEnter={preloadProfileSheet}
+                  onFocus={preloadProfileSheet}
+                  aria-label="Account, open profile"
+                  aria-haspopup="dialog"
+                  className="flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Avatar className="size-7">
+                    <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="hidden text-xs leading-none font-normal text-foreground sm:block">Account</span>
+                </button>
+              </>
             ) : (
               <Link href="/" className="text-sm font-medium text-primary hover:underline">
                 Sign in

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useApolloClient, useMutation } from '@apollo/client/react'
 import { toast } from 'sonner'
-import { SAVED_JOB_DERIVED_FIELDS } from '@/constants/job-cache'
+import { SAVED_JOB_DERIVED_FIELDS, TOP_BEHAVIOR_JOBS_FIELD } from '@/constants/job-cache'
 import { invalidateCachedFields } from '@/lib/job-cache'
 import { LOG_INTERACTION_MUTATION, SAVE_JOB_MUTATION } from '@/lib/job-matches'
 
@@ -60,7 +60,7 @@ export function useJobTriage() {
     try {
       await logInteraction({ variables: { jobId, eventType: 'dismiss' } })
       setHandledJobIds((prev) => withId(prev, jobId))
-      invalidateCachedFields(apolloClient, ['jobMatches'])
+      invalidateCachedFields(apolloClient, ['jobMatches', TOP_BEHAVIOR_JOBS_FIELD])
       toast.success('Job dismissed')
       return true
     } catch (dismissError) {

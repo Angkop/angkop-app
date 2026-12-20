@@ -2,6 +2,11 @@ export type Platform = 'demo' | 'jobstreet' | 'indeed' | 'linkedin' | 'kalibrr' 
 
 export type InteractionEventType = 'view' | 'save' | 'apply' | 'dismiss'
 
+// The interactions that count as interest in a job; a dismissal is a negative signal.
+export type BehaviorSignal = Exclude<InteractionEventType, 'dismiss'>
+
+export const BEHAVIOR_SIGNALS: BehaviorSignal[] = ['apply', 'save', 'view']
+
 export const INTERACTION_WEIGHTS: Record<InteractionEventType, number> = {
   apply: 5,
   save: 3,
@@ -172,6 +177,25 @@ export type Job = {
   url: string
   sourceName?: string | null
   sourceUrl?: string | null
+}
+
+export type JobSummary = {
+  id: string
+  title: string
+  company: string
+  sourceName: string | null
+}
+
+// One of the user's top picks: a job ranked from their interactions, with the reason it was picked.
+export type BehaviorJobPick = {
+  job: JobSummary
+  hybridScore: number
+  reason: string
+}
+
+export type TopBehaviorJobs = {
+  items: BehaviorJobPick[]
+  hasInteractions: boolean
 }
 
 export type JobMatch = {

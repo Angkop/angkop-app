@@ -3,6 +3,8 @@ import { prisma } from '../../lib/prisma'
 import { skillGap as skillGapRequest } from '../../lib/ml-client'
 import { getOrSetSkillGaps } from '../../lib/redis'
 import { logger } from '../../lib/logger'
+import { getJobEmbeddings } from '../../lib/job-embeddings'
+import { TopBehaviorJobsService } from '../../services/top-behavior-jobs-service'
 import type { ApplicationStatus } from '@angkop/shared'
 import {
   DEFAULT_JOB_MATCHES_PAGE_SIZE,
@@ -25,6 +27,8 @@ import {
 import type { GraphQLContext } from './types'
 
 const IN_PROGRESS_STATUS_SET = new Set<ApplicationStatus>(IN_PROGRESS_SAVED_JOB_STATUSES)
+
+const topBehaviorJobsService = new TopBehaviorJobsService({ prisma, logger, computeScoredJobs, getJobEmbeddings })
 
 type JobMatchesArgs = {
   page?: number | null
@@ -93,6 +97,10 @@ export const queryResolvers = {
 
   jobMatchInsight: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
     return getJobMatchInsight(context.userId, args.jobId)
+  },
+
+  topBehaviorJobs: async (_parent: unknown, _args: unknown, context: GraphQLContext) => {
+    return topBehaviorJobsService.execute(context.userId)
   },
 
   skillGaps: async (_parent: unknown, args: SkillGapsArgs, context: GraphQLContext) => {
