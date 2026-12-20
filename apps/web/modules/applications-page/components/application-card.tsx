@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Calendar, Eye, Trash2 } from 'lucide-react'
+import { Eye, Trash2 } from 'lucide-react'
 import Link from 'next/link'
-import { APPLICATION_STATUS_LABELS, type ApplicationStatus, type SavedJob } from '@angkop/shared'
+import type { ApplicationStatus, SavedJob } from '@angkop/shared'
 import { Button } from '@/components/ui/button'
 import { ChipList } from '@/components/chip-list'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DateInput } from '@/components/common/form/date-input'
+import { SelectInput } from '@/components/common/form/select-input'
+import { FormField } from '@/components/form-field'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MatchScoreBadge } from '@/components/match-score-badge'
-import { STATUS_ORDER } from '../constants'
+import { STATUS_OPTIONS } from '../constants'
+import { isApplicationStatus } from '../utils'
 
 export function ApplicationCard({
   savedJob,
@@ -78,48 +80,37 @@ export function ApplicationCard({
 
       <MatchScoreBadge score={savedJob.hybridScore} />
 
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`status-${savedJob.id}`} className="text-[11px] font-medium text-muted-foreground">
-            Status
-          </label>
-          <Select
-            value={savedJob.status}
-            disabled={isStatusPending}
-            onValueChange={(value) => onStatusChange(savedJob.job.id, value as ApplicationStatus)}
-          >
-            <SelectTrigger id={`status-${savedJob.id}`} className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_ORDER.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {APPLICATION_STATUS_LABELS[status]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id={`status-${savedJob.id}`} label="Status" size="sm">
+          {(controlProps) => (
+            <SelectInput
+              {...controlProps}
+              className="h-9 w-full px-3 py-2"
+              value={savedJob.status}
+              options={STATUS_OPTIONS}
+              disabled={isStatusPending}
+              onValueChange={(value) => {
+                if (isApplicationStatus(value)) onStatusChange(savedJob.job.id, value)
+              }}
+            />
+          )}
+        </FormField>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`interview-date-${savedJob.id}`} className="text-[11px] font-medium text-muted-foreground">
-            Interview Date
-          </label>
-          <div className="inline-flex items-center gap-1.5">
-            <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
+        <FormField id={`interview-date-${savedJob.id}`} label="Interview date" size="sm">
+          {(controlProps) => (
             <DateInput
-              id={`interview-date-${savedJob.id}`}
+              {...controlProps}
               value={savedJob.interviewDate ? savedJob.interviewDate.slice(0, 10) : ''}
               disabled={isInterviewDatePending}
               onChange={(event) => onInterviewDateChange(savedJob.job.id, event.target.value)}
-              className="h-8 w-36 text-xs"
+              className="h-9 px-3 py-2"
             />
-          </div>
-        </div>
+          )}
+        </FormField>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <p className="text-[11px] font-medium text-muted-foreground">Tags</p>
+      <div className="space-y-1.5">
+        <p className="text-xs text-muted-foreground">Tags</p>
         <ChipList
           items={savedJob.tags}
           onAdd={(tag) => onAddTag(savedJob.job.id, tag)}
