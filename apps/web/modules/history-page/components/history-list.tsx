@@ -2,7 +2,7 @@ import Link from 'next/link'
 import moment from 'moment-timezone'
 import { INTERACTION_EVENT_LABELS, type InteractionEventType, type InteractionHistoryItem } from '@angkop/shared'
 import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DataTable, type DataTableColumn } from '@/components/common/data-table'
 import { DATE_FORMAT, MANILA_TIMEZONE } from '@/constants/date'
 import { EVENT_TYPE_ICONS } from '../constants'
 
@@ -29,50 +29,56 @@ function JobLink({ job }: { job: InteractionHistoryItem['job'] }) {
   )
 }
 
-// A table from `sm` up; below that each event is a stacked row, so the page never scrolls sideways.
+const COLUMNS: DataTableColumn<InteractionHistoryItem>[] = [
+  {
+    key: 'activity',
+    header: 'Activity',
+    className: 'w-36',
+    cell: (item) => <EventBadge eventType={item.eventType} />
+  },
+  {
+    key: 'job',
+    header: 'Job',
+    className: 'max-w-0 w-full',
+    cell: (item) => <JobLink job={item.job} />
+  },
+  {
+    key: 'date',
+    header: 'Date',
+    className: 'w-36 text-right whitespace-nowrap',
+    cell: (item) => (
+      <time dateTime={item.createdAt} className='text-sm text-muted-foreground'>
+        {formatDate(item.createdAt)}
+      </time>
+    )
+  }
+]
+
+function renderStackedRow(item: InteractionHistoryItem) {
+  return (
+    <div className='flex flex-col gap-2 rounded-lg border border-border p-4'>
+      <div className='flex items-center justify-between gap-3'>
+        <EventBadge eventType={item.eventType} />
+        <time dateTime={item.createdAt} className='text-xs text-muted-foreground'>
+          {formatDate(item.createdAt)}
+        </time>
+      </div>
+      <JobLink job={item.job} />
+    </div>
+  )
+}
+
+// A table from `md` up; below that each event is a stacked row, so the page never scrolls sideways.
+// Loading and the empty state are handled by the page, which also owns the filter.
 export function HistoryList({ items }: { items: InteractionHistoryItem[] }) {
   return (
-    <>
-      <div className='hidden sm:block'>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className='w-36'>Activity</TableHead>
-              <TableHead>Job</TableHead>
-              <TableHead className='w-36 text-right'>Date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  <EventBadge eventType={item.eventType} />
-                </TableCell>
-                <TableCell className='max-w-0'>
-                  <JobLink job={item.job} />
-                </TableCell>
-                <TableCell className='text-right text-sm whitespace-nowrap text-muted-foreground'>
-                  <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-
-      <ul className='divide-y divide-border rounded-xl border border-border sm:hidden'>
-        {items.map((item) => (
-          <li key={item.id} className='flex flex-col gap-2 p-4'>
-            <div className='flex items-center justify-between gap-3'>
-              <EventBadge eventType={item.eventType} />
-              <time dateTime={item.createdAt} className='text-xs text-muted-foreground'>
-                {formatDate(item.createdAt)}
-              </time>
-            </div>
-            <JobLink job={item.job} />
-          </li>
-        ))}
-      </ul>
-    </>
+    <DataTable
+      caption='Your activity on Angkop'
+      columns={COLUMNS}
+      rows={items}
+      getRowKey={(item) => item.id}
+      renderStackedRow={renderStackedRow}
+      emptyState={null}
+    />
   )
 }

@@ -6,6 +6,7 @@ import { History, SearchX } from 'lucide-react'
 import { INTERACTION_EVENT_LABELS, INTERACTION_EVENT_TYPES } from '@angkop/shared'
 import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
+import { Heading } from '@/components/common/typography'
 import { ErrorMessage } from '@/components/error-message'
 import { NavLink } from '@/components/nav-link'
 import { PageHeader } from '@/components/page-header'
@@ -67,9 +68,9 @@ export function HistoryPage() {
       <PageHeader title='History' description='Everything you have done on Angkop, and how far you have come.' />
 
       <section aria-labelledby='journey-heading' className='mb-10'>
-        <h2 id='journey-heading' className='mb-4 text-sm font-semibold text-foreground'>
+        <Heading id='journey-heading' className='mb-4'>
           Your Journey
-        </h2>
+        </Heading>
         {journey.loading && !journey.data ? (
           <JourneySkeleton />
         ) : journey.error ? (
@@ -84,9 +85,7 @@ export function HistoryPage() {
       <section ref={activityRef} aria-labelledby='activity-heading' className='flex scroll-mt-20 flex-col gap-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-center gap-3'>
-            <h2 id='activity-heading' className='text-sm font-semibold text-foreground'>
-              Activity
-            </h2>
+            <Heading id='activity-heading'>Activity</Heading>
             <FilterSelect
               label='Activity type'
               multiple={false}
