@@ -2,7 +2,7 @@ import { Briefcase, ClipboardList, LayoutDashboard, ListChecks, Target } from 'l
 
 // Pages that need more than the default reading width (the dashboard's fit map is a chart, and
 // the matches grid and each match's page lay out in columns).
-export const WIDE_PAGE_PATHS = ['/dashboard', '/matches']
+export const WIDE_PAGE_PATHS = ['/dashboard', '/matches', '/applications']
 
 // Profile isn't a nav link — it opens as a side sheet from the Account button in AppShell's
 // header (see modules/profile-page/profile-sheet.tsx), not from the top-level nav.

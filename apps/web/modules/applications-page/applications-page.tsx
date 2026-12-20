@@ -10,15 +10,17 @@ import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
 import { ActiveFilters } from '@/components/common/active-filters'
+import { type DataTableSort } from '@/components/common/data-table'
 import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
 import { useUrlFilters } from '@/hooks/use-url-filters'
 import { invalidateCachedFields } from '@/lib/job-cache'
 import { ApplicationStatsRow } from './components/application-stats-row'
-import { ApplicationCard } from './components/application-card'
+import { ApplicationsTable } from './components/applications-table'
 import { ApplicationsSkeleton } from './components/applications-skeleton'
 import { PAGE_SIZE, STATUS_OPTIONS } from './constants'
-import { isApplicationStatus } from './utils'
+import type { ApplicationRowPending } from './types'
+import { isApplicationStatus, isSavedJobSortField } from './utils'
 import {
   ADD_TAG_MUTATION,
   REMOVE_TAG_MUTATION,
@@ -50,14 +52,9 @@ type SavedJobStatsQueryResult = {
   savedJobStats: SavedJobStats
 }
 
-type JobPendingState = {
-  status: boolean
-  interviewDate: boolean
-  removingTag: string | null
-  unsave: boolean
-}
+const DEFAULT_SORT: DataTableSort = { key: 'SAVED_AT', direction: 'DESC' }
 
-const EMPTY_PENDING_STATE: JobPendingState = {
+const EMPTY_PENDING_STATE: ApplicationRowPending = {
   status: false,
   interviewDate: false,
   removingTag: null,
@@ -71,17 +68,22 @@ export function ApplicationsPage() {
   const page = filters.page
   const rawStatus = filters.getParam('status')
   const status = rawStatus && isApplicationStatus(rawStatus) ? rawStatus : undefined
+  const [sort, setSort] = useState<DataTableSort>(DEFAULT_SORT)
   const [insightTarget, setInsightTarget] = useState<SavedJob | null>(null)
   // Each card has five independently-triggerable mutations, and Apollo's mutation `loading`
   // is shared across every row — keyed per-job state is what lets one job's tag edit stay
   // disabled without freezing every other card's controls too.
-  const [pendingByJob, setPendingByJob] = useState<Record<string, JobPendingState>>({})
+  const [pendingByJob, setPendingByJob] = useState<Record<string, ApplicationRowPending>>({})
 
-  function getPending(jobId: string): JobPendingState {
+  function getPending(jobId: string): ApplicationRowPending {
     return pendingByJob[jobId] ?? EMPTY_PENDING_STATE
   }
 
-  function setPendingField<K extends keyof JobPendingState>(jobId: string, field: K, value: JobPendingState[K]) {
+  function setPendingField<K extends keyof ApplicationRowPending>(
+    jobId: string,
+    field: K,
+    value: ApplicationRowPending[K]
+  ) {
     setPendingByJob((prev) => ({
       ...prev,
       [jobId]: { ...(prev[jobId] ?? EMPTY_PENDING_STATE), [field]: value }
@@ -92,7 +94,13 @@ export function ApplicationsPage() {
   // or Matches, not this page, so a cached result here would otherwise keep showing the
   // list from before that save until the user hard-refreshes.
   const { data, loading, error, refetch } = useQuery<SavedJobsQueryResult>(SAVED_JOBS_QUERY, {
-    variables: { page, pageSize: PAGE_SIZE, status },
+    variables: {
+      page,
+      pageSize: PAGE_SIZE,
+      status,
+      sortBy: isSavedJobSortField(sort.key) ? sort.key : undefined,
+      sortDirection: sort.direction
+    },
     fetchPolicy: 'cache-and-network'
   })
   const {
@@ -113,6 +121,11 @@ export function ApplicationsPage() {
   const total = data?.savedJobs.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const stats = statsData?.savedJobStats
+
+  function handleSortChange(next: DataTableSort) {
+    setSort(next)
+    filters.goToPage(1)
+  }
 
   function handleStatusFilterChange(next: string | undefined) {
     filters.setFilter('status', next)
@@ -150,7 +163,8 @@ export function ApplicationsPage() {
       // interviewDate never changes which page or status filter a row belongs in - the
       // mutation's own response already updates this row via Apollo's normalized cache.
       // Only the (cheap, non-scoring) stats row needs a fresh read.
-      await Promise.allSettled([refetchStats()])
+      // Sorted by interview date, the row may move to another page, so the list is read again.
+      await Promise.allSettled([sort.key === 'INTERVIEW_DATE' ? refetch() : Promise.resolve(), refetchStats()])
       toast.success(interviewDate ? 'Interview date saved' : 'Interview date cleared')
     } catch (error) {
       toast.error('Could not update interview date', {
@@ -214,7 +228,7 @@ export function ApplicationsPage() {
     <div>
       <PageHeader title="Applications" description="Track every saved job through your application process." />
 
-      {(loading && !data) || (statsLoading && !statsData) ? (
+      {statsLoading && !statsData ? (
         <ApplicationsSkeleton />
       ) : error && !data ? (
         <ErrorMessage onRetry={refetch} retryLabel="Reload Applications">
@@ -257,39 +271,30 @@ export function ApplicationsPage() {
             />
           </div>
 
-          {pageItems.length === 0 ? (
-            <EmptyState
-              icon={SearchX}
-              title="No applications with this status"
-              description="Pick another status, or clear the filter to see every application."
-            />
-          ) : (
-            <>
-              <div className="flex flex-col gap-3">
-                {pageItems.map((savedJob) => {
-                  const pending = getPending(savedJob.job.id)
-                  return (
-                    <ApplicationCard
-                      key={savedJob.id}
-                      savedJob={savedJob}
-                      onStatusChange={handleStatusChange}
-                      onInterviewDateChange={handleInterviewDateChange}
-                      onAddTag={handleAddTag}
-                      onRemoveTag={handleRemoveTag}
-                      onUnsave={handleUnsave}
-                      onViewInsight={setInsightTarget}
-                      isStatusPending={pending.status}
-                      isInterviewDatePending={pending.interviewDate}
-                      removingTag={pending.removingTag}
-                      isUnsavePending={pending.unsave}
-                    />
-                  )
-                })}
-              </div>
+          <ApplicationsTable
+            rows={pageItems}
+            isLoading={loading && !data}
+            emptyState={
+              <EmptyState
+                icon={SearchX}
+                title="No applications with this status"
+                description="Pick another status, or clear the filter to see every application."
+              />
+            }
+            sort={sort}
+            onSortChange={handleSortChange}
+            handlers={{
+              onStatusChange: handleStatusChange,
+              onInterviewDateChange: handleInterviewDateChange,
+              onAddTag: handleAddTag,
+              onRemoveTag: handleRemoveTag,
+              onUnsave: handleUnsave,
+              onViewInsight: setInsightTarget
+            }}
+            getPending={getPending}
+          />
 
-              <PaginationControls page={page} pageCount={pageCount} onChange={filters.goToPage} />
-            </>
-          )}
+          <PaginationControls page={page} pageCount={pageCount} onChange={filters.goToPage} />
         </div>
       )}
 
