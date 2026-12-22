@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isPhilippineLocation } from './ph-location'
-import { atsIdPrefix, employmentTypeFromText, filterToCoveredIds, toListing, type AtsPosting } from './sources/ats'
+import {
+  atsIdPrefix,
+  employmentTypeFromText,
+  filterToCoveredIds,
+  mergeDuplicatePostings,
+  toListing,
+  type AtsPosting
+} from './sources/ats'
 import { parseAshbyBoard } from './sources/ashby'
 import { parseBambooHrBoard, parseBambooHrDetail } from './sources/bamboohr'
 import { parseGreenhouseBoard } from './sources/greenhouse'
@@ -268,4 +275,14 @@ test('BambooHR and Rippling: lists have no description and the detail supplies i
   assert.ok(rippling)
   assert.deepEqual(rippling[0].locations, ['Manila, Philippines'])
   assert.equal(parseRipplingDetail({ description: { role: '<p>Role</p>', company: '<p>Co</p>' } }), '<p>Role</p><p>Co</p>')
+})
+
+test('a job listed once per location is merged into one posting with every location', () => {
+  const merged = mergeDuplicatePostings([
+    posting({ jobId: 'A1', locations: ['Kuala Lumpur, Malaysia'] }),
+    posting({ jobId: 'A1', locations: ['Manila, Philippines'] }),
+    posting({ jobId: 'B2' })
+  ])
+  assert.equal(merged.length, 2)
+  assert.deepEqual(merged[0].locations, ['Kuala Lumpur, Malaysia', 'Manila, Philippines'])
 })

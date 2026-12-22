@@ -93,6 +93,25 @@ export function employmentTypeFromText(text: string | null): EmploymentType | nu
   return null
 }
 
+// Some boards list one job once per location (Workable repeats the same shortcode). Those
+// entries are merged into one posting carrying every location, so a job is written once and
+// still counts as Philippine if any of its locations is. Exported for tests.
+export function mergeDuplicatePostings(postings: AtsPosting[]): AtsPosting[] {
+  const byId = new Map<string, AtsPosting>()
+  for (const posting of postings) {
+    const existing = byId.get(posting.jobId)
+    if (!existing) {
+      byId.set(posting.jobId, { ...posting, locations: [...posting.locations] })
+      continue
+    }
+    for (const location of posting.locations) {
+      if (!existing.locations.includes(location)) existing.locations.push(location)
+    }
+    if (!existing.descriptionHtml) existing.descriptionHtml = posting.descriptionHtml
+  }
+  return [...byId.values()]
+}
+
 // For boards that return all their jobs in one response.
 export function onePage(postings: AtsPosting[] | null): AtsPage | null {
   return postings === null ? null : { postings, hasMore: false }
@@ -202,7 +221,8 @@ export async function fetchAtsSource(config: AtsSourceConfig): Promise<SourceFet
   const rejectedLocations = new Set<string>()
 
   for (const company of config.companies) {
-    const board = await readBoard(company)
+    const read = await readBoard(company)
+    const board = { ...read, postings: mergeDuplicatePostings(read.postings) }
     const failure = board.failure ?? (await addDetails(company, board.postings))
     if (failure) failed.push({ slug: company.slug, reason: failure })
     else coveredIdPrefixes.push(atsIdPrefix(config.ats, company.slug))

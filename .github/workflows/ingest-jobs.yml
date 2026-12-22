@@ -23,7 +23,9 @@ jobs:
     # Set the repository variable INGEST_ENABLED to "false" to pause the nightly run.
     if: vars.INGEST_ENABLED != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Manatal alone takes ~14 minutes to read (hundreds of 20-job pages at 1 request/second),
+    # so the whole run is ~20-25 minutes; this leaves headroom.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
