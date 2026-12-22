@@ -23,7 +23,7 @@ Matching on competencies, not keywords: Sentence-BERT semantic similarity blende
 ## Operating Context
 
 - Web dashboard (React/Next.js) queries the Express API over GraphQL; a Manifest V3 browser extension overlays match scores on Angkop's own listing pages only.
-- Job listings come from vetted public APIs (RemoteOK, Arbeitnow) ingested into Angkop's own database; Angkop never scrapes third-party job platforms.
+- Philippine job listings only, from vetted public sources (Headcount Labs and employers' public ATS careers boards) ingested into Angkop's own database; Angkop never scrapes third-party job platforms.
 - Application tracking statuses: pending, applied, awaiting interview, ongoing interview, interviewed, successful, unsuccessful, plus custom tags. Seekers can save, dismiss, or delete listings.
 - AI-drafted cover letters and application emails (Gemini) are shown as editable text; the seeker reviews and explicitly approves before anything is sent from their own Gmail account.
 - Existing dashboard modules: all matches, listings, listing detail, applications, skill gaps, profile, onboarding, sign-in.

@@ -1,4 +1,4 @@
-// Best-effort only: neither RemoteOK nor Arbeitnow expose a structured language-requirements
+// Best-effort only: none of the job sources expose a structured language-requirements
 // field, so this scans free-text description for language names explicitly mentioned by the
 // poster. A job with no match here isn't assumed to be English-only — it just means the
 // posting never named a language, which is the common case. Never defaults to "English".

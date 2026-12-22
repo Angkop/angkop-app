@@ -1,6 +1,6 @@
 // Detects what language a posting is WRITTEN IN (via franc's statistical detection on the
 // description text) — distinct from lib/language-detection.ts's detectMentionedLanguages,
-// which keyword-matches language names explicitly MENTIONED in the text (e.g. "German
+// which keyword-matches language names explicitly MENTIONED in the text (e.g. "Japanese
 // required"). Different inputs (ISO-639-3 codes vs. free-text regex) and different
 // questions, so the two language-name lists aren't merged.
 

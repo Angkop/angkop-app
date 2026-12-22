@@ -1,11 +1,14 @@
-// Nightly job refresh: removes listings their source no longer lists, then ingests the daily
-// quota of new ones (see ingest/ingest-jobs-service.ts). Run by .github/workflows/ingest-jobs.yml
-// at 11:30pm PHT, and by hand with:
+// Nightly job refresh: removes listings their source no longer lists, then ingests up to 20 new
+// Philippine listings per source (see ingest/ingest-jobs-service.ts). Run by
+// .github/workflows/ingest-jobs.yml at 11:30pm PHT, and by hand with:
 //
-//   pnpm ingest:jobs                      one real run
-//   pnpm ingest:jobs --dry-run            fetch and report only — no writes, no embeddings
-//   pnpm ingest:jobs --source=remoteok    one source only (remoteok | arbeitnow | headcountlabs)
-//   pnpm ingest:jobs --full               ignore the daily caps (backfill)
+//   pnpm ingest:jobs                        one real run
+//   pnpm ingest:jobs --dry-run              fetch and report only — no writes, no embeddings
+//   pnpm ingest:jobs --source=greenhouse    one source only (headcountlabs | greenhouse | lever |
+//                                           ashby | workable | manatal | recruitee | teamtailor |
+//                                           pinpoint | bamboohr | rippling)
+//   pnpm ingest:jobs --full                 ignore the per-source cap (backfill)
+//   pnpm ingest:jobs --per-source=100       a different cap for this run (partial backfill)
 //
 // INGEST_DRY_RUN=true is the same as --dry-run; INGEST_ENABLED=false turns the run off.
 import 'dotenv/config'
@@ -20,10 +23,17 @@ const prisma = new PrismaClient()
 const onlySource = process.argv.find((arg) => arg.startsWith('--source='))?.slice('--source='.length)
 const dryRun = process.argv.includes('--dry-run') || process.env.INGEST_DRY_RUN === 'true'
 const full = process.argv.includes('--full')
+const perSourceArg = process.argv.find((arg) => arg.startsWith('--per-source='))?.slice('--per-source='.length)
+const perSourceCap = perSourceArg === undefined ? undefined : Number(perSourceArg)
 
 async function main() {
   if (process.env.INGEST_ENABLED === 'false') {
     logger.warn('Job ingest is turned off (INGEST_ENABLED=false)')
+    return
+  }
+  if (perSourceCap !== undefined && (!Number.isInteger(perSourceCap) || perSourceCap < 1)) {
+    logger.error(`--per-source must be a whole number of 1 or more, got "${perSourceArg}"`)
+    process.exitCode = 1
     return
   }
   if (onlySource && !SOURCE_NAMES.includes(onlySource)) {
@@ -39,7 +49,7 @@ async function main() {
     embed,
     webUrl: process.env.WEB_URL ?? 'http://localhost:3000'
   })
-  const { status } = await service.execute({ dryRun, onlySource, full })
+  const { status } = await service.execute({ dryRun, onlySource, full, perSourceCap })
   // A skipped run (another one holds the lock) is not a failure; anything that went wrong is,
   // so the workflow run shows up red.
   if (status === 'failed' || status === 'partial') process.exitCode = 1

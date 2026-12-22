@@ -28,7 +28,7 @@ export function SelectsFiltersSection() {
   const [chips, setChips] = useState(['Remote', 'Junior'])
   const [selectedChip, setSelectedChip] = useState(true)
   const [describedValue, setDescribedValue] = useState('')
-  const [appliedFilters, setAppliedFilters] = useState(['Skill: React', 'Source: RemoteOK', 'Search: frontend'])
+  const [appliedFilters, setAppliedFilters] = useState(['Skill: React', 'Source: Lever', 'Search: frontend'])
   const serverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => () => clearTimeout(serverTimer.current), [])
@@ -127,7 +127,7 @@ export function SelectsFiltersSection() {
           <button
             type='button'
             className='text-sm text-primary hover:underline'
-            onClick={() => setAppliedFilters(['Skill: React', 'Source: RemoteOK', 'Search: frontend'])}
+            onClick={() => setAppliedFilters(['Skill: React', 'Source: Lever', 'Search: frontend'])}
           >
             Restore sample filters
           </button>

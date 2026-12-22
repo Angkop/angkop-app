@@ -245,17 +245,19 @@ extension is supposed to do (read a job listing page in the browser).
 The middle path implemented here: ingest real listings from public job-board APIs into our
 own Postgres, then **re-serve them on our own site** (`apps/web/app/listings/[jobId]`) for
 the extension to scrape. Scraping content you serve yourself carries no third-party ToS
-risk at all — the only remaining obligation is the source API's own terms, which for these
-two is just "link back to the original posting," satisfied via the `sourceUrl` shown on
-each listing page.
+risk at all — the only remaining obligation is the sources' own terms, which come down to
+"link back to the original posting," satisfied via the `sourceUrl` shown on each listing
+page.
 
 - `apps/server/src/scripts/ingest-jobs.ts` (`pnpm --filter @angkop/server run ingest:jobs`)
-  — pulls up to 50 listings each (~100 total) from RemoteOK (`remoteok.com/api`, no auth) and
-  Arbeitnow (`arbeitnow.com/api/job-board-api`, no auth), strips HTML from descriptions, computes a
-  real embedding per listing via the ML service, and upserts them as `Job` rows with
-  `platform: 'demo'` (this is still the "we control this page" tier — CLAUDE.md's 6
-  supported platforms are unchanged) plus `sourceName`/`sourceUrl` for attribution. Safe to
-  re-run — upserts on a deterministic id (`angkop-remoteok-<id>`, `angkop-arbeitnow-<slug>`).
+  — pulls **Philippine listings only** from Headcount Labs (PH-only API, free key) and from
+  employers' public ATS careers boards (Greenhouse, Lever, Ashby, Workable, Manatal, Recruitee,
+  Teamtailor, Pinpoint, BambooHR, Rippling; companies in `ingest/ats-companies.ts`, roles kept
+  only when they have a Philippine location). Writes up to 20 new listings per source per run,
+  splits descriptions into sections, computes a real embedding per listing via the ML
+  service, and upserts them as `Job` rows with `platform: 'angkop'` plus `sourceName`/
+  `sourceUrl` for attribution. Safe to re-run — upserts on a deterministic id
+  (`angkop-headcountlabs-<id>`, `angkop-<ats>-<company>_<jobId>`).
 - `GET /api/jobs`, `GET /api/jobs/:id` (`apps/server/src/routes/jobs.ts`) — unauthenticated
   on purpose, only return jobs with `sourceName` set (real ingested listings, not the
   seeded/hand-written demo jobs), since these back a public-facing page rather than the

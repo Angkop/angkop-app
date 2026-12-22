@@ -1,12 +1,9 @@
 import type { EmploymentType, WorkSetup } from '@prisma/client'
 
-export const JOBS_PER_SOURCE = 2000
-
-// Nightly run (see ingest-jobs-service.ts): how many NEW listings each bucket brings in.
-// International is RemoteOK + Arbeitnow, split between them; PH is Headcount Labs. Listings
-// already in the database never count toward these.
-export const DAILY_NEW_JOBS_INTERNATIONAL = 25
-export const DAILY_NEW_JOBS_PH = 25
+// Nightly run (see ingest-jobs-service.ts): the most listings each source writes per run, new
+// ones plus removed ones that reappeared in its feed. Listings already live never count.
+// `--full` lifts it for backfills.
+export const DAILY_NEW_JOBS_PER_SOURCE = 20
 
 // Every request to a source gets this long before it counts as that source failing.
 export const FETCH_TIMEOUT_MS = 30_000
@@ -36,17 +33,10 @@ export const HEADCOUNTLABS_STALE_CHECKS_PER_RUN = 300
 export const HEADCOUNTLABS_LAST_CHECKED_KEY = 'ingest:headcountlabs:last-checked'
 export const MAX_DESCRIPTION_LENGTH = 1500
 
-// Arbeitnow's first two pages run ~325 jobs each, then it settles to ~100/page; RemoteOK
-// doesn't paginate at all (one request returns everything it has, currently under 100).
-// This caps how many pages of Arbeitnow we walk per ingest run — in practice the loop
-// stops as soon as JOBS_PER_SOURCE is hit or the API's `next` link runs out, this just
-// bounds it if that ever stops being true.
-export const MAX_ARBEITNOW_PAGES = 20
-
-// Real public job-board APIs, no key required. We ingest into our own DB and re-serve the
-// listings on apps/web's /listings pages (platform: 'angkop') for the extension to scrape —
-// see ARCHITECTURE.md for why: scraping our own site carries no third-party ToS risk, while
-// these APIs' own terms (link back to the original posting) are satisfied via sourceUrl.
+// Sent with every request to a source. We ingest into our own DB and re-serve the listings on
+// apps/web's /listings pages (platform: 'angkop') for the extension to read — see
+// ARCHITECTURE.md for why: reading our own site carries no third-party ToS risk, and each
+// listing links back to the employer's original posting via sourceUrl.
 export const USER_AGENT = 'Angkop-Thesis-Project/0.1 (educational use; github.com/angkop)'
 
 // Headcount Labs (keyed API, Philippine listings only — see plans/add-ph-job-sources.md).
@@ -67,9 +57,9 @@ export const HEADCOUNTLABS_WORK_SETUP_MAP: Record<string, WorkSetup> = {
   remote: 'REMOTE'
 }
 
-// Maps Arbeitnow's free-text job_types to our EmploymentType enum (the same enum
-// UserPreference.preferredJobTypes uses) so the two sides can be compared directly.
-// Unrecognized values stay null rather than being guessed at.
+// Maps free-text employment labels from the ATS boards (see employmentTypeFromText) to our
+// EmploymentType enum (the same enum UserPreference.preferredJobTypes uses) so the two sides
+// can be compared directly. Unrecognized values stay null rather than being guessed at.
 export const EMPLOYMENT_TYPE_MAP: Record<string, EmploymentType> = {
   'full-time': 'FULL_TIME',
   'full time': 'FULL_TIME',
@@ -80,4 +70,42 @@ export const EMPLOYMENT_TYPE_MAP: Record<string, EmploymentType> = {
   internship: 'INTERNSHIP',
   intern: 'INTERNSHIP',
   freelance: 'FREELANCE'
+}
+
+// Company ATS boards (Greenhouse, Lever, Ashby; see sources/ats.ts). One request per company,
+// this far apart, which also honours Lever's robots.txt `Crawl-delay: 1`.
+export const ATS_REQUEST_INTERVAL_MS = 1000
+
+// An ATS source whose Philippine listings come to fewer than this is not used to decide which
+// stored jobs are gone. Lower than STALE_MIN_FEED_SIZE because one ATS covers only a few dozen
+// companies, and most of each board is outside the Philippines.
+export const ATS_STALE_MIN_FEED_SIZE = 5
+
+// Stops reading one board after this many pages (Manatal serves 20 jobs a page). A board that
+// still has pages left counts as failed for the stale check.
+export const ATS_MAX_PAGES_PER_BOARD = 100
+
+// How many rejected location strings each ATS source logs per run, so Philippine places the
+// filter misses can be spotted and added to ph-location.ts.
+export const ATS_REJECTED_LOCATION_SAMPLE = 25
+
+// The ATSs' work-setup fields (Lever and Ashby `workplaceType`, Pinpoint `workplace_type`,
+// Teamtailor `remoteStatus`), lowercased. Anything else (Lever's `unspecified`, a missing value)
+// stays null and is detected from the posting text instead.
+export const ATS_WORK_SETUP_MAP: Record<string, WorkSetup> = {
+  onsite: 'ONSITE',
+  'on-site': 'ONSITE',
+  on_site: 'ONSITE',
+  hybrid: 'HYBRID',
+  remote: 'REMOTE',
+  // Teamtailor's `remoteStatus` for a fully remote job. Its `none` and `temporary` stay null.
+  fully: 'REMOTE'
+}
+
+// Ashby's `employmentType` values. `Temporary` has no match in our enum and stays null.
+export const ASHBY_EMPLOYMENT_TYPE_MAP: Record<string, EmploymentType> = {
+  FullTime: 'FULL_TIME',
+  PartTime: 'PART_TIME',
+  Intern: 'INTERNSHIP',
+  Contract: 'CONTRACT'
 }

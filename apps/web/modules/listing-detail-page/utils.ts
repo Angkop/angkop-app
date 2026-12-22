@@ -1,20 +1,17 @@
 import { DESCRIPTION_CATEGORIES, SALARY_PERIOD_SUFFIXES, findDescriptionCategoryByHeading } from '@angkop/shared'
-import type { DescriptionCategory, SalaryPeriod } from '@angkop/shared'
+import type { DescriptionCategory } from '@angkop/shared'
 import type { ListingDetail } from './types'
 
-// Rows ingested before salaryCurrency/salaryPeriod existed carry neither, and every one of
-// them came from RemoteOK, which quotes USD per year — so null falls back to that.
-const LEGACY_SALARY_CURRENCY = 'USD'
-const LEGACY_SALARY_PERIOD: SalaryPeriod = 'YEARLY'
+// Every listing is a Philippine job, so a salary stored without a currency is read as pesos.
+const DEFAULT_SALARY_CURRENCY = 'PHP'
 
 export function formatSalaryRange(
   listing: Pick<ListingDetail, 'salaryMin' | 'salaryMax' | 'salaryCurrency' | 'salaryPeriod'>
 ): string | null {
   const { salaryMin, salaryMax } = listing
   if (salaryMin === null && salaryMax === null) return null
-  const isLegacyRow = listing.salaryCurrency === null && listing.salaryPeriod === null
-  const currency = listing.salaryCurrency ?? LEGACY_SALARY_CURRENCY
-  const period = isLegacyRow ? LEGACY_SALARY_PERIOD : listing.salaryPeriod
+  const currency = listing.salaryCurrency ?? DEFAULT_SALARY_CURRENCY
+  const period = listing.salaryPeriod
   const format = (value: number) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value)
   const suffix = period ? SALARY_PERIOD_SUFFIXES[period] : ''

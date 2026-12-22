@@ -101,7 +101,7 @@ export function parseDescriptionSections(html: string): DescriptionSection[] {
 
   // cheerio's .text() concatenates descendant text nodes with no separator, so a <br> or a
   // nested block element (e.g. <p> inside <li>) between two sentences collapses into nothing
-  // ("...required.Join a German tech company..."). Replacing them with a newline first keeps
+  // ("...required.Join our Makati team..."). Replacing them with a newline first keeps
   // the whitespace a reader would actually see.
   function textWithBreaks(element: ReturnType<typeof $>): string {
     element.find('br, p, div').after('\n')

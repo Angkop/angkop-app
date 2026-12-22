@@ -6,8 +6,8 @@ import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
 import { detectExperienceLevel } from '../../lib/experience-detection'
 import { detectSkillsFromTaxonomy } from '../../lib/skill-detection'
 import {
-  DAILY_NEW_JOBS_INTERNATIONAL,
-  DAILY_NEW_JOBS_PH,
+  ATS_STALE_MIN_FEED_SIZE,
+  DAILY_NEW_JOBS_PER_SOURCE,
   HEADCOUNTLABS_ID_PREFIX,
   HEADCOUNTLABS_LAST_CHECKED_KEY,
   HEADCOUNTLABS_STALE_CHECKS_PER_RUN,
@@ -19,26 +19,42 @@ import {
 import { joinSections } from './description-sections'
 import { detectEmploymentType, detectWorkSetup, parseSalary } from './listing-facts'
 import { detectLanguage } from './posting-language'
-import { fetchArbeitnow } from './sources/arbeitnow'
+import { fetchAshby } from './sources/ashby'
+import { filterToCoveredIds } from './sources/ats'
+import { fetchBambooHr } from './sources/bamboohr'
+import { fetchGreenhouse } from './sources/greenhouse'
 import { checkHeadcountLabsJobs, fetchHeadcountLabs } from './sources/headcountlabs'
-import { fetchRemoteOk } from './sources/remoteok'
+import { fetchLever } from './sources/lever'
+import { fetchManatal } from './sources/manatal'
+import { fetchPinpoint } from './sources/pinpoint'
+import { fetchRecruitee } from './sources/recruitee'
+import { fetchRippling } from './sources/rippling'
+import { fetchTeamtailor } from './sources/teamtailor'
+import { fetchWorkable } from './sources/workable'
 import type { NormalizedListing, SourceFetchResult } from './types'
 
 const MAX_REQUIRED_SKILLS = 8
 
-type Bucket = 'international' | 'ph'
-
 type Source = {
   name: string
   sourceName: string
-  bucket: Bucket
   fetch: () => Promise<SourceFetchResult>
 }
 
+// Every source is Philippine-only: Headcount Labs is queried for PH postings, and the company
+// ATS boards keep only their Philippine roles (see sources/ats.ts).
 const SOURCES: Source[] = [
-  { name: 'remoteok', sourceName: 'RemoteOK', bucket: 'international', fetch: fetchRemoteOk },
-  { name: 'arbeitnow', sourceName: 'Arbeitnow', bucket: 'international', fetch: fetchArbeitnow },
-  { name: 'headcountlabs', sourceName: 'Headcount Labs', bucket: 'ph', fetch: fetchHeadcountLabs }
+  { name: 'headcountlabs', sourceName: 'Headcount Labs', fetch: fetchHeadcountLabs },
+  { name: 'greenhouse', sourceName: 'Greenhouse', fetch: fetchGreenhouse },
+  { name: 'lever', sourceName: 'Lever', fetch: fetchLever },
+  { name: 'ashby', sourceName: 'Ashby', fetch: fetchAshby },
+  { name: 'workable', sourceName: 'Workable', fetch: fetchWorkable },
+  { name: 'manatal', sourceName: 'Manatal', fetch: fetchManatal },
+  { name: 'recruitee', sourceName: 'Recruitee', fetch: fetchRecruitee },
+  { name: 'teamtailor', sourceName: 'Teamtailor', fetch: fetchTeamtailor },
+  { name: 'pinpoint', sourceName: 'Pinpoint', fetch: fetchPinpoint },
+  { name: 'bamboohr', sourceName: 'BambooHR', fetch: fetchBambooHr },
+  { name: 'rippling', sourceName: 'Rippling', fetch: fetchRippling }
 ]
 
 export const SOURCE_NAMES = SOURCES.map((source) => source.name)
@@ -47,8 +63,10 @@ export type IngestOptions = {
   dryRun: boolean
   // Limits the run to one source (a source's `name`, not its `sourceName`).
   onlySource?: string
-  // Ignores the daily caps and ingests everything fetched — the old behavior, for backfills.
+  // Ignores the per-source cap and ingests everything fetched, for backfills.
   full?: boolean
+  // Replaces DAILY_NEW_JOBS_PER_SOURCE for this run, for a partial backfill (`--per-source=100`).
+  perSourceCap?: number
 }
 
 export type IngestStats = {
@@ -89,19 +107,8 @@ function withSkillFallback(requiredSkills: string[], fullText: string, skillName
   return [...requiredSkills, ...detected].slice(0, MAX_REQUIRED_SKILLS)
 }
 
-// Takes listings from each list in turn, so a bucket fed by two sources draws on both
-// instead of filling up from whichever came first.
-function interleave<T>(lists: T[][]): T[] {
-  const merged: T[] = []
-  const longest = Math.max(0, ...lists.map((list) => list.length))
-  for (let index = 0; index < longest; index++) {
-    for (const list of lists) if (index < list.length) merged.push(list[index])
-  }
-  return merged
-}
-
 // Refreshes the job list nightly: removes listings that are no longer on their source, then
-// brings in a fixed number of new ones per bucket (25 international, 25 Philippine).
+// brings in up to DAILY_NEW_JOBS_PER_SOURCE new ones from each source.
 export class IngestJobsService {
   constructor(private readonly deps: IngestDeps) {}
 
@@ -185,12 +192,11 @@ export class IngestJobsService {
       await this.deps.prisma.skill.findMany({ where: { deleted: false }, select: { name: true } })
     ).map((skill) => skill.name)
 
-    for (const bucket of ['international', 'ph'] as const) {
-      const bucketSources = fetched.filter((entry) => entry.source.bucket === bucket)
-      if (bucketSources.length === 0) continue
-      const cap = options.full ? Infinity : bucket === 'international' ? DAILY_NEW_JOBS_INTERNATIONAL : DAILY_NEW_JOBS_PH
-      const bucketStatus = await this.ingestBucket(bucket, bucketSources, cap, skillNames, options, stats)
-      if (bucketStatus === 'partial') status = 'partial'
+    const cap = options.full ? Infinity : (options.perSourceCap ?? DAILY_NEW_JOBS_PER_SOURCE)
+    for (const entry of fetched) {
+      if (entry.result === null) continue
+      const sourceStatus = await this.ingestSource(entry.source, entry.result.listings, cap, skillNames, options, stats)
+      if (sourceStatus === 'partial') status = 'partial'
     }
     return status
   }
@@ -227,7 +233,8 @@ export class IngestJobsService {
         logger.warn({ source: source.name }, 'Feed was only partly read, skipping stale check')
         return null
       }
-      if (result.listings.length < STALE_MIN_FEED_SIZE) {
+      const minFeedSize = result.coveredIdPrefixes ? ATS_STALE_MIN_FEED_SIZE : STALE_MIN_FEED_SIZE
+      if (result.listings.length < minFeedSize) {
         logger.error(
           { source: source.name, fetched: result.listings.length },
           'Feed is suspiciously small, skipping stale check'
@@ -239,7 +246,11 @@ export class IngestJobsService {
         where: { platform: 'angkop', sourceName: source.sourceName, deleted: false },
         select: { id: true }
       })
-      goneIds = stored.map((job) => job.id).filter((id) => !feedIds.has(id))
+      const storedIds = stored.map((job) => job.id)
+      // A many-board source only vouches for the boards it read; jobs from a board that failed
+      // tonight are left alone.
+      const judged = result.coveredIdPrefixes ? filterToCoveredIds(storedIds, result.coveredIdPrefixes) : storedIds
+      goneIds = judged.filter((id) => !feedIds.has(id))
     }
     if (goneIds.length === 0) return []
 
@@ -295,70 +306,71 @@ export class IngestJobsService {
     // cache for them would cost far more than the few stale fields they take up.
   }
 
-  private async ingestBucket(
-    bucket: Bucket,
-    bucketSources: FetchedSource[],
+  private async ingestSource(
+    source: Source,
+    listings: NormalizedListing[],
     cap: number,
     skillNames: string[],
     options: IngestOptions,
     stats: IngestStats
   ): Promise<IngestResult['status']> {
     const { prisma, logger } = this.deps
-    const listings = interleave(bucketSources.map(({ result }) => result?.listings ?? []))
     if (listings.length === 0) {
-      logger.warn({ bucket }, 'No listings fetched for this bucket')
+      logger.warn({ source: source.name }, 'No listings fetched for this source')
       return 'ok'
     }
 
-    // SAFE: deliberately includes deleted rows. A listing we removed as stale that shows up
-    // in its feed again must be revived, not re-created (the (platform, platformJobId)
-    // unique key would reject the insert) and not skipped (it would stay hidden for good).
+    // SAFE: deliberately includes deleted rows. A listing we removed (as stale, or in a wipe)
+    // that shows up in its feed again must be revived, not re-created (the (platform,
+    // platformJobId) unique key would reject the insert) and not skipped (it would stay hidden).
     const existing = await prisma.job.findMany({
       where: { platform: 'angkop', id: { in: listings.map((listing) => listing.id) } },
       select: { id: true, deleted: true }
     })
     const existingById = new Map(existing.map((job) => [job.id, job.deleted]))
 
+    // Revivals go first and count toward the cap like new listings do, so a source can never
+    // bring back more than its nightly share at once (after a wipe, most of its feed would
+    // otherwise come back in one run).
     const toRevive = listings.filter((listing) => existingById.get(listing.id) === true)
     const fresh = listings.filter((listing) => !existingById.has(listing.id))
     stats.skipped += listings.length - toRevive.length - fresh.length
 
-    let created = 0
+    let written = 0
+    let revived = 0
     let consecutiveFailures = 0
-    let bucketStatus: IngestResult['status'] = 'ok'
+    let sourceStatus: IngestResult['status'] = 'ok'
 
-    const attempt = async (listing: NormalizedListing, isRevival: boolean): Promise<boolean> => {
+    for (const listing of [...toRevive, ...fresh]) {
+      if (written >= cap) break
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        logger.error({ source: source.name }, 'Too many failures in a row, stopping this source')
+        sourceStatus = 'partial'
+        break
+      }
+      const isRevival = existingById.has(listing.id)
       try {
         if (!options.dryRun) await this.writeListing(listing, skillNames)
-        if (isRevival) stats.updated++
-        else stats.created++
+        if (isRevival) {
+          stats.updated++
+          revived++
+        } else {
+          stats.created++
+        }
+        written++
         consecutiveFailures = 0
-        return true
       } catch (error) {
         stats.failed++
         consecutiveFailures++
         logger.warn({ error, listingId: listing.id }, 'Listing failed, skipping it')
-        return false
       }
     }
 
-    for (const listing of toRevive) await attempt(listing, true)
-
-    for (const listing of fresh) {
-      if (created >= cap) break
-      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-        logger.error({ bucket }, 'Too many failures in a row, stopping this bucket')
-        bucketStatus = 'partial'
-        break
-      }
-      if (await attempt(listing, false)) created++
-    }
-
-    if (created < cap && Number.isFinite(cap)) {
-      logger.warn({ bucket, created, target: cap, candidates: fresh.length }, 'Fewer new listings than the daily target')
-    }
-    logger.info({ bucket, created, target: cap, revived: toRevive.length }, 'Bucket ingested')
-    return bucketStatus
+    logger.info(
+      { source: source.name, written, revived, target: cap, candidates: toRevive.length + fresh.length },
+      'Source ingested'
+    )
+    return sourceStatus
   }
 
   // Embeds the listing first, then writes the job and its sections in one transaction, so a
