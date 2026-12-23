@@ -60,16 +60,11 @@ ones in the matches list.
 
 **Test:** one job shows the same missing count in the list, on its page and in the dialog.
 
-## Decision for you
+## Skill matching: by meaning
 
-How to decide that a user has a skill:
-
-- **By meaning (recommended).** Uses Sentence-BERT, as the skill gap page does now, so "React" and
-  "React.js" can match. It can also match skills that are only related, such as "Java" and
-  "JavaScript", so test pairs like these against the current threshold of 0.5.
-- **By exact name.** Predictable and cheap, but a typo or a different spelling counts as missing.
-
-This plan assumes matching by meaning.
+A user has a skill when the Sentence-BERT comparison says so, as on the skill gap page, so "React"
+and "React.js" can match. Related but different skills, such as "Java" and "JavaScript", could also
+match, so test pairs like these against the current threshold of 0.5 in Phase 1.
 
 ## Not changing
 
