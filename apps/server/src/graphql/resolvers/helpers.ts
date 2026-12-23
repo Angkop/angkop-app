@@ -1,10 +1,10 @@
-import { EMBEDDING_DIMENSIONS, blendHybridScore, type JobMatch, type JobMatchBreakdown, type MatchInsight, type MatchInsightRequest, type MatchInsightResponse, type RecommendResponse } from '@angkop/shared'
+import { EMBEDDING_DIMENSIONS, blendHybridScore, type JobMatch, type JobMatchBreakdown, type MatchExplanation, type MatchInsightRequest, type MatchInsightResponse, type RecommendResponse } from '@angkop/shared'
 import { prisma } from '../../lib/prisma'
 import { semanticScore, vectorNorm } from '../../lib/cosine'
 import { getJobCatalog } from '../../lib/job-catalog'
 import { getJobEmbeddings } from '../../lib/job-embeddings'
-import { getOrSetMatchScoreComponents, getOrSetSkillMatch, type MatchScoreComponents } from '../../lib/redis'
-import { MlServiceError, collaborativeBatch, matchInsight as requestMatchInsight, recommend, skillMatch } from '../../lib/ml-client'
+import { getOrSetMatchScoreComponents, getOrSetSkillMatches, type MatchScoreComponents } from '../../lib/redis'
+import { MlServiceError, collaborativeBatch, matchInsight as requestMatchInsight, skillMatch } from '../../lib/ml-client'
 import { logger } from '../../lib/logger'
 import type {
   CertificationInput,
@@ -260,49 +260,60 @@ export async function computeScoredJobs(userId: string): Promise<ScoredJob[]> {
   return scoredJobs.sort((a, b) => b.hybridScore - a.hybridScore)
 }
 
-// Loads the full job rows for just the page being returned, in the page's own order -
-// the one place jobMatches reads descriptions and URLs, for ~15 jobs instead of the catalog.
-export async function hydrateJobMatches(userId: string, scoredJobs: ScoredJob[]): Promise<JobMatch[]> {
-  if (scoredJobs.length === 0) return []
-
-  const [jobs, userSkills] = await Promise.all([
-    prisma.job.findMany({
-      where: { id: { in: scoredJobs.map((scoredJob) => scoredJob.id) }, deleted: false },
-      select: {
-        id: true,
-        platformJobId: true,
-        platform: true,
-        title: true,
-        company: true,
-        description: true,
-        requiredSkills: true,
-        url: true,
-        sourceName: true
-      }
-    }),
-    prisma.userSkill.findMany({
+// Which of each job's required skills the user has, judged by meaning. The one definition used by
+// the matches list, the match page and the application dialog.
+async function loadSkillMatches(userId: string, jobs: { id: string; requiredSkills: string[] }[]) {
+  return getOrSetSkillMatches(userId, jobs, async (requiredSkills) => {
+    const userSkills = await prisma.userSkill.findMany({
       where: { userId, deleted: false, skill: { deleted: false } },
       select: { skill: { select: { name: true } } }
     })
-  ])
-  const jobsById = new Map(jobs.map((job) => [job.id, job]))
-  const userSkillNames = new Set(userSkills.map((userSkill) => userSkill.skill.name.toLowerCase()))
+    return skillMatch({
+      userSkills: userSkills.map((userSkill) => userSkill.skill.name),
+      jobRequiredSkills: requiredSkills
+    })
+  })
+}
 
-  const matches: JobMatch[] = []
+// missingSkillCount is a function so graphql-js only runs it when a query selects the field.
+type ResolvableJobMatch = Omit<JobMatch, 'missingSkillCount'> & { missingSkillCount: () => Promise<number> }
+
+// Loads the full job rows for just the page being returned, in the page's own order -
+// the one place jobMatches reads descriptions and URLs, for ~15 jobs instead of the catalog.
+export async function hydrateJobMatches(userId: string, scoredJobs: ScoredJob[]): Promise<ResolvableJobMatch[]> {
+  if (scoredJobs.length === 0) return []
+
+  const jobs = await prisma.job.findMany({
+    where: { id: { in: scoredJobs.map((scoredJob) => scoredJob.id) }, deleted: false },
+    select: {
+      id: true,
+      platformJobId: true,
+      platform: true,
+      title: true,
+      company: true,
+      description: true,
+      requiredSkills: true,
+      url: true,
+      sourceName: true
+    }
+  })
+  const jobsById = new Map(jobs.map((job) => [job.id, job]))
+
+  // Loaded once for the page, and only if a query selects missingSkillCount.
+  let skillMatches: ReturnType<typeof loadSkillMatches> | null = null
+  const getSkillMatches = () => (skillMatches ??= loadSkillMatches(userId, jobs))
+
+  const matches: ResolvableJobMatch[] = []
   for (const scoredJob of scoredJobs) {
     const job = jobsById.get(scoredJob.id)
     if (!job) continue
-    let missingSkillCount = 0
-    for (const requiredSkill of job.requiredSkills) {
-      if (!userSkillNames.has(requiredSkill.toLowerCase())) missingSkillCount++
-    }
     matches.push({
       job,
       semanticScore: scoredJob.semanticScore,
       collaborativeScore: scoredJob.collaborativeScore,
       hybridScore: scoredJob.hybridScore,
-      missingSkillCount
-    } as JobMatch)
+      missingSkillCount: async () => (await getSkillMatches()).get(job.id)?.missingSkills.length ?? 0
+    } as ResolvableJobMatch)
   }
   return matches
 }
@@ -331,21 +342,13 @@ export async function getJobMatchBreakdown(userId: string, jobId: string): Promi
     prisma.interaction.count({ where: { userId, deleted: false } })
   ])
 
-  const [scoresByJobId, skills] = await Promise.all([
+  const [scoresByJobId, skillMatches] = await Promise.all([
     scoreJobs(userId, [job.id], interactionCount),
-    getOrSetSkillMatch(userId, job.id, async () => {
-      const userSkills = await prisma.userSkill.findMany({
-        where: { userId, deleted: false, skill: { deleted: false } },
-        select: { skill: { select: { name: true } } }
-      })
-      return skillMatch({
-        userSkills: userSkills.map((userSkill) => userSkill.skill.name),
-        jobRequiredSkills: job.requiredSkills
-      })
-    })
+    loadSkillMatches(userId, [job])
   ])
   const scores = scoresByJobId.get(job.id)
-  if (!scores) throw new Error('This job cannot be scored yet')
+  const skills = skillMatches.get(job.id)
+  if (!scores || !skills) throw new Error('This job cannot be scored yet')
 
   return {
     semanticScore: scores.semanticScore,
@@ -379,83 +382,66 @@ async function requestMatchInsightWithRetry(request: MatchInsightRequest): Promi
   throw lastError
 }
 
-// Generated once per (userId, jobId) and persisted — later dialog opens for the same job
-// reuse the stored row instead of paying for another Gemini call. Invalidated (soft-
-// deleted) by completeOnboarding whenever skillsText changes, since the explanation and
-// matching/missing skills are grounded in that snapshot.
-export async function getJobMatchInsight(userId: string, jobId: string): Promise<MatchInsight> {
-  const job = await prisma.job.findFirstOrThrow({ where: { id: jobId, deleted: false } })
-
-  const existing = await prisma.matchInsight.findUnique({
-    where: { userId_jobId: { userId, jobId: job.id } }
+// The stored explanation, if there is one. Never calls Gemini. Rows are soft-deleted by
+// completeOnboarding when the profile text they were written from changes.
+export async function getStoredMatchExplanation(userId: string, jobId: string): Promise<MatchExplanation | null> {
+  return prisma.matchInsight.findFirst({
+    where: { userId, jobId, deleted: false, job: { deleted: false } },
+    select: { hybridScore: true, skillsReason: true, activityReason: true, explanation: true }
   })
-  if (existing && !existing.deleted) {
-    return {
-      semanticScore: existing.semanticScore,
-      collaborativeScore: existing.collaborativeScore,
-      hybridScore: existing.hybridScore,
-      requiredSkillsCount: existing.requiredSkillsCount,
-      interactionCount: existing.interactionCount,
-      collaborativeWeight: existing.collaborativeWeight,
-      skillsReason: existing.skillsReason,
-      activityReason: existing.activityReason,
-      matchingSkills: existing.matchingSkills,
-      missingSkills: existing.missingSkills,
-      explanation: existing.explanation
-    }
-  }
+}
 
-  const [profile, interactionCount] = await Promise.all([
-    prisma.userProfile.findUnique({ where: { userId } }),
-    prisma.interaction.count({ where: { userId, deleted: false } })
+const inFlightExplanations = new Map<string, Promise<MatchExplanation>>()
+
+async function generateMatchExplanation(userId: string, jobId: string): Promise<MatchExplanation> {
+  const [breakdown, existing, job, profile] = await Promise.all([
+    getJobMatchBreakdown(userId, jobId),
+    getStoredMatchExplanation(userId, jobId),
+    prisma.job.findFirstOrThrow({ where: { id: jobId, deleted: false } }),
+    prisma.userProfile.findFirst({ where: { userId, deleted: false }, select: { skillsText: true } })
   ])
-
-  const userEmbedding = resolveUserEmbedding(profile)
-  const componentsByJobId = await getOrSetMatchScoreComponents(userId, [job.id], async () => {
-    const score = await recommend({
-      userId,
-      jobId: job.id,
-      userEmbedding,
-      jobEmbedding: job.embedding,
-      userInteractionCount: interactionCount
-    })
-    return new Map([[job.id, { semanticScore: score.semanticScore, collaborativeScore: score.collaborativeScore }]])
-  })
-  const { semanticScore, collaborativeScore } = componentsByJobId.get(job.id)!
-  const scores = blendHybridScore(semanticScore, collaborativeScore, interactionCount)
+  // Still written for the score on screen, so there is nothing to pay Gemini for.
+  if (existing && Math.round(existing.hybridScore * 100) === Math.round(breakdown.hybridScore * 100)) {
+    return existing
+  }
 
   const insight = await requestMatchInsightWithRetry({
     jobTitle: job.title,
     jobCompany: job.company,
     jobDescription: job.description,
     jobRequiredSkills: job.requiredSkills,
+    matchingSkills: breakdown.matchingSkills,
+    missingSkills: breakdown.missingSkills,
     userSkillsText: profile?.skillsText ?? '',
-    semanticScore: scores.semanticScore,
-    collaborativeScore: scores.collaborativeScore,
-    hybridScore: scores.hybridScore
+    semanticScore: breakdown.semanticScore,
+    collaborativeScore: breakdown.collaborativeScore,
+    hybridScore: breakdown.hybridScore
   })
-
-  const result: MatchInsight = {
-    semanticScore: scores.semanticScore,
-    collaborativeScore: scores.collaborativeScore,
-    hybridScore: scores.hybridScore,
-    requiredSkillsCount: job.requiredSkills.length,
-    interactionCount,
-    collaborativeWeight: scores.collaborativeWeight,
+  const text = {
     skillsReason: insight.skillsReason,
     activityReason: insight.activityReason,
-    matchingSkills: insight.matchingSkills,
-    missingSkills: insight.missingSkills,
     explanation: insight.explanation
   }
+  const row = { ...breakdown, ...text }
 
   await prisma.matchInsight
     .upsert({
       where: { userId_jobId: { userId, jobId: job.id } },
-      update: { ...result, deleted: false },
-      create: { userId, jobId: job.id, ...result }
+      update: { ...row, deleted: false },
+      create: { userId, jobId: job.id, ...row }
     })
     .catch((error) => logger.warn({ error }, 'Failed to persist match insight'))
 
-  return result
+  return { hybridScore: breakdown.hybridScore, ...text }
+}
+
+// The only path to Gemini for explanations. Concurrent presses for one match share one request.
+export function explainJobMatch(userId: string, jobId: string): Promise<MatchExplanation> {
+  const key = `${userId}:${jobId}`
+  let pending = inFlightExplanations.get(key)
+  if (!pending) {
+    pending = generateMatchExplanation(userId, jobId).finally(() => inFlightExplanations.delete(key))
+    inFlightExplanations.set(key, pending)
+  }
+  return pending
 }

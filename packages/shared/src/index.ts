@@ -400,6 +400,8 @@ export type MatchInsightRequest = {
   jobCompany: string
   jobDescription: string
   jobRequiredSkills: string[]
+  matchingSkills: string[]
+  missingSkills: string[]
   userSkillsText: string
   semanticScore: number
   collaborativeScore: number
@@ -412,21 +414,12 @@ export type MatchInsightResponse = {
   // written for a job seeker, not in the algorithm's own vocabulary.
   skillsReason: string
   activityReason: string
-  matchingSkills: string[]
-  missingSkills: string[]
 }
 
-// Served to the web client — the algorithm's score breakdown plus the Gemini-generated
-// explanation, combined into one shape so the "why this match" dialog renders both from a
-// single query. requiredSkillsCount/interactionCount/collaborativeWeight are the concrete
-// numbers behind each percentage, shown alongside the plain-language reasons.
-export type MatchInsight = MatchInsightResponse & {
-  semanticScore: number
-  collaborativeScore: number
+// The stored AI text for one match, with the overall score it was written for, so the client can
+// tell when the score has moved since.
+export type MatchExplanation = MatchInsightResponse & {
   hybridScore: number
-  requiredSkillsCount: number
-  interactionCount: number
-  collaborativeWeight: number
 }
 
 export type SkillMatchResponse = {

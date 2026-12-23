@@ -73,7 +73,7 @@ export async function MatchDetailPage({ jobId }: { jobId: string }) {
         </aside>
 
         <div className="min-w-0 space-y-12 lg:order-1">
-          <MatchInsightSections jobId={listing.id} jobTitle={listing.title} />
+          <MatchInsightSections jobId={listing.id} />
 
           <section aria-labelledby="about-the-role-heading">
             <Heading id="about-the-role-heading" variant="title">

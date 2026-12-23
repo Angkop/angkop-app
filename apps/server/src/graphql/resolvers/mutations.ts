@@ -1,4 +1,9 @@
-import { INTERACTION_WEIGHTS, type ApplicationStatus, type InteractionEventType } from '@angkop/shared'
+import {
+  EMBEDDING_DIMENSIONS,
+  INTERACTION_WEIGHTS,
+  type ApplicationStatus,
+  type InteractionEventType
+} from '@angkop/shared'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import {
@@ -8,7 +13,7 @@ import {
 } from '../../lib/redis'
 import { embed } from '../../lib/ml-client'
 import { SAVED_JOB_JOB_SELECT, VALID_EVENT_TYPES } from './constants'
-import { buildSkillsText, loadProfileForMe, serializeSavedJob } from './helpers'
+import { buildSkillsText, explainJobMatch, loadProfileForMe, serializeSavedJob } from './helpers'
 import type { CompleteOnboardingInput, GraphQLContext } from './types'
 
 export const mutationResolvers = {
@@ -71,8 +76,27 @@ export const mutationResolvers = {
       skillValues.push(Prisma.sql`(${skill.name}, ${skill.category ?? null}, now())`)
     }
 
+    // Unchanged text and skills mean the embedding and everything computed from it still hold.
+    // Skills are compared too, so a save that failed after writing the text is not skipped.
+    const [previousProfile, previousSkills] = await Promise.all([
+      prisma.userProfile.findFirst({
+        where: { userId: context.userId, deleted: false },
+        select: { skillsText: true, embedding: true }
+      }),
+      prisma.userSkill.findMany({
+        where: { userId: context.userId, deleted: false },
+        select: { skill: { select: { name: true } } }
+      })
+    ])
+    const previousSkillNames = new Set(previousSkills.map((userSkill) => userSkill.skill.name))
+    const isUnchanged =
+      previousProfile?.skillsText === skillsText &&
+      previousProfile.embedding.length === EMBEDDING_DIMENSIONS &&
+      previousSkillNames.size === skills.length &&
+      skills.every((skill) => previousSkillNames.has(skill.name))
+
     const [{ embedding }, skillRecords] = await Promise.all([
-      embed({ text: skillsText }),
+      isUnchanged ? { embedding: previousProfile.embedding } : embed({ text: skillsText }),
       skillValues.length > 0
         ? prisma.$queryRaw<{ id: number; name: string }[]>`
             INSERT INTO "Skill" (name, category, "updatedAt")
@@ -279,20 +303,21 @@ export const mutationResolvers = {
       })
     ])
 
-    // Skills/skillsText feed straight into the semantic score, so cached scores from
-    // before this edit are now wrong for every job, not just one.
-    await invalidateMatchScoresForUser(context.userId)
-    // Skills are also one of the two inputs to the skill-gap report.
-    await invalidateSkillGapsForUser(context.userId)
-    await invalidateSkillMatchesForUser(context.userId)
+    if (!isUnchanged) {
+      // Skills/skillsText feed straight into the semantic score, so cached scores from
+      // before this edit are now wrong for every job, not just one.
+      await invalidateMatchScoresForUser(context.userId)
+      // Skills are also one of the two inputs to the skill-gap report and the skill matches.
+      await invalidateSkillGapsForUser(context.userId)
+      await invalidateSkillMatchesForUser(context.userId)
 
-    // The persisted "why this match" explanation and its matching/missing skill lists are
-    // grounded in the old skillsText snapshot — soft-delete so the next dialog open
-    // regenerates against the new one instead of serving a stale explanation forever.
-    await prisma.matchInsight.updateMany({
-      where: { userId: context.userId, deleted: false },
-      data: { deleted: true }
-    })
+      // The stored explanations are grounded in the old skillsText snapshot, so they are
+      // soft-deleted and the user can ask for a new one.
+      await prisma.matchInsight.updateMany({
+        where: { userId: context.userId, deleted: false },
+        data: { deleted: true }
+      })
+    }
 
     return (await loadProfileForMe(context.userId))!
   },
@@ -303,6 +328,10 @@ export const mutationResolvers = {
       data: { about: args.about }
     })
     return (await loadProfileForMe(context.userId))!
+  },
+
+  explainJobMatch: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
+    return explainJobMatch(context.userId, args.jobId)
   },
 
   logInteraction: async (

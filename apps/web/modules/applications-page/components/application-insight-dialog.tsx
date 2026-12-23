@@ -5,7 +5,6 @@ import moment from 'moment-timezone'
 import Link from 'next/link'
 import { useQuery } from '@apollo/client/react'
 import {
-  AlertTriangle,
   BarChart3,
   Building2,
   CheckCircle2,
@@ -19,10 +18,7 @@ import {
 import { APPLICATION_STATUS_LABELS, getMatchLabel, type SavedJob } from '@angkop/shared'
 import {
   JOB_MATCH_BREAKDOWN_QUERY,
-  JOB_MATCH_INSIGHT_QUERY,
-  MATCH_INSIGHT_LOADING_STEPS,
-  type JobMatchBreakdownQueryResult,
-  type JobMatchInsightQueryResult
+  type JobMatchBreakdownQueryResult
 } from '@/lib/job-match-insight'
 import { DATE_FORMAT, MANILA_TIMEZONE } from '@/constants/date'
 import { Badge } from '@/components/ui/badge'
@@ -36,8 +32,8 @@ import {
 } from '@/components/ui/dialog'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { ErrorMessage } from '@/components/error-message'
-import { BrandLoader } from '@/components/brand-loader'
-import { StepProgress } from '@/components/step-progress'
+import { MatchExplanationPanel } from '@/components/match-explanation-panel'
+import { useMatchExplanation } from '@/hooks/use-match-explanation'
 import { cn } from '@/lib/utils'
 import { variantForScore } from '@/components/match-score-badge'
 import { Text } from '@/components/common/typography'
@@ -103,12 +99,8 @@ export function ApplicationInsightDialog({
   savedJob: SavedJob
 }) {
   const [expanded, setExpanded] = useState(true)
-  const { data, loading, error, refetch } = useQuery<JobMatchInsightQueryResult>(JOB_MATCH_INSIGHT_QUERY, {
-    variables: { jobId: savedJob.job.id },
-    skip: !open
-  })
-
-  const insight = data?.jobMatchInsight
+  const explanation = useMatchExplanation(savedJob.job.id, { skip: !open })
+  const insight = explanation.explanation
   const scores = useQuery<JobMatchBreakdownQueryResult>(JOB_MATCH_BREAKDOWN_QUERY, {
     variables: { jobId: savedJob.job.id },
     fetchPolicy: 'cache-and-network',
@@ -246,7 +238,7 @@ export function ApplicationInsightDialog({
                     </AccordionTrigger>
                     <AccordionContent className="space-y-3">
                       <ScoreMeter label="Skills & experience fit" score={breakdown.semanticScore} />
-                      <p className="text-xs leading-relaxed text-muted-foreground">{insight?.skillsReason}</p>
+                      {insight ? <p className="text-xs leading-relaxed text-muted-foreground">{insight.skillsReason}</p> : null}
                       <div className="grid grid-cols-3 gap-2">
                         <Metric label="Required skills" value={String(breakdown.requiredSkillsCount)} />
                         <Metric label="You matched" value={String(breakdown.matchingSkills.length)} />
@@ -267,7 +259,7 @@ export function ApplicationInsightDialog({
                     </AccordionTrigger>
                     <AccordionContent className="space-y-3">
                       <ScoreMeter label="Interest from similar seekers" score={breakdown.collaborativeScore} />
-                      <p className="text-xs leading-relaxed text-muted-foreground">{insight?.activityReason}</p>
+                      {insight ? <p className="text-xs leading-relaxed text-muted-foreground">{insight.activityReason}</p> : null}
                       <div className="grid grid-cols-2 gap-2">
                         <Metric
                           label="Your activity logged"
@@ -303,36 +295,7 @@ export function ApplicationInsightDialog({
 
             <div>
               <p className="mb-2 text-sm font-medium text-muted-foreground">AI insight</p>
-              {loading ? (
-                <div className="rounded-lg border border-border p-5">
-                  <div className="flex items-center gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">{savedJob.job.title}</p>
-                      <p className="text-xs text-muted-foreground">Analyzing this match</p>
-                    </div>
-                    <BrandLoader size="sm" />
-                  </div>
-                  <div className="mt-5 border-t border-border pt-4">
-                    <StepProgress steps={MATCH_INSIGHT_LOADING_STEPS} />
-                  </div>
-                </div>
-              ) : null}
-
-              {error ? (
-                <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-8 text-center">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                    <AlertTriangle className="size-5" />
-                  </span>
-                  <ErrorMessage onRetry={refetch} retryLabel="Reload Insight">
-                    Could not load this match&apos;s insight: {error.message}
-                  </ErrorMessage>
-                </div>
-              ) : null}
-              {insight ? (
-                <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
-                  {insight.explanation}
-                </p>
-              ) : null}
+              <MatchExplanationPanel state={explanation} currentScore={breakdown.hybridScore} />
             </div>
           </div>
         ) : null}

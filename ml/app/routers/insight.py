@@ -12,6 +12,8 @@ class MatchInsightRequest(BaseModel):
     jobCompany: str
     jobDescription: str
     jobRequiredSkills: list[str]
+    matchingSkills: list[str]
+    missingSkills: list[str]
     userSkillsText: str
     semanticScore: float
     collaborativeScore: float
@@ -28,6 +30,8 @@ def explain_match(request: MatchInsightRequest) -> MatchInsightResult:
         job_company=request.jobCompany,
         job_description=request.jobDescription,
         job_required_skills=request.jobRequiredSkills,
+        matching_skills=request.matchingSkills,
+        missing_skills=request.missingSkills,
         user_skills_text=request.userSkillsText,
         semantic_score=request.semanticScore,
         collaborative_score=request.collaborativeScore,

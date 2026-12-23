@@ -199,22 +199,44 @@ function skillMatchCacheKey(userId: string): string {
   return `skill-match:${userId}`
 }
 
-export async function getOrSetSkillMatch(
+// One ML request covers every uncached job: the comparison is per skill, so the union of their
+// skills gives the same answer for each job as asking job by job.
+export async function getOrSetSkillMatches(
   userId: string,
-  jobId: string,
-  compute: () => Promise<SkillMatchResponse>
-): Promise<SkillMatchResponse> {
-  const key = skillMatchCacheKey(userId)
-  const cached = await redis.hget(key, jobId)
-  if (cached) return JSON.parse(cached) as SkillMatchResponse
+  jobs: { id: string; requiredSkills: string[] }[],
+  compute: (requiredSkills: string[]) => Promise<SkillMatchResponse>
+): Promise<Map<string, SkillMatchResponse>> {
+  const results = new Map<string, SkillMatchResponse>()
+  if (jobs.length === 0) return results
 
-  const computed = await compute()
-  await redis
-    .pipeline()
-    .hset(key, jobId, JSON.stringify(computed))
-    .expire(key, SKILL_MATCH_TTL_SECONDS, 'NX')
-    .exec()
-  return computed
+  const key = skillMatchCacheKey(userId)
+  const cached = await redis.hmget(key, ...jobs.map((job) => job.id))
+  const uncached: typeof jobs = []
+  const requiredSkills = new Set<string>()
+  for (const [index, job] of jobs.entries()) {
+    const value = cached[index]
+    if (value) {
+      results.set(job.id, JSON.parse(value) as SkillMatchResponse)
+      continue
+    }
+    uncached.push(job)
+    for (const skill of job.requiredSkills) requiredSkills.add(skill)
+  }
+  if (uncached.length === 0) return results
+
+  const computed = await compute(Array.from(requiredSkills))
+  const matching = new Set(computed.matchingSkills)
+  const fields: Record<string, string> = {}
+  for (const job of uncached) {
+    const result: SkillMatchResponse = { matchingSkills: [], missingSkills: [] }
+    for (const skill of job.requiredSkills) {
+      ;(matching.has(skill) ? result.matchingSkills : result.missingSkills).push(skill)
+    }
+    results.set(job.id, result)
+    fields[job.id] = JSON.stringify(result)
+  }
+  await redis.pipeline().hset(key, fields).expire(key, SKILL_MATCH_TTL_SECONDS, 'NX').exec()
+  return results
 }
 
 export async function invalidateSkillMatchesForUser(userId: string): Promise<void> {

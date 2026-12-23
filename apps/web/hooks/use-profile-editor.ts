@@ -156,7 +156,7 @@ export function useProfileEditor() {
     // next read for each goes to the network instead.
     apolloClient.cache.evict({ fieldName: 'jobMatches' })
     apolloClient.cache.evict({ fieldName: 'jobMatchBreakdown' })
-    apolloClient.cache.evict({ fieldName: 'jobMatchInsight' })
+    apolloClient.cache.evict({ fieldName: 'jobMatchExplanation' })
     apolloClient.cache.evict({ fieldName: 'savedJobs' })
     apolloClient.cache.evict({ fieldName: 'skillGaps' })
     apolloClient.cache.gc()

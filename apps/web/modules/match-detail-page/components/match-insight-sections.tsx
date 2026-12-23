@@ -1,22 +1,19 @@
 'use client'
 
 import { useQuery } from '@apollo/client/react'
-import { AlertTriangle, BarChart3, Users } from 'lucide-react'
-import type { JobMatchBreakdown } from '@angkop/shared'
+import { BarChart3, Users } from 'lucide-react'
+import type { JobMatchBreakdown, MatchExplanation } from '@angkop/shared'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
-import { BrandLoader } from '@/components/brand-loader'
 import { ErrorMessage } from '@/components/error-message'
 import { variantForScore } from '@/components/match-score-badge'
 import { SkillsComparison } from '@/components/skills-comparison'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StepProgress } from '@/components/step-progress'
+import { MatchExplanationPanel } from '@/components/match-explanation-panel'
+import { useMatchExplanation } from '@/hooks/use-match-explanation'
 import {
   JOB_MATCH_BREAKDOWN_QUERY,
-  JOB_MATCH_INSIGHT_QUERY,
-  MATCH_INSIGHT_LOADING_STEPS,
-  type JobMatchBreakdownQueryResult,
-  type JobMatchInsightQueryResult
+  type JobMatchBreakdownQueryResult
 } from '@/lib/job-match-insight'
 import { Heading, Text } from '@/components/common/typography'
 
@@ -72,7 +69,7 @@ function BreakdownBody({
   insight
 }: {
   breakdown: JobMatchBreakdown
-  insight?: JobMatchInsightQueryResult['jobMatchInsight']
+  insight: MatchExplanation | null
 }) {
   return (
     <div className="space-y-8">
@@ -115,14 +112,12 @@ function BreakdownBody({
   )
 }
 
-export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTitle: string }) {
+export function MatchInsightSections({ jobId }: { jobId: string }) {
   const breakdown = useQuery<JobMatchBreakdownQueryResult>(JOB_MATCH_BREAKDOWN_QUERY, {
     variables: { jobId },
     fetchPolicy: 'cache-and-network'
   })
-  const { data, loading, error, refetch } = useQuery<JobMatchInsightQueryResult>(JOB_MATCH_INSIGHT_QUERY, {
-    variables: { jobId }
-  })
+  const explanation = useMatchExplanation(jobId)
 
   return (
     <section aria-labelledby="match-insight-heading">
@@ -130,49 +125,19 @@ export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTi
         Why this is a match
       </Heading>
 
-      {loading && !data ? (
-        <div className="rounded-lg border border-border p-5">
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{jobTitle}</p>
-              <p className="text-xs text-muted-foreground">Analyzing this match</p>
-            </div>
-            <BrandLoader size="sm" />
-          </div>
-          <div className="mt-5 border-t border-border pt-4">
-            <StepProgress steps={MATCH_INSIGHT_LOADING_STEPS} />
-          </div>
+      {breakdown.loading && !breakdown.data ? <Skeleton className="h-40 w-full rounded-lg" /> : null}
+      {breakdown.error && !breakdown.data ? (
+        <ErrorMessage onRetry={breakdown.refetch} retryLabel="Reload Scores">
+          Could not load this match&apos;s scores: {breakdown.error.message}
+        </ErrorMessage>
+      ) : null}
+
+      {breakdown.data ? (
+        <div className="space-y-8">
+          <MatchExplanationPanel state={explanation} currentScore={breakdown.data.jobMatchBreakdown.hybridScore} />
+          <BreakdownBody breakdown={breakdown.data.jobMatchBreakdown} insight={explanation.explanation} />
         </div>
       ) : null}
-
-      {error && !data ? (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-8 text-center">
-          <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <AlertTriangle className="size-5" />
-          </span>
-          <ErrorMessage onRetry={refetch} retryLabel="Reload Insight">
-            Could not load this match&apos;s insight: {error.message}
-          </ErrorMessage>
-        </div>
-      ) : null}
-
-      {data ? (
-        <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
-          {data.jobMatchInsight.explanation}
-        </p>
-      ) : null}
-
-      <div className="mt-8">
-        {breakdown.loading && !breakdown.data ? <Skeleton className="h-40 w-full rounded-lg" /> : null}
-        {breakdown.error && !breakdown.data ? (
-          <ErrorMessage onRetry={breakdown.refetch} retryLabel="Reload Scores">
-            Could not load this match&apos;s scores: {breakdown.error.message}
-          </ErrorMessage>
-        ) : null}
-        {breakdown.data ? (
-          <BreakdownBody breakdown={breakdown.data.jobMatchBreakdown} insight={data?.jobMatchInsight} />
-        ) : null}
-      </div>
     </section>
   )
 }

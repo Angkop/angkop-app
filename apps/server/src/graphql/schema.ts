@@ -60,17 +60,10 @@ export const typeDefs = `#graphql
     missingSkills: [String!]!
   }
 
-  type MatchInsight {
-    semanticScore: Float!
-    collaborativeScore: Float!
+  type MatchExplanation {
     hybridScore: Float!
-    requiredSkillsCount: Int!
-    interactionCount: Int!
-    collaborativeWeight: Float!
     skillsReason: String!
     activityReason: String!
-    matchingSkills: [String!]!
-    missingSkills: [String!]!
     explanation: String!
   }
 
@@ -302,7 +295,8 @@ export const typeDefs = `#graphql
     me: Me!
     jobMatches(page: Int, pageSize: Int, search: String, skill: String): JobMatchPage!
     jobMatchBreakdown(jobId: ID!): JobMatchBreakdown!
-    jobMatchInsight(jobId: ID!): MatchInsight!
+    # The stored explanation, or null. Never calls Gemini.
+    jobMatchExplanation(jobId: ID!): MatchExplanation
     skillGaps(page: Int, pageSize: Int): SkillGapPage!
     savedJobCount: Int!
     appliedJobCount: Int!
@@ -401,6 +395,7 @@ export const typeDefs = `#graphql
   type Mutation {
     completeOnboarding(input: CompleteOnboardingInput!): UserProfile!
     updateAbout(about: String!): UserProfile!
+    explainJobMatch(jobId: ID!): MatchExplanation!
     logInteraction(jobId: ID!, eventType: String!): Boolean!
     saveJob(jobId: ID!): SavedJob!
     unsaveJob(jobId: ID!): Boolean!

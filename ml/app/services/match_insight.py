@@ -20,8 +20,6 @@ class MatchInsightResult(BaseModel):
     explanation: str
     skillsReason: str
     activityReason: str
-    matchingSkills: list[str] = []
-    missingSkills: list[str] = []
 
 
 _PROMPT = """You are explaining to a Filipino job seeker — likely a fresh graduate, not a
@@ -53,15 +51,13 @@ Write:
   e.g. "Job seekers with a background like yours have shown real interest in roles like
   this" or, for a low/neutral score, something like "There's not much history yet on roles
   like this one for people with your background." Never explain the mechanism itself.
-- matchingSkills: the candidate's skills (from CANDIDATE SKILLS) that genuinely overlap
-  with the job's required skills (from JOB REQUIRED SKILLS). Use the job's own wording for
-  each one. Empty list if nothing clearly overlaps.
-- missingSkills: required skills (from JOB REQUIRED SKILLS) the candidate's skills don't
-  cover. Phrase each as just the skill name (e.g. "React"), never as a negative statement
-  — these are framed to the candidate as skills worth building, not things they lack.
+
+The matching and missing skills under their markers were already decided. Treat them as ground
+truth: never describe a missing skill as one the candidate has, and frame missing skills as
+skills worth building, never as things they lack.
 """
 
-# A short paragraph plus two small skill lists comfortably fits well under this; set high
+# A short paragraph plus two sentences comfortably fits well under this; set high
 # enough that a verbose response from the model still can't get cut off mid-JSON.
 _MAX_OUTPUT_TOKENS = 1024
 
@@ -71,6 +67,8 @@ def generate_match_insight(
     job_company: str,
     job_description: str,
     job_required_skills: list[str],
+    matching_skills: list[str],
+    missing_skills: list[str],
     user_skills_text: str,
     semantic_score: float,
     collaborative_score: float,
@@ -83,7 +81,9 @@ def generate_match_insight(
         f"hybrid={hybrid_score:.2f}\n\n"
         f"JOB TITLE: {job_title}\n"
         f"JOB COMPANY: {job_company}\n"
-        f"JOB REQUIRED SKILLS: {required_skills_text}\n\n"
+        f"JOB REQUIRED SKILLS: {required_skills_text}\n"
+        f"MATCHING SKILLS: {', '.join(matching_skills) or '(none)'}\n"
+        f"MISSING SKILLS: {', '.join(missing_skills) or '(none)'}\n\n"
         f"JOB DESCRIPTION:\n{job_description}\n\n"
         f"CANDIDATE SKILLS:\n{user_skills_text or '(no profile skills on file)'}\n"
     )

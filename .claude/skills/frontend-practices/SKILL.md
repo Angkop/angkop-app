@@ -33,7 +33,7 @@ Standard: **react-hook-form + zod** (`@hookform/resolvers/zod`).
 - Every mutation surfaces failure with `toast.error(title, { description })`. A mutation with no error path fails silently. Match the existing pattern in `modules/all-matches-page` and `modules/applications-page`.
 - Success toasts are factual and specific ("Status updated to Applied"), not "Success".
 - After a mutation, refresh everything that shows the changed data: the list, the detail view and any stats query. Use `refetchQueries` or a cache update. Skipping one leaves stale data on screen.
-- Apollo does not know a profile edit makes scores stale. After a mutation that changes the profile, evict `jobMatches`, `jobMatchInsight`, `savedJobs` and `skillGaps` (see `persist` in `hooks/use-profile-editor.ts`) so the next read goes to the network. Do the same for any new query derived from data a mutation changes.
+- Apollo does not know a profile edit makes scores stale. After a mutation that changes the profile, evict `jobMatches`, `jobMatchBreakdown`, `jobMatchExplanation`, `savedJobs` and `skillGaps` (see `persist` in `hooks/use-profile-editor.ts`) so the next read goes to the network. Do the same for any new query derived from data a mutation changes.
 - The one primary button goes loading and non-interactive the moment it is pressed, so nothing double-submits. For confirmations pass the mutation's `loading` to `ConfirmDialog`'s `isConfirming`.
 - Destructive actions confirm first through `ConfirmDialog` and name what will be affected.
 - Gmail sending is consent-gated: never send an AI draft without the explicit approval step (see CLAUDE.md).

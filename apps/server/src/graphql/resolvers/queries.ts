@@ -29,7 +29,7 @@ import {
   computeHybridScoresByJobId,
   computeScoredJobs,
   getJobMatchBreakdown,
-  getJobMatchInsight,
+  getStoredMatchExplanation,
   hydrateJobMatches,
   loadProfileForMe,
   serializeSavedJob
@@ -144,8 +144,8 @@ export const queryResolvers = {
     return getJobMatchBreakdown(context.userId, args.jobId)
   },
 
-  jobMatchInsight: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
-    return getJobMatchInsight(context.userId, args.jobId)
+  jobMatchExplanation: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
+    return getStoredMatchExplanation(context.userId, args.jobId)
   },
 
   skillGaps: async (_parent: unknown, args: SkillGapsArgs, context: GraphQLContext) => {
@@ -162,7 +162,7 @@ export const queryResolvers = {
           orderBy: { createdAt: 'desc' }
         }),
         prisma.userSkill.findMany({
-          where: { userId: context.userId, deleted: false },
+          where: { userId: context.userId, deleted: false, skill: { deleted: false } },
           include: { skill: true }
         })
       ])
