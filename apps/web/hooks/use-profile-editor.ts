@@ -155,6 +155,7 @@ export function useProfileEditor() {
     // otherwise keep serving the old numbers to any page that reads them next - evict so the
     // next read for each goes to the network instead.
     apolloClient.cache.evict({ fieldName: 'jobMatches' })
+    apolloClient.cache.evict({ fieldName: 'jobMatchBreakdown' })
     apolloClient.cache.evict({ fieldName: 'jobMatchInsight' })
     apolloClient.cache.evict({ fieldName: 'savedJobs' })
     apolloClient.cache.evict({ fieldName: 'skillGaps' })

@@ -28,6 +28,7 @@ import {
 import {
   computeHybridScoresByJobId,
   computeScoredJobs,
+  getJobMatchBreakdown,
   getJobMatchInsight,
   hydrateJobMatches,
   loadProfileForMe,
@@ -137,6 +138,10 @@ export const queryResolvers = {
       total: filtered.length,
       strongMatchCount
     }
+  },
+
+  jobMatchBreakdown: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
+    return getJobMatchBreakdown(context.userId, args.jobId)
   },
 
   jobMatchInsight: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {

@@ -429,6 +429,20 @@ export type MatchInsight = MatchInsightResponse & {
   collaborativeWeight: number
 }
 
+export type SkillMatchResponse = {
+  matchingSkills: string[]
+  missingSkills: string[]
+}
+
+export type JobMatchBreakdown = SkillMatchResponse & {
+  semanticScore: number
+  collaborativeScore: number
+  hybridScore: number
+  requiredSkillsCount: number
+  interactionCount: number
+  collaborativeWeight: number
+}
+
 export type ResumeParseRequest = {
   resumeText: string
   email?: string | null

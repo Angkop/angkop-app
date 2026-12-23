@@ -49,6 +49,17 @@ export const typeDefs = `#graphql
     total: Int!
   }
 
+  type JobMatchBreakdown {
+    semanticScore: Float!
+    collaborativeScore: Float!
+    hybridScore: Float!
+    requiredSkillsCount: Int!
+    interactionCount: Int!
+    collaborativeWeight: Float!
+    matchingSkills: [String!]!
+    missingSkills: [String!]!
+  }
+
   type MatchInsight {
     semanticScore: Float!
     collaborativeScore: Float!
@@ -290,6 +301,7 @@ export const typeDefs = `#graphql
   type Query {
     me: Me!
     jobMatches(page: Int, pageSize: Int, search: String, skill: String): JobMatchPage!
+    jobMatchBreakdown(jobId: ID!): JobMatchBreakdown!
     jobMatchInsight(jobId: ID!): MatchInsight!
     skillGaps(page: Int, pageSize: Int): SkillGapPage!
     savedJobCount: Int!

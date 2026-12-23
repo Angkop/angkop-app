@@ -1,7 +1,11 @@
 import { INTERACTION_WEIGHTS, type ApplicationStatus, type InteractionEventType } from '@angkop/shared'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
-import { invalidateMatchScoresForUser, invalidateSkillGapsForUser } from '../../lib/redis'
+import {
+  invalidateMatchScoresForUser,
+  invalidateSkillGapsForUser,
+  invalidateSkillMatchesForUser
+} from '../../lib/redis'
 import { embed } from '../../lib/ml-client'
 import { SAVED_JOB_JOB_SELECT, VALID_EVENT_TYPES } from './constants'
 import { buildSkillsText, loadProfileForMe, serializeSavedJob } from './helpers'
@@ -280,6 +284,7 @@ export const mutationResolvers = {
     await invalidateMatchScoresForUser(context.userId)
     // Skills are also one of the two inputs to the skill-gap report.
     await invalidateSkillGapsForUser(context.userId)
+    await invalidateSkillMatchesForUser(context.userId)
 
     // The persisted "why this match" explanation and its matching/missing skill lists are
     // grounded in the old skillsText snapshot — soft-delete so the next dialog open

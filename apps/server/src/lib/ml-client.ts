@@ -12,7 +12,8 @@ import type {
   RecommendResponse,
   ResumeParseRequest,
   SkillGapRequest,
-  SkillGapResponse
+  SkillGapResponse,
+  SkillMatchResponse
 } from '@angkop/shared'
 
 const ML_SERVICE_URL = process.env.ML_SERVICE_URL ?? 'http://localhost:8000'
@@ -86,6 +87,10 @@ export function collaborativeBatch(request: CollaborativeBatchRequest): Promise<
 
 export function skillGap(request: SkillGapRequest): Promise<SkillGapResponse> {
   return postJson<SkillGapResponse>('/skill-gap', request)
+}
+
+export function skillMatch(request: SkillGapRequest): Promise<SkillMatchResponse> {
+  return postJson<SkillMatchResponse>('/skill-match', request)
 }
 
 export function parseResume(request: ResumeParseRequest): Promise<ParsedResumeProfile> {

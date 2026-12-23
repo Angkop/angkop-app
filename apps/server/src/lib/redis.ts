@@ -1,5 +1,5 @@
 import Redis from 'ioredis'
-import type { SkillGapResponse } from '@angkop/shared'
+import type { SkillGapResponse, SkillMatchResponse } from '@angkop/shared'
 import { logger } from './logger'
 
 export const redis = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379')
@@ -191,6 +191,34 @@ export async function getOrSetSkillGaps(
 
 export async function invalidateSkillGapsForUser(userId: string): Promise<void> {
   await redis.del(skillGapsCacheKey(userId))
+}
+
+const SKILL_MATCH_TTL_SECONDS = 60 * 60 * 24
+
+function skillMatchCacheKey(userId: string): string {
+  return `skill-match:${userId}`
+}
+
+export async function getOrSetSkillMatch(
+  userId: string,
+  jobId: string,
+  compute: () => Promise<SkillMatchResponse>
+): Promise<SkillMatchResponse> {
+  const key = skillMatchCacheKey(userId)
+  const cached = await redis.hget(key, jobId)
+  if (cached) return JSON.parse(cached) as SkillMatchResponse
+
+  const computed = await compute()
+  await redis
+    .pipeline()
+    .hset(key, jobId, JSON.stringify(computed))
+    .expire(key, SKILL_MATCH_TTL_SECONDS, 'NX')
+    .exec()
+  return computed
+}
+
+export async function invalidateSkillMatchesForUser(userId: string): Promise<void> {
+  await redis.del(skillMatchCacheKey(userId))
 }
 
 redis.on('error', (error) => {

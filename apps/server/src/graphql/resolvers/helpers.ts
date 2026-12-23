@@ -1,10 +1,10 @@
-import { EMBEDDING_DIMENSIONS, blendHybridScore, type JobMatch, type MatchInsight, type MatchInsightRequest, type MatchInsightResponse, type RecommendResponse } from '@angkop/shared'
+import { EMBEDDING_DIMENSIONS, blendHybridScore, type JobMatch, type JobMatchBreakdown, type MatchInsight, type MatchInsightRequest, type MatchInsightResponse, type RecommendResponse } from '@angkop/shared'
 import { prisma } from '../../lib/prisma'
 import { semanticScore, vectorNorm } from '../../lib/cosine'
 import { getJobCatalog } from '../../lib/job-catalog'
 import { getJobEmbeddings } from '../../lib/job-embeddings'
-import { getOrSetMatchScoreComponents, type MatchScoreComponents } from '../../lib/redis'
-import { MlServiceError, collaborativeBatch, matchInsight as requestMatchInsight, recommend } from '../../lib/ml-client'
+import { getOrSetMatchScoreComponents, getOrSetSkillMatch, type MatchScoreComponents } from '../../lib/redis'
+import { MlServiceError, collaborativeBatch, matchInsight as requestMatchInsight, recommend, skillMatch } from '../../lib/ml-client'
 import { logger } from '../../lib/logger'
 import type {
   CertificationInput,
@@ -321,6 +321,42 @@ export async function computeHybridScoresByJobId(
   const scoresByJobId = await scoreJobs(userId, jobIds, interactionCount)
 
   return new Map(Array.from(scoresByJobId, ([jobId, scores]) => [jobId, scores.hybridScore]))
+}
+
+// Every number and skill list shown for one match, computed without Gemini. Scored through the
+// same path as the matches list, with the live interaction count, so the two agree.
+export async function getJobMatchBreakdown(userId: string, jobId: string): Promise<JobMatchBreakdown> {
+  const [job, interactionCount] = await Promise.all([
+    prisma.job.findFirstOrThrow({ where: { id: jobId, deleted: false }, select: { id: true, requiredSkills: true } }),
+    prisma.interaction.count({ where: { userId, deleted: false } })
+  ])
+
+  const [scoresByJobId, skills] = await Promise.all([
+    scoreJobs(userId, [job.id], interactionCount),
+    getOrSetSkillMatch(userId, job.id, async () => {
+      const userSkills = await prisma.userSkill.findMany({
+        where: { userId, deleted: false, skill: { deleted: false } },
+        select: { skill: { select: { name: true } } }
+      })
+      return skillMatch({
+        userSkills: userSkills.map((userSkill) => userSkill.skill.name),
+        jobRequiredSkills: job.requiredSkills
+      })
+    })
+  ])
+  const scores = scoresByJobId.get(job.id)
+  if (!scores) throw new Error('This job cannot be scored yet')
+
+  return {
+    semanticScore: scores.semanticScore,
+    collaborativeScore: scores.collaborativeScore,
+    hybridScore: scores.hybridScore,
+    collaborativeWeight: scores.collaborativeWeight,
+    interactionCount,
+    requiredSkillsCount: job.requiredSkills.length,
+    matchingSkills: skills.matchingSkills,
+    missingSkills: skills.missingSkills
+  }
 }
 
 const MAX_INSIGHT_RETRIES = 2

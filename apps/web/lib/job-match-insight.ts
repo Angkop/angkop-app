@@ -1,29 +1,40 @@
 import { gql } from '@apollo/client'
-import type { MatchInsight } from '@angkop/shared'
+import type { JobMatchBreakdown, MatchInsight } from '@angkop/shared'
 
-export const JOB_MATCH_INSIGHT_QUERY = gql`
-  query JobMatchInsight($jobId: ID!) {
-    jobMatchInsight(jobId: $jobId) {
+// Numbers and skill lists, computed by the server without AI.
+export const JOB_MATCH_BREAKDOWN_QUERY = gql`
+  query JobMatchBreakdown($jobId: ID!) {
+    jobMatchBreakdown(jobId: $jobId) {
       semanticScore
       collaborativeScore
       hybridScore
       requiredSkillsCount
       interactionCount
       collaborativeWeight
-      skillsReason
-      activityReason
       matchingSkills
       missingSkills
+    }
+  }
+`
+
+export type JobMatchBreakdownQueryResult = { jobMatchBreakdown: JobMatchBreakdown }
+
+// The AI-written text only.
+export const JOB_MATCH_INSIGHT_QUERY = gql`
+  query JobMatchInsight($jobId: ID!) {
+    jobMatchInsight(jobId: $jobId) {
+      skillsReason
+      activityReason
       explanation
     }
   }
 `
 
-export type JobMatchInsightQueryResult = { jobMatchInsight: MatchInsight }
+export type JobMatchInsightQueryResult = {
+  jobMatchInsight: Pick<MatchInsight, 'skillsReason' | 'activityReason' | 'explanation'>
+}
 
 export const MATCH_INSIGHT_LOADING_STEPS = [
   'Loading job details',
-  'Comparing skills & experience',
-  'Checking activity signals',
   'Writing your personalized explanation'
 ]

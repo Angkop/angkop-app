@@ -18,13 +18,16 @@ import {
 } from 'lucide-react'
 import { APPLICATION_STATUS_LABELS, getMatchLabel, type SavedJob } from '@angkop/shared'
 import {
+  JOB_MATCH_BREAKDOWN_QUERY,
   JOB_MATCH_INSIGHT_QUERY,
   MATCH_INSIGHT_LOADING_STEPS,
+  type JobMatchBreakdownQueryResult,
   type JobMatchInsightQueryResult
 } from '@/lib/job-match-insight'
 import { DATE_FORMAT, MANILA_TIMEZONE } from '@/constants/date'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Dialog,
@@ -106,6 +109,12 @@ export function ApplicationInsightDialog({
   })
 
   const insight = data?.jobMatchInsight
+  const scores = useQuery<JobMatchBreakdownQueryResult>(JOB_MATCH_BREAKDOWN_QUERY, {
+    variables: { jobId: savedJob.job.id },
+    fetchPolicy: 'cache-and-network',
+    skip: !open
+  })
+  const breakdown = scores.data?.jobMatchBreakdown
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -134,33 +143,15 @@ export function ApplicationInsightDialog({
           }
         />
 
-        {loading ? (
-          <div className="rounded-lg border border-border p-5">
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{savedJob.job.title}</p>
-                <p className="text-xs text-muted-foreground">Analyzing this match</p>
-              </div>
-              <BrandLoader size="sm" />
-            </div>
-            <div className="mt-5 border-t border-border pt-4">
-              <StepProgress steps={MATCH_INSIGHT_LOADING_STEPS} />
-            </div>
-          </div>
+        {scores.loading && !breakdown ? <Skeleton className="h-64 w-full rounded-lg" /> : null}
+
+        {scores.error && !breakdown ? (
+          <ErrorMessage onRetry={scores.refetch} retryLabel="Reload Scores">
+            Could not load this match&apos;s scores: {scores.error.message}
+          </ErrorMessage>
         ) : null}
 
-        {error ? (
-          <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-8 text-center">
-            <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-              <AlertTriangle className="size-5" />
-            </span>
-            <ErrorMessage onRetry={refetch} retryLabel="Reload Insight">
-              Could not load this match&apos;s insight: {error.message}
-            </ErrorMessage>
-          </div>
-        ) : null}
-
-        {!loading && !error && insight ? (
+        {breakdown ? (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <div className="space-y-4">
@@ -235,10 +226,10 @@ export function ApplicationInsightDialog({
                   <Target className="size-5 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-foreground">Overall match</p>
-                    <p className="text-xs text-muted-foreground">{getMatchLabel(insight.hybridScore)}</p>
+                    <p className="text-xs text-muted-foreground">{getMatchLabel(breakdown.hybridScore)}</p>
                   </div>
-                  <Badge variant={variantForScore(insight.hybridScore)} className="font-display text-sm tabular-nums">
-                    {Math.round(insight.hybridScore * 100)}%
+                  <Badge variant={variantForScore(breakdown.hybridScore)} className="font-display text-sm tabular-nums">
+                    {Math.round(breakdown.hybridScore * 100)}%
                   </Badge>
                 </div>
 
@@ -249,17 +240,17 @@ export function ApplicationInsightDialog({
                         <BarChart3 className="size-4 shrink-0 text-primary" />
                         Skills & experience fit
                       </span>
-                      <Badge variant={variantForScore(insight.semanticScore)} className="font-display tabular-nums">
-                        {Math.round(insight.semanticScore * 100)}%
+                      <Badge variant={variantForScore(breakdown.semanticScore)} className="font-display tabular-nums">
+                        {Math.round(breakdown.semanticScore * 100)}%
                       </Badge>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-3">
-                      <ScoreMeter label="Skills & experience fit" score={insight.semanticScore} />
-                      <p className="text-xs leading-relaxed text-muted-foreground">{insight.skillsReason}</p>
+                      <ScoreMeter label="Skills & experience fit" score={breakdown.semanticScore} />
+                      <p className="text-xs leading-relaxed text-muted-foreground">{insight?.skillsReason}</p>
                       <div className="grid grid-cols-3 gap-2">
-                        <Metric label="Required skills" value={String(insight.requiredSkillsCount)} />
-                        <Metric label="You matched" value={String(insight.matchingSkills.length)} />
-                        <Metric label="Worth growing" value={String(insight.missingSkills.length)} />
+                        <Metric label="Required skills" value={String(breakdown.requiredSkillsCount)} />
+                        <Metric label="You matched" value={String(breakdown.matchingSkills.length)} />
+                        <Metric label="Worth growing" value={String(breakdown.missingSkills.length)} />
                       </div>
                     </AccordionContent>
                   </AccordionItem>
@@ -270,21 +261,21 @@ export function ApplicationInsightDialog({
                         <Users className="size-4 shrink-0 text-primary" />
                         Interest from similar seekers
                       </span>
-                      <Badge variant={variantForScore(insight.collaborativeScore)} className="font-display tabular-nums">
-                        {Math.round(insight.collaborativeScore * 100)}%
+                      <Badge variant={variantForScore(breakdown.collaborativeScore)} className="font-display tabular-nums">
+                        {Math.round(breakdown.collaborativeScore * 100)}%
                       </Badge>
                     </AccordionTrigger>
                     <AccordionContent className="space-y-3">
-                      <ScoreMeter label="Interest from similar seekers" score={insight.collaborativeScore} />
-                      <p className="text-xs leading-relaxed text-muted-foreground">{insight.activityReason}</p>
+                      <ScoreMeter label="Interest from similar seekers" score={breakdown.collaborativeScore} />
+                      <p className="text-xs leading-relaxed text-muted-foreground">{insight?.activityReason}</p>
                       <div className="grid grid-cols-2 gap-2">
                         <Metric
                           label="Your activity logged"
-                          value={`${insight.interactionCount} action${insight.interactionCount === 1 ? '' : 's'}`}
+                          value={`${breakdown.interactionCount} action${breakdown.interactionCount === 1 ? '' : 's'}`}
                         />
                         <Metric
                           label="Weight in overall score"
-                          value={`${Math.round(insight.collaborativeWeight * 100)}%`}
+                          value={`${Math.round(breakdown.collaborativeWeight * 100)}%`}
                         />
                       </div>
                     </AccordionContent>
@@ -297,14 +288,14 @@ export function ApplicationInsightDialog({
                       <CheckCircle2 className="size-3.5" />
                       Matching skills
                     </p>
-                    <SkillChips skills={insight.matchingSkills} tone="match" />
+                    <SkillChips skills={breakdown.matchingSkills} tone="match" />
                   </div>
                   <div>
                     <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       <GraduationCap className="size-3.5" />
                       Skills to grow
                     </p>
-                    <SkillChips skills={insight.missingSkills} tone="growth" />
+                    <SkillChips skills={breakdown.missingSkills} tone="growth" />
                   </div>
                 </div>
               </div>
@@ -312,9 +303,36 @@ export function ApplicationInsightDialog({
 
             <div>
               <p className="mb-2 text-sm font-medium text-muted-foreground">AI insight</p>
-              <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
-                {insight.explanation}
-              </p>
+              {loading ? (
+                <div className="rounded-lg border border-border p-5">
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">{savedJob.job.title}</p>
+                      <p className="text-xs text-muted-foreground">Analyzing this match</p>
+                    </div>
+                    <BrandLoader size="sm" />
+                  </div>
+                  <div className="mt-5 border-t border-border pt-4">
+                    <StepProgress steps={MATCH_INSIGHT_LOADING_STEPS} />
+                  </div>
+                </div>
+              ) : null}
+
+              {error ? (
+                <div className="flex flex-col items-center gap-3 rounded-lg border border-border p-8 text-center">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                    <AlertTriangle className="size-5" />
+                  </span>
+                  <ErrorMessage onRetry={refetch} retryLabel="Reload Insight">
+                    Could not load this match&apos;s insight: {error.message}
+                  </ErrorMessage>
+                </div>
+              ) : null}
+              {insight ? (
+                <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
+                  {insight.explanation}
+                </p>
+              ) : null}
             </div>
           </div>
         ) : null}

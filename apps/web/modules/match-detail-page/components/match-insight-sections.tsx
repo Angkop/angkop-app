@@ -2,17 +2,20 @@
 
 import { useQuery } from '@apollo/client/react'
 import { AlertTriangle, BarChart3, Users } from 'lucide-react'
-import type { MatchInsight } from '@angkop/shared'
+import type { JobMatchBreakdown } from '@angkop/shared'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { BrandLoader } from '@/components/brand-loader'
 import { ErrorMessage } from '@/components/error-message'
 import { variantForScore } from '@/components/match-score-badge'
 import { SkillsComparison } from '@/components/skills-comparison'
+import { Skeleton } from '@/components/ui/skeleton'
 import { StepProgress } from '@/components/step-progress'
 import {
+  JOB_MATCH_BREAKDOWN_QUERY,
   JOB_MATCH_INSIGHT_QUERY,
   MATCH_INSIGHT_LOADING_STEPS,
+  type JobMatchBreakdownQueryResult,
   type JobMatchInsightQueryResult
 } from '@/lib/job-match-insight'
 import { Heading, Text } from '@/components/common/typography'
@@ -37,7 +40,7 @@ function ReasonAccordionItem({
   value: string
   icon: typeof BarChart3
   label: string
-  reason: string
+  reason?: string
   score: number
   metrics: { label: string; value: string }[]
 }) {
@@ -53,7 +56,7 @@ function ReasonAccordionItem({
         </Badge>
       </AccordionTrigger>
       <AccordionContent>
-        <p className="text-xs leading-relaxed text-muted-foreground">{reason}</p>
+        {reason ? <p className="text-xs leading-relaxed text-muted-foreground">{reason}</p> : null}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {metrics.map((metric) => (
             <Metric key={metric.label} label={metric.label} value={metric.value} />
@@ -64,13 +67,15 @@ function ReasonAccordionItem({
   )
 }
 
-function InsightBody({ insight }: { insight: MatchInsight }) {
+function BreakdownBody({
+  breakdown,
+  insight
+}: {
+  breakdown: JobMatchBreakdown
+  insight?: JobMatchInsightQueryResult['jobMatchInsight']
+}) {
   return (
     <div className="space-y-8">
-      <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
-        {insight.explanation}
-      </p>
-
       <div>
         <Heading as="h3" variant="subsection" className="mb-3 text-muted-foreground">
           Why this percentage
@@ -80,37 +85,41 @@ function InsightBody({ insight }: { insight: MatchInsight }) {
             value="skills"
             icon={BarChart3}
             label="Skills & experience fit"
-            reason={insight.skillsReason}
-            score={insight.semanticScore}
+            reason={insight?.skillsReason}
+            score={breakdown.semanticScore}
             metrics={[
-              { label: 'Required skills', value: String(insight.requiredSkillsCount) },
-              { label: 'You matched', value: String(insight.matchingSkills.length) },
-              { label: 'Worth growing', value: String(insight.missingSkills.length) }
+              { label: 'Required skills', value: String(breakdown.requiredSkillsCount) },
+              { label: 'You matched', value: String(breakdown.matchingSkills.length) },
+              { label: 'Worth growing', value: String(breakdown.missingSkills.length) }
             ]}
           />
           <ReasonAccordionItem
             value="activity"
             icon={Users}
             label="Interest from similar seekers"
-            reason={insight.activityReason}
-            score={insight.collaborativeScore}
+            reason={insight?.activityReason}
+            score={breakdown.collaborativeScore}
             metrics={[
               {
                 label: 'Your activity logged',
-                value: `${insight.interactionCount} action${insight.interactionCount === 1 ? '' : 's'}`
+                value: `${breakdown.interactionCount} action${breakdown.interactionCount === 1 ? '' : 's'}`
               },
-              { label: 'Weight in overall score', value: `${Math.round(insight.collaborativeWeight * 100)}%` }
+              { label: 'Weight in overall score', value: `${Math.round(breakdown.collaborativeWeight * 100)}%` }
             ]}
           />
         </Accordion>
       </div>
 
-      <SkillsComparison matching={insight.matchingSkills} growing={insight.missingSkills} />
+      <SkillsComparison matching={breakdown.matchingSkills} growing={breakdown.missingSkills} />
     </div>
   )
 }
 
 export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTitle: string }) {
+  const breakdown = useQuery<JobMatchBreakdownQueryResult>(JOB_MATCH_BREAKDOWN_QUERY, {
+    variables: { jobId },
+    fetchPolicy: 'cache-and-network'
+  })
   const { data, loading, error, refetch } = useQuery<JobMatchInsightQueryResult>(JOB_MATCH_INSIGHT_QUERY, {
     variables: { jobId }
   })
@@ -147,7 +156,23 @@ export function MatchInsightSections({ jobId, jobTitle }: { jobId: string; jobTi
         </div>
       ) : null}
 
-      {data ? <InsightBody insight={data.jobMatchInsight} /> : null}
+      {data ? (
+        <p className="rounded-lg border border-border p-4 text-sm leading-relaxed text-foreground">
+          {data.jobMatchInsight.explanation}
+        </p>
+      ) : null}
+
+      <div className="mt-8">
+        {breakdown.loading && !breakdown.data ? <Skeleton className="h-40 w-full rounded-lg" /> : null}
+        {breakdown.error && !breakdown.data ? (
+          <ErrorMessage onRetry={breakdown.refetch} retryLabel="Reload Scores">
+            Could not load this match&apos;s scores: {breakdown.error.message}
+          </ErrorMessage>
+        ) : null}
+        {breakdown.data ? (
+          <BreakdownBody breakdown={breakdown.data.jobMatchBreakdown} insight={data?.jobMatchInsight} />
+        ) : null}
+      </div>
     </section>
   )
 }

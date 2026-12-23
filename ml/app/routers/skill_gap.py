@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from app.config import SKILL_GAP_SIMILARITY_THRESHOLD
 from app.data.course_index import courses_for_skill
-from app.services.embedder import cosine_similarity, embed_texts
+from app.services.skill_matcher import best_similarities
 
 router = APIRouter()
 
@@ -40,15 +40,10 @@ def skill_gap(request: SkillGapRequest) -> SkillGapResponse:
     if not request.jobRequiredSkills:
         return SkillGapResponse(missingSkills=[])
 
-    required_embeddings = embed_texts(request.jobRequiredSkills)
-    user_embeddings = embed_texts(request.userSkills) if request.userSkills else []
+    similarities = best_similarities(request.userSkills, request.jobRequiredSkills)
 
     missing: list[SkillGap] = []
-    for skill, skill_embedding in zip(request.jobRequiredSkills, required_embeddings):
-        best_similarity = 0.0
-        for user_embedding in user_embeddings:
-            best_similarity = max(best_similarity, cosine_similarity(skill_embedding, user_embedding))
-
+    for skill, best_similarity in zip(request.jobRequiredSkills, similarities):
         if best_similarity < SKILL_GAP_SIMILARITY_THRESHOLD:
             missing.append(
                 SkillGap(
@@ -60,3 +55,20 @@ def skill_gap(request: SkillGapRequest) -> SkillGapResponse:
 
     missing.sort(key=lambda gap: gap.confidence, reverse=True)
     return SkillGapResponse(missingSkills=missing)
+
+
+class SkillMatchResponse(BaseModel):
+    matchingSkills: list[str]
+    missingSkills: list[str]
+
+
+@router.post("/skill-match", response_model=SkillMatchResponse)
+def skill_match(request: SkillGapRequest) -> SkillMatchResponse:
+    similarities = best_similarities(request.userSkills, request.jobRequiredSkills)
+
+    matching: list[str] = []
+    missing: list[str] = []
+    for skill, best_similarity in zip(request.jobRequiredSkills, similarities):
+        target = missing if best_similarity < SKILL_GAP_SIMILARITY_THRESHOLD else matching
+        target.append(skill)
+    return SkillMatchResponse(matchingSkills=matching, missingSkills=missing)
