@@ -11,6 +11,7 @@ import {
   invalidateSkillGapsForUser,
   invalidateSkillMatchesForUser
 } from '../../lib/redis'
+import { isCosmeticEdit } from '../../lib/cosmetic-edit'
 import { embed } from '../../lib/ml-client'
 import { SAVED_JOB_JOB_SELECT, VALID_EVENT_TYPES } from './constants'
 import { buildSkillsText, explainJobMatch, loadProfileForMe, serializeSavedJob } from './helpers'
@@ -76,8 +77,10 @@ export const mutationResolvers = {
       skillValues.push(Prisma.sql`(${skill.name}, ${skill.category ?? null}, now())`)
     }
 
-    // Unchanged text and skills mean the embedding and everything computed from it still hold.
-    // Skills are compared too, so a save that failed after writing the text is not skipped.
+    // Unchanged skills plus text that is unchanged or only cosmetically edited (spelling, case,
+    // punctuation; see lib/cosmetic-edit.ts) mean the embedding and everything computed from it
+    // still hold. Skills are compared exactly, never fuzzily: skill gaps and skill matches use
+    // the names themselves. They are also what catches a save that failed after writing the text.
     const [previousProfile, previousSkills] = await Promise.all([
       prisma.userProfile.findFirst({
         where: { userId: context.userId, deleted: false },
@@ -90,10 +93,15 @@ export const mutationResolvers = {
     ])
     const previousSkillNames = new Set(previousSkills.map((userSkill) => userSkill.skill.name))
     const isUnchanged =
-      previousProfile?.skillsText === skillsText &&
+      previousProfile !== null &&
       previousProfile.embedding.length === EMBEDDING_DIMENSIONS &&
       previousSkillNames.size === skills.length &&
-      skills.every((skill) => previousSkillNames.has(skill.name))
+      skills.every((skill) => previousSkillNames.has(skill.name)) &&
+      (previousProfile.skillsText === skillsText || isCosmeticEdit(previousProfile.skillsText, skillsText))
+    // On a cosmetic edit the stored skillsText stays the text the kept embedding was made from,
+    // so the next save is compared against that and many small edits can't add up unnoticed.
+    // The corrected wording itself is saved in the profile's own fields below.
+    const storedSkillsText = isUnchanged ? previousProfile.skillsText : skillsText
 
     const [{ embedding }, skillRecords] = await Promise.all([
       isUnchanged ? { embedding: previousProfile.embedding } : embed({ text: skillsText }),
@@ -142,7 +150,7 @@ export const mutationResolvers = {
         location: input.location ?? null,
         careerLevel: input.careerLevel ?? null,
         resumeFileName: input.resumeFileName ?? null,
-        skillsText,
+        skillsText: storedSkillsText,
         embedding
       },
       create: {
@@ -152,7 +160,7 @@ export const mutationResolvers = {
         location: input.location ?? null,
         careerLevel: input.careerLevel ?? null,
         resumeFileName: input.resumeFileName ?? null,
-        skillsText,
+        skillsText: storedSkillsText,
         embedding
       }
     })
