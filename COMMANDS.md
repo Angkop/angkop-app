@@ -86,7 +86,8 @@ npx prisma studio       # open Prisma Studio to browse data
 ## Real listings (run inside `apps/server`, after migrating + seeding)
 
 ```bash
-pnpm run ingest:jobs                  # pull Philippine postings (20 per source) into Postgres
+pnpm run ingest:jobs                  # pull Philippine postings (20 per source) + 20 international
+pnpm run ingest:international         # one-off: 100 international postings (RemoteOK, Arbeitnow)
 pnpm run ingest:jobs --dry-run        # fetch and report only, write nothing
 pnpm run ingest:jobs --per-source=100 # a bigger cap for one run (partial backfill)
 pnpm run wipe:jobs                    # dry run: count what a full job wipe would hide

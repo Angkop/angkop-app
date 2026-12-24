@@ -2,7 +2,8 @@ import { DESCRIPTION_CATEGORIES, SALARY_PERIOD_SUFFIXES, findDescriptionCategory
 import type { DescriptionCategory } from '@angkop/shared'
 import type { ListingDetail } from './types'
 
-// Every listing is a Philippine job, so a salary stored without a currency is read as pesos.
+// Most listings are Philippine jobs, and international sources always store their currency, so a
+// salary stored without one is read as pesos.
 const DEFAULT_SALARY_CURRENCY = 'PHP'
 
 export function formatSalaryRange(

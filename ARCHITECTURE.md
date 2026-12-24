@@ -250,10 +250,12 @@ risk at all — the only remaining obligation is the sources' own terms, which c
 page.
 
 - `apps/server/src/scripts/ingest-jobs.ts` (`pnpm --filter @angkop/server run ingest:jobs`)
-  — pulls **Philippine listings only** from Headcount Labs (PH-only API, free key) and from
+  — pulls **mostly Philippine listings** from Headcount Labs (PH-only API, free key) and from
   employers' public ATS careers boards (Greenhouse, Lever, Ashby, Workable, Manatal, Recruitee,
   Teamtailor, Pinpoint, BambooHR, Rippling; companies in `ingest/ats-companies.ts`, roles kept
-  only when they have a Philippine location). Writes up to 20 new listings per source per run,
+  only when they have a Philippine location), plus a few international listings from RemoteOK
+  and Arbeitnow (no key). Writes up to 20 new listings per PH source per run and 20 international
+  listings in total (`pnpm ingest:international` writes a one-off batch of 100),
   splits descriptions into sections, computes a real embedding per listing via the ML
   service, and upserts them as `Job` rows with `platform: 'angkop'` plus `sourceName`/
   `sourceUrl` for attribution. Safe to re-run — upserts on a deterministic id

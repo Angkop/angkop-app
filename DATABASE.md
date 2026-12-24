@@ -18,8 +18,9 @@ Real fields from the source API when it provides them, deliberately typed to mat
 recommendation algorithm can compare job vs. preference directly instead of just text. Null
 when the source genuinely didn't say — **never backfilled or guessed**:
 
-- `location`: always a Philippine location — every source is PH-only or filtered to roles
-  located in the Philippines (`ingest/ph-location.ts`).
+- `location`: a Philippine location for PH sources (PH-only, or filtered to roles located in
+  the Philippines by `ingest/ph-location.ts`); whatever the posting says for the international
+  sources (RemoteOK, Arbeitnow).
 - `salaryMin`/`salaryMax`: none of the sources has a reliable structured salary, so these come
   from pay quoted in the posting text (`parseSalary`), with `salaryCurrency`/`salaryPeriod`.
 - `workSetup`: from the source's own field where it has one (Headcount Labs

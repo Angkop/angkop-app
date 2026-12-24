@@ -5,6 +5,18 @@ import type { EmploymentType, WorkSetup } from '@prisma/client'
 // `--full` lifts it for backfills.
 export const DAILY_NEW_JOBS_PER_SOURCE = 20
 
+// International sources (RemoteOK, Arbeitnow) share one cap per nightly run instead of one each,
+// split evenly between them. `--international=N` replaces it for a one-off run
+// (`pnpm ingest:international` uses 100).
+export const DAILY_NEW_JOBS_INTERNATIONAL = 20
+
+// The most listings read from one international feed per run. RemoteOK returns its whole feed
+// (under 100) in one request; Arbeitnow pages ~100-325 at a time.
+export const INTERNATIONAL_MAX_FETCH = 1000
+
+// Bounds how many Arbeitnow pages one run walks, in case its `next` link never runs out.
+export const MAX_ARBEITNOW_PAGES = 20
+
 // Every request to a source gets this long before it counts as that source failing.
 export const FETCH_TIMEOUT_MS = 30_000
 

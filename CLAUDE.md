@@ -31,7 +31,7 @@ Angkop operates as **two coordinated services** plus a browser extension:
 - Sends the read job data and behavior events to the Express API
 
 ### 2. Data Sourcing Layer (Job Ingestion)
-- A scheduled ingestion process pulls **Philippine job postings only** from **public job-listing APIs** (Headcount Labs, and employers' public ATS careers-board feeds such as Greenhouse, Lever and Workable) — sources explicitly built for external reuse
+- A scheduled ingestion process pulls job postings from **public job-listing APIs** — mostly **Philippine postings** (Headcount Labs, and employers' public ATS careers-board feeds such as Greenhouse, Lever and Workable), plus a small number of **international postings** (RemoteOK, Arbeitnow) — sources explicitly built for external reuse
 - Ingested postings are written into Angkop's own PostgreSQL database and served through Angkop's own listing pages
 - Angkop does **not** scrape or otherwise access any third-party job platform (JobStreet, LinkedIn, Indeed, etc.) directly
 - Any candidate source is checked against the **Data Source Vetting Criteria** (below) before being added
@@ -149,13 +149,14 @@ recommended_courses = CourseIndex.lookup(missing_skills)
 
 Angkop never scrapes or accesses third-party job platforms directly. All job listings come from **public job-listing APIs**, vetted against the Data Source Vetting Criteria above, ingested into Angkop's own database, and served through Angkop's own listing pages — which is what the browser extension actually reads.
 
-Angkop lists **Philippine jobs only**. Every source is either Philippine-only or filtered to roles located in the Philippines before anything is stored.
+Angkop lists **mostly Philippine jobs**, plus a small share of international ones. Every PH source is either Philippine-only or filtered to roles located in the Philippines before anything is stored; the international sources share a small nightly cap.
 
 Current sources (see `apps/server/src/scripts/ingest/`):
 1. Headcount Labs (Philippine listings, free API key)
 2. Employers' public ATS careers-board feeds, for the companies listed in `apps/server/src/scripts/ingest/ats-companies.ts`: Greenhouse, Lever, Ashby, Workable, Manatal, Recruitee, Teamtailor, Pinpoint, BambooHR and Rippling. Each board is global, so only roles with a Philippine location are kept (`ph-location.ts`).
+3. International (no key): RemoteOK and Arbeitnow public job-board APIs. Together they contribute at most 20 listings per nightly run (`DAILY_NEW_JOBS_INTERNATIONAL`); `pnpm ingest:international` runs a one-off batch of 100.
 
-Each source contributes at most 20 new listings per nightly run (`DAILY_NEW_JOBS_PER_SOURCE`).
+Each PH source contributes at most 20 new listings per nightly run (`DAILY_NEW_JOBS_PER_SOURCE`).
 
 Checked and not used: SmartRecruiters (its API's `robots.txt` disallows automated access), Breezy (no description in its feed, only HTML pages) and Workday (company-hosted sites, not a documented API).
 
@@ -166,7 +167,7 @@ Future expansion is limited to adding more vetted public APIs to this list — i
 ## Scope & Limitations
 
 **In scope:**
-- Philippine job listings only
+- Philippine job listings, plus a small capped share of international listings
 - Hybrid semantic + collaborative recommendation
 - Browser extension with match-score overlay on Angkop's own listing pages
 - Job ingestion from vetted, public job-listing APIs
@@ -176,7 +177,6 @@ Future expansion is limited to adding more vetted public APIs to this list — i
 - AI-generated cover letter/application email drafts (Gemini), sent only after explicit user approval via Gmail
 
 **Out of scope:**
-- Job listings located outside the Philippines
 - Native mobile app (no push notifications, no offline)
 - Scraping or otherwise directly accessing any third-party job platform (JobStreet, LinkedIn, Indeed, etc.)
 - Sending application emails without the user's explicit approval of the draft

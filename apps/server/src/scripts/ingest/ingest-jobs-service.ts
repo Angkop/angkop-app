@@ -7,6 +7,7 @@ import { detectExperienceLevel } from '../../lib/experience-detection'
 import { detectSkillsFromTaxonomy } from '../../lib/skill-detection'
 import {
   ATS_STALE_MIN_FEED_SIZE,
+  DAILY_NEW_JOBS_INTERNATIONAL,
   DAILY_NEW_JOBS_PER_SOURCE,
   HEADCOUNTLABS_ID_PREFIX,
   HEADCOUNTLABS_LAST_CHECKED_KEY,
@@ -19,6 +20,7 @@ import {
 import { joinSections } from './description-sections'
 import { detectEmploymentType, detectWorkSetup, parseSalary } from './listing-facts'
 import { detectLanguage } from './posting-language'
+import { fetchArbeitnow } from './sources/arbeitnow'
 import { fetchAshby } from './sources/ashby'
 import { filterToCoveredIds } from './sources/ats'
 import { fetchBambooHr } from './sources/bamboohr'
@@ -28,6 +30,7 @@ import { fetchLever } from './sources/lever'
 import { fetchManatal } from './sources/manatal'
 import { fetchPinpoint } from './sources/pinpoint'
 import { fetchRecruitee } from './sources/recruitee'
+import { fetchRemoteOk } from './sources/remoteok'
 import { fetchRippling } from './sources/rippling'
 import { fetchTeamtailor } from './sources/teamtailor'
 import { fetchWorkable } from './sources/workable'
@@ -35,29 +38,36 @@ import type { NormalizedListing, SourceFetchResult } from './types'
 
 const MAX_REQUIRED_SKILLS = 8
 
+export type SourceScope = 'ph' | 'international'
+
 type Source = {
   name: string
   sourceName: string
+  scope: SourceScope
   fetch: () => Promise<SourceFetchResult>
 }
 
-// Every source is Philippine-only: Headcount Labs is queried for PH postings, and the company
-// ATS boards keep only their Philippine roles (see sources/ats.ts).
+// PH sources are Philippine-only: Headcount Labs is queried for PH postings, and the company
+// ATS boards keep only their Philippine roles (see sources/ats.ts). Each gets its own nightly
+// cap. The international sources share one smaller cap (DAILY_NEW_JOBS_INTERNATIONAL).
 const SOURCES: Source[] = [
-  { name: 'headcountlabs', sourceName: 'Headcount Labs', fetch: fetchHeadcountLabs },
-  { name: 'greenhouse', sourceName: 'Greenhouse', fetch: fetchGreenhouse },
-  { name: 'lever', sourceName: 'Lever', fetch: fetchLever },
-  { name: 'ashby', sourceName: 'Ashby', fetch: fetchAshby },
-  { name: 'workable', sourceName: 'Workable', fetch: fetchWorkable },
-  { name: 'manatal', sourceName: 'Manatal', fetch: fetchManatal },
-  { name: 'recruitee', sourceName: 'Recruitee', fetch: fetchRecruitee },
-  { name: 'teamtailor', sourceName: 'Teamtailor', fetch: fetchTeamtailor },
-  { name: 'pinpoint', sourceName: 'Pinpoint', fetch: fetchPinpoint },
-  { name: 'bamboohr', sourceName: 'BambooHR', fetch: fetchBambooHr },
-  { name: 'rippling', sourceName: 'Rippling', fetch: fetchRippling }
+  { name: 'headcountlabs', sourceName: 'Headcount Labs', scope: 'ph', fetch: fetchHeadcountLabs },
+  { name: 'greenhouse', sourceName: 'Greenhouse', scope: 'ph', fetch: fetchGreenhouse },
+  { name: 'lever', sourceName: 'Lever', scope: 'ph', fetch: fetchLever },
+  { name: 'ashby', sourceName: 'Ashby', scope: 'ph', fetch: fetchAshby },
+  { name: 'workable', sourceName: 'Workable', scope: 'ph', fetch: fetchWorkable },
+  { name: 'manatal', sourceName: 'Manatal', scope: 'ph', fetch: fetchManatal },
+  { name: 'recruitee', sourceName: 'Recruitee', scope: 'ph', fetch: fetchRecruitee },
+  { name: 'teamtailor', sourceName: 'Teamtailor', scope: 'ph', fetch: fetchTeamtailor },
+  { name: 'pinpoint', sourceName: 'Pinpoint', scope: 'ph', fetch: fetchPinpoint },
+  { name: 'bamboohr', sourceName: 'BambooHR', scope: 'ph', fetch: fetchBambooHr },
+  { name: 'rippling', sourceName: 'Rippling', scope: 'ph', fetch: fetchRippling },
+  { name: 'remoteok', sourceName: 'RemoteOK', scope: 'international', fetch: fetchRemoteOk },
+  { name: 'arbeitnow', sourceName: 'Arbeitnow', scope: 'international', fetch: fetchArbeitnow }
 ]
 
 export const SOURCE_NAMES = SOURCES.map((source) => source.name)
+export const SOURCE_SCOPES: SourceScope[] = ['ph', 'international']
 
 export type IngestOptions = {
   dryRun: boolean
@@ -65,8 +75,14 @@ export type IngestOptions = {
   onlySource?: string
   // Ignores the per-source cap and ingests everything fetched, for backfills.
   full?: boolean
+  // Limits the run to one group of sources (`--scope=international`).
+  onlyScope?: SourceScope
   // Replaces DAILY_NEW_JOBS_PER_SOURCE for this run, for a partial backfill (`--per-source=100`).
+  // PH sources only.
   perSourceCap?: number
+  // Replaces DAILY_NEW_JOBS_INTERNATIONAL, the international sources' shared cap, for this run
+  // (`--international=100`).
+  internationalCap?: number
 }
 
 export type IngestStats = {
@@ -107,8 +123,15 @@ function withSkillFallback(requiredSkills: string[], fullText: string, skillName
   return [...requiredSkills, ...detected].slice(0, MAX_REQUIRED_SKILLS)
 }
 
+// Splits a shared cap evenly across sources, the first ones taking the remainder.
+function splitCap(cap: number, parts: number): number[] {
+  if (cap === Infinity) return Array.from({ length: parts }, () => Infinity)
+  return Array.from({ length: parts }, (_, index) => Math.floor(cap / parts) + (index < cap % parts ? 1 : 0))
+}
+
 // Refreshes the job list nightly: removes listings that are no longer on their source, then
-// brings in up to DAILY_NEW_JOBS_PER_SOURCE new ones from each source.
+// brings in up to DAILY_NEW_JOBS_PER_SOURCE new ones from each PH source and
+// DAILY_NEW_JOBS_INTERNATIONAL across the international sources.
 export class IngestJobsService {
   constructor(private readonly deps: IngestDeps) {}
 
@@ -163,7 +186,11 @@ export class IngestJobsService {
     const { logger } = this.deps
     let status: IngestResult['status'] = 'ok'
 
-    const sources = SOURCES.filter((source) => !options.onlySource || source.name === options.onlySource)
+    const sources = SOURCES.filter(
+      (source) =>
+        (!options.onlySource || source.name === options.onlySource) &&
+        (!options.onlyScope || source.scope === options.onlyScope)
+    )
     const fetched = await Promise.all(sources.map((source) => this.fetchSource(source)))
     for (const { source, result } of fetched) {
       if (result === null) status = 'partial'
@@ -192,10 +219,39 @@ export class IngestJobsService {
       await this.deps.prisma.skill.findMany({ where: { deleted: false }, select: { name: true } })
     ).map((skill) => skill.name)
 
-    const cap = options.full ? Infinity : (options.perSourceCap ?? DAILY_NEW_JOBS_PER_SOURCE)
+    const phCap = options.full ? Infinity : (options.perSourceCap ?? DAILY_NEW_JOBS_PER_SOURCE)
     for (const entry of fetched) {
+      if (entry.result === null || entry.source.scope !== 'ph') continue
+      const { status: sourceStatus } = await this.ingestSource(
+        entry.source,
+        entry.result.listings,
+        phCap,
+        skillNames,
+        options,
+        stats
+      )
+      if (sourceStatus === 'partial') status = 'partial'
+    }
+
+    // The international share is split evenly between the sources that answered, and whatever
+    // one leaves unused (too few new listings) passes on to the next.
+    const international = fetched.filter((entry) => entry.source.scope === 'international' && entry.result !== null)
+    let internationalLeft = options.full ? Infinity : (options.internationalCap ?? DAILY_NEW_JOBS_INTERNATIONAL)
+    const shares = splitCap(internationalLeft, international.length)
+    for (const [index, entry] of international.entries()) {
       if (entry.result === null) continue
-      const sourceStatus = await this.ingestSource(entry.source, entry.result.listings, cap, skillNames, options, stats)
+      // This source's share plus anything earlier ones left unused, keeping later shares back.
+      const later = shares.slice(index + 1).reduce((sum, share) => sum + share, 0)
+      const cap = internationalLeft - later
+      const { status: sourceStatus, written } = await this.ingestSource(
+        entry.source,
+        entry.result.listings,
+        cap,
+        skillNames,
+        options,
+        stats
+      )
+      internationalLeft -= written
       if (sourceStatus === 'partial') status = 'partial'
     }
     return status
@@ -306,6 +362,7 @@ export class IngestJobsService {
     // cache for them would cost far more than the few stale fields they take up.
   }
 
+  // Writes up to `cap` of a source's listings and reports how many it wrote.
   private async ingestSource(
     source: Source,
     listings: NormalizedListing[],
@@ -313,11 +370,11 @@ export class IngestJobsService {
     skillNames: string[],
     options: IngestOptions,
     stats: IngestStats
-  ): Promise<IngestResult['status']> {
+  ): Promise<{ status: IngestResult['status']; written: number }> {
     const { prisma, logger } = this.deps
     if (listings.length === 0) {
       logger.warn({ source: source.name }, 'No listings fetched for this source')
-      return 'ok'
+      return { status: 'ok', written: 0 }
     }
 
     // SAFE: deliberately includes deleted rows. A listing we removed (as stale, or in a wipe)
@@ -370,7 +427,7 @@ export class IngestJobsService {
       { source: source.name, written, revived, target: cap, candidates: toRevive.length + fresh.length },
       'Source ingested'
     )
-    return sourceStatus
+    return { status: sourceStatus, written }
   }
 
   // Embeds the listing first, then writes the job and its sections in one transaction, so a
