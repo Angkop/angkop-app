@@ -6,6 +6,7 @@ import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
 import { detectExperienceLevel } from '../../lib/experience-detection'
 import { detectSkillsFromTaxonomy } from '../../lib/skill-detection'
 import {
+  ARBEITNOW_MAX_AGE_DAYS,
   ATS_STALE_MIN_FEED_SIZE,
   DAILY_NEW_JOBS_INTERNATIONAL,
   DAILY_NEW_JOBS_PER_SOURCE,
@@ -45,6 +46,9 @@ type Source = {
   sourceName: string
   scope: SourceScope
   fetch: () => Promise<SourceFetchResult>
+  // Set for a source whose feed can't be read in full: its jobs are removed by age instead of by
+  // disappearing from the feed, and postings older than this are never ingested.
+  maxAgeDays?: number
 }
 
 // PH sources are Philippine-only: Headcount Labs is queried for PH postings, and the company
@@ -63,7 +67,13 @@ const SOURCES: Source[] = [
   { name: 'bamboohr', sourceName: 'BambooHR', scope: 'ph', fetch: fetchBambooHr },
   { name: 'rippling', sourceName: 'Rippling', scope: 'ph', fetch: fetchRippling },
   { name: 'remoteok', sourceName: 'RemoteOK', scope: 'international', fetch: fetchRemoteOk },
-  { name: 'arbeitnow', sourceName: 'Arbeitnow', scope: 'international', fetch: fetchArbeitnow }
+  {
+    name: 'arbeitnow',
+    sourceName: 'Arbeitnow',
+    scope: 'international',
+    fetch: fetchArbeitnow,
+    maxAgeDays: ARBEITNOW_MAX_AGE_DAYS
+  }
 ]
 
 export const SOURCE_NAMES = SOURCES.map((source) => source.name)
@@ -122,6 +132,8 @@ function withSkillFallback(requiredSkills: string[], fullText: string, skillName
   )
   return [...requiredSkills, ...detected].slice(0, MAX_REQUIRED_SKILLS)
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 // Splits a shared cap evenly across sources, the first ones taking the remainder.
 function splitCap(cap: number, parts: number): number[] {
@@ -274,7 +286,9 @@ export class IngestJobsService {
     if (result === null) return null
 
     let goneIds: string[]
-    if (source.name === 'headcountlabs') {
+    if (source.maxAgeDays !== undefined) {
+      goneIds = await this.findAgedOutIds(source, source.maxAgeDays, result.listings)
+    } else if (source.name === 'headcountlabs') {
       const expired = await this.findHeadcountLabsExpiredIds(options.dryRun)
       if (expired === null) return null
       goneIds = expired
@@ -323,10 +337,26 @@ export class IngestJobsService {
     return stale
   }
 
+  // Stored jobs of an age-limited source that are now too old. A job still in tonight's feed is
+  // aged by when the source says it was posted; one no longer in it (or past the pages we read)
+  // by when we stored it, which is never earlier than its posting date.
+  private async findAgedOutIds(source: Source, maxAgeDays: number, listings: NormalizedListing[]): Promise<string[]> {
+    const cutoff = Date.now() - maxAgeDays * DAY_MS
+    const postedAtById = new Map(listings.map((listing) => [listing.id, listing.postedAt ?? null]))
+    const stored = await this.deps.prisma.job.findMany({
+      where: { platform: 'angkop', sourceName: source.sourceName, deleted: false },
+      select: { id: true, createdAt: true }
+    })
+    return stored
+      .filter((job) => (postedAtById.get(job.id) ?? job.createdAt).getTime() < cutoff)
+      .map((job) => job.id)
+  }
+
   // Headcount Labs can't be diffed against a feed (we only read its newest few hundred of
   // tens of thousands), so each stored posting is asked about directly instead. That is one
-  // request per posting, so a run checks the HEADCOUNTLABS_STALE_CHECKS_PER_RUN that were
-  // checked longest ago (never-checked first) and the rest rotate in on later nights.
+  // request per posting. A run checks every stored posting up to HEADCOUNTLABS_STALE_CHECKS_PER_RUN;
+  // past that, the ones checked longest ago (never-checked first) go first and the rest rotate
+  // in on later nights.
   private async findHeadcountLabsExpiredIds(dryRun: boolean): Promise<string[] | null> {
     const { redis, prisma, logger } = this.deps
     const stored = await prisma.job.findMany({
@@ -389,8 +419,13 @@ export class IngestJobsService {
     // Revivals go first and count toward the cap like new listings do, so a source can never
     // bring back more than its nightly share at once (after a wipe, most of its feed would
     // otherwise come back in one run).
-    const toRevive = listings.filter((listing) => existingById.get(listing.id) === true)
-    const fresh = listings.filter((listing) => !existingById.has(listing.id))
+    // An age-limited source never brings in (or back) a posting already past its age limit, which
+    // the stale check would only remove again.
+    const cutoff = source.maxAgeDays === undefined ? null : Date.now() - source.maxAgeDays * DAY_MS
+    const isTooOld = (listing: NormalizedListing) =>
+      cutoff !== null && listing.postedAt !== undefined && listing.postedAt !== null && listing.postedAt.getTime() < cutoff
+    const toRevive = listings.filter((listing) => existingById.get(listing.id) === true && !isTooOld(listing))
+    const fresh = listings.filter((listing) => !existingById.has(listing.id) && !isTooOld(listing))
     stats.skipped += listings.length - toRevive.length - fresh.length
 
     let written = 0

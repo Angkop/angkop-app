@@ -17,6 +17,9 @@ export type NormalizedListing = {
   salaryPeriod: SalaryPeriod | null
   workSetup: WorkSetup | null
   employmentType: EmploymentType | null
+  // When the source says the job was posted, for sources whose jobs expire by age instead of
+  // by disappearing from a feed (see ARBEITNOW_MAX_AGE_DAYS). Not stored.
+  postedAt?: Date | null
 }
 
 export type SourceFetchResult = {

@@ -17,6 +17,11 @@ export const INTERNATIONAL_MAX_FETCH = 1000
 // Bounds how many Arbeitnow pages one run walks, in case its `next` link never runs out.
 export const MAX_ARBEITNOW_PAGES = 20
 
+// Arbeitnow's feed can't be read to the end (deep pages answer with a Cloudflare bot check, which
+// we never get past), so a stored job missing from it can't be proven gone. Instead its jobs are
+// removed once they are this old, and postings already this old are never ingested.
+export const ARBEITNOW_MAX_AGE_DAYS = 30
+
 // Every request to a source gets this long before it counts as that source failing.
 export const FETCH_TIMEOUT_MS = 30_000
 
@@ -37,10 +42,11 @@ export const MAX_CONSECUTIVE_FAILURES = 5
 // Headcount Labs ids are stored as `${HEADCOUNTLABS_ID_PREFIX}<their job_id>`.
 export const HEADCOUNTLABS_ID_PREFIX = 'angkop-headcountlabs-'
 
-// Stale check for Headcount Labs: one request per stored posting (1 per second), so each run
-// only checks this many, oldest-checked first, and the rest rotate in on later nights. A live
-// posting costs one record of the 100,000/month allowance; an expired one costs none.
-export const HEADCOUNTLABS_STALE_CHECKS_PER_RUN = 300
+// Stale check for Headcount Labs: one request per stored posting (1 per second). Every stored
+// posting is checked each run up to this many (~16 minutes); past it, the oldest-checked go
+// first and the rest rotate in on later nights. A live posting costs one record of the
+// 100,000/month allowance; an expired one costs none.
+export const HEADCOUNTLABS_STALE_CHECKS_PER_RUN = 900
 // Redis sorted set of posting id -> when it was last checked, used to pick who goes next.
 export const HEADCOUNTLABS_LAST_CHECKED_KEY = 'ingest:headcountlabs:last-checked'
 export const MAX_DESCRIPTION_LENGTH = 1500

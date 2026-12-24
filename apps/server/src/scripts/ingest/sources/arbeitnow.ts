@@ -79,7 +79,9 @@ export async function fetchArbeitnow(): Promise<SourceFetchResult> {
         salaryCurrency: null,
         salaryPeriod: null,
         workSetup: typeof job.remote === 'boolean' ? (job.remote ? ('REMOTE' as WorkSetup) : ('ONSITE' as WorkSetup)) : null,
-        employmentType: mapEmploymentType(job.job_types)
+        employmentType: mapEmploymentType(job.job_types),
+        // `created_at` is a Unix timestamp in seconds.
+        postedAt: typeof job.created_at === 'number' ? new Date(job.created_at * 1000) : null
       }
     })
 

@@ -24,8 +24,9 @@ jobs:
     if: vars.INGEST_ENABLED != 'false'
     runs-on: ubuntu-latest
     # Manatal alone takes ~14 minutes to read (hundreds of 20-job pages at 1 request/second),
-    # so the whole run is ~20-25 minutes; this leaves headroom.
-    timeout-minutes: 45
+    # so the whole run is ~20-25 minutes, plus up to ~16 minutes of Headcount Labs stale checks
+    # (HEADCOUNTLABS_STALE_CHECKS_PER_RUN at 1 request/second); this leaves headroom.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
