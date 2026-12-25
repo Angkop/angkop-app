@@ -23,6 +23,19 @@ type CourseRow = {
   embedding: number[]
 }
 
+// free-programming-books only lists links to courses hosted elsewhere, so its courses are shown
+// under the site that hosts them ("youtube.com", "ocw.mit.edu") rather than the list's name.
+const HOST_LABELED_PROVIDERS = new Set(['free-programming-books'])
+
+export function displayProvider(provider: string, url: string): string {
+  if (!HOST_LABELED_PROVIDERS.has(provider)) return provider
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return provider
+  }
+}
+
 // Ingested courses first, then the fallback ones (the ML service's curated list, YouTube or
 // search link), without repeating a link, up to `limit`.
 export function mergeCourses(primary: Course[], fallback: Course[], limit = COURSES_PER_GAP): Course[] {
@@ -59,7 +72,7 @@ export function createCourseMatcher({
           embedding: row.embedding,
           item: {
             title: row.title,
-            provider: row.provider,
+            provider: displayProvider(row.provider, row.url),
             url: row.url,
             thumbnail: row.thumbnail,
             description: row.description

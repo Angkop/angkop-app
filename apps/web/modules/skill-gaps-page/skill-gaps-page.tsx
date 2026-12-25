@@ -107,16 +107,25 @@ export function SkillGapsPage() {
           <PaginationControls page={page} pageCount={pageCount} onChange={setPage} />
 
           <p className="text-xs text-muted-foreground">
-            Skills and occupations from{' '}
+            Courses and free textbooks from Microsoft Learn,{' '}
             <a
-              href="https://esco.ec.europa.eu"
+              href="https://github.com/EbookFoundation/free-programming-books"
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-2 hover:text-foreground"
             >
-              ESCO, European Commission
-            </a>
-            . Courses from Microsoft Learn and YouTube.
+              free-programming-books
+            </a>{' '}
+            (CC BY 4.0), OpenStax,{' '}
+            <a
+              href="https://open.umn.edu/opentextbooks"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              Open Textbook Library
+            </a>{' '}
+            (CC BY) and YouTube.
           </p>
         </div>
       )}

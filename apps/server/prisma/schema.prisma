@@ -79,9 +79,6 @@ model Skill {
   id         Int         @id @default(autoincrement())
   name       String      @unique
   category   String?
-  // Set for skills brought in from ESCO by `pnpm ingest:skills` (and for a user's skill whose
-  // name matches an ESCO one). Null for skills that only came from user profiles.
-  escoUri    String?     @unique
   deleted    Boolean     @default(false)
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
@@ -217,44 +214,39 @@ model UserPreference {
 }
 
 model Job {
-  id                  String                  @id
-  platformJobId       String
-  platform            String
-  title               String
-  company             String
-  description         String
-  requiredSkills      String[]
-  url                 String
-  embedding           Float[]
-  sourceName          String?
-  sourceUrl           String?
-  location            String?
-  salaryMin           Float?
-  salaryMax           Float?
+  id             String           @id
+  platformJobId  String
+  platform       String
+  title          String
+  company        String
+  description    String
+  requiredSkills String[]
+  url            String
+  embedding      Float[]
+  sourceName     String?
+  sourceUrl      String?
+  location       String?
+  salaryMin      Float?
+  salaryMax      Float?
   // ISO 4217 code (PHP, USD, ...), as quoted in the posting. Null when there is no salary.
-  salaryCurrency      String?
-  salaryPeriod        SalaryPeriod?
-  workSetup           WorkSetup?
-  employmentType      EmploymentType?
+  salaryCurrency String?
+  salaryPeriod   SalaryPeriod?
+  workSetup      WorkSetup?
+  employmentType EmploymentType?
   experienceLevel     CareerLevel?
   detectedLanguage    String?
-  // The ESCO occupation closest to this job's embedding, set at ingest
-  // (lib/occupation-match.ts). Null when nothing was close enough.
-  occupationId        Int?
-  occupation          Occupation?             @relation(fields: [occupationId], references: [id])
   descriptionSections JobDescriptionSection[]
-  interactions        Interaction[]
-  skillGaps           SkillGapRecord[]
-  savedBy             SavedJob[]
-  matchInsights       MatchInsight[]
-  deleted             Boolean                 @default(false)
-  createdAt           DateTime                @default(now())
-  updatedAt           DateTime                @updatedAt
+  interactions   Interaction[]
+  skillGaps      SkillGapRecord[]
+  savedBy        SavedJob[]
+  matchInsights  MatchInsight[]
+  deleted        Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@unique([platform, platformJobId])
   @@index([deleted, platform])
   @@index([deleted, sourceName])
-  @@index([occupationId])
   // Backs the title/company `contains` (case-insensitive) search in routes/jobs.ts — a
   // plain btree index can't serve an infix ILIKE, pg_trgm's GIN index can. Requires the
   // pg_trgm extension, which doesn't exist on a fresh Supabase DB by default — run
@@ -309,11 +301,11 @@ model SkillGapRecord {
   deleted    Boolean  @default(false)
   createdAt  DateTime @default(now())
 
+  @@index([userId, jobId, deleted])
   // Lets the createMany in skillGaps (queries.ts) use skipDuplicates instead of relying on
   // never being called twice for the same (userId, jobId, skill) - a recompute after a
   // cache miss shouldn't pile up repeat rows for skills that were already recorded.
   @@unique([userId, jobId, skill])
-  @@index([userId, jobId, deleted])
 }
 
 // "Why this is a match" dialog content — the algorithm's score breakdown plus Gemini's
@@ -322,28 +314,28 @@ model SkillGapRecord {
 // recomputed in place) whenever the user's skillsText changes, since the explanation and
 // matchingSkills/missingSkills are grounded in that snapshot.
 model MatchInsight {
-  id                  Int      @id @default(autoincrement())
-  userId              String
-  user                User     @relation(fields: [userId], references: [id])
-  jobId               String
-  job                 Job      @relation(fields: [jobId], references: [id])
-  semanticScore       Float
-  collaborativeScore  Float
-  hybridScore         Float
+  id                 Int      @id @default(autoincrement())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id])
+  jobId              String
+  job                Job      @relation(fields: [jobId], references: [id])
+  semanticScore      Float
+  collaborativeScore Float
+  hybridScore        Float
   // The concrete numbers behind each score, shown alongside the plain-language reasons.
   requiredSkillsCount Int
   interactionCount    Int
   collaborativeWeight Float
   // Plain-language, job-specific justifications for the two scores above — what a job
   // seeker actually wants ("you already know React"), not the algorithm's own vocabulary.
-  skillsReason        String
-  activityReason      String
-  matchingSkills      String[]
-  missingSkills       String[]
-  explanation         String
-  deleted             Boolean  @default(false)
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  skillsReason       String
+  activityReason     String
+  matchingSkills     String[]
+  missingSkills      String[]
+  explanation        String
+  deleted            Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   @@unique([userId, jobId])
 }
@@ -388,28 +380,8 @@ model SavedCourse {
   @@unique([userId, url])
 }
 
-// An ESCO occupation (https://esco.ec.europa.eu), synced by `pnpm ingest:skills`. Jobs are matched
-// to the closest one by embedding, and its essential skills fill in a job's sparse skill tags.
-model Occupation {
-  id              Int      @id @default(autoincrement())
-  escoUri         String   @unique
-  title           String
-  description     String
-  essentialSkills String[]
-  optionalSkills  String[]
-  embedding       Float[]
-  // When the sync last saw it in ESCO's list. Occupations not seen in a whole pass are
-  // soft-deleted at the end of that pass.
-  lastSeenAt      DateTime @default(now())
-  jobs            Job[]
-  deleted         Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([deleted])
-}
-
-// A course from a public catalog (Microsoft Learn), synced by `pnpm ingest:courses` and matched
+// A course or open textbook from a public catalog (Microsoft Learn, free-programming-books,
+// OpenStax, Open Textbook Library), synced by `pnpm ingest:courses` and matched
 // to skill gaps by embedding (lib/course-match.ts). Every row has a link the user can open.
 model Course {
   id              Int      @id @default(autoincrement())
@@ -421,6 +393,9 @@ model Course {
   thumbnail       String?
   // The catalog's own last-modified value, so unchanged courses aren't re-embedded.
   sourceUpdatedAt String?
+  // When the sync last saw it in its catalog. For a catalog read over several nights (Open
+  // Textbook Library), courses not seen in a whole pass are soft-deleted when the pass ends.
+  lastSeenAt      DateTime @default(now())
   embedding       Float[]
   deleted         Boolean  @default(false)
   createdAt       DateTime @default(now())

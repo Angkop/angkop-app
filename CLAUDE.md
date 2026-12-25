@@ -108,7 +108,7 @@ The weighting blends both signals, with collaborative signal gaining weight as i
 
 ### Skill Gap Detection
 ```
-required_skills = saved_jobs.requiredSkills   # source tags + skills found in the description + the job's ESCO occupation's essential skills
+required_skills = saved_jobs.requiredSkills   # source tags, topped up with known skill names found in the description
 for skill in required_skills:
     similarity = max(cosine(embed(skill), embed(user_skill)) for user_skill in user_skills)
     if similarity < 0.5: missing_skills.append(skill)          # ml/app/routers/skill_gap.py
@@ -165,14 +165,16 @@ Checked and not used: SmartRecruiters (its API's `robots.txt` disallows automate
 
 Future expansion is limited to adding more vetted public APIs to this list — it does not involve visiting or scraping additional third-party websites.
 
-## Skill, Occupation & Course Data Sources
+## Course Data Sources
 
-Vetted against the same criteria and synced by the same nightly workflow (`.github/workflows/ingest-jobs.yml`):
-1. **ESCO** (European Commission's skills and occupations classification, free public API, no key; credited on the Skill Gap page). `pnpm ingest:skills` syncs ~300 occupations a night (essential/optional skills, embedded title + description) into `Occupation`, and their skills into `Skill` (`escoUri` set). At ingest, each job is matched to its closest occupation by embedding (`lib/occupation-match.ts`), whose essential skills top up sparse `requiredSkills`. See `apps/server/src/scripts/skills/`.
-2. **Microsoft Learn Catalog API** (free, no key). `pnpm ingest:courses` syncs ~1,000 learning paths and courses into `Course`, each with its link; skill gaps are matched to them by embedding. Microsoft announced this endpoint's deprecation from June 2026 (replacement needs Entra ID); stored courses are kept if it stops. See `apps/server/src/scripts/courses/`.
-3. **YouTube Data API v3** (existing key): fallback course links from the ML service for skills no ingested course matches.
+Skill gaps are matched to courses by embedding (`apps/server/src/lib/course-match.ts`): each missing skill's embedding is compared with every stored course's title + description, the 3 closest above the threshold are shown, and the ML service's curated list / YouTube / search link fill in when nothing is close enough. `pnpm ingest:courses` keeps the `Course` table in sync, nightly in `.github/workflows/ingest-jobs.yml` (see `apps/server/src/scripts/courses/`). Every stored course has an https link. Vetted against the same criteria as the job sources:
+1. **Microsoft Learn Catalog API** (free, no key): ~5,500 learning paths, courses and modules, mostly tech. Microsoft announced this endpoint's deprecation from June 2026 (replacement needs Entra ID); stored courses are kept if it stops.
+2. **free-programming-books** (EbookFoundation, CC BY 4.0): ~1,300 free programming/CS courses from its English course list on GitHub; shown under the site that hosts each one.
+3. **OpenStax** (public CMS API): ~80 free textbooks — business, nursing, college success, science, math.
+4. **Open Textbook Library** (University of Minnesota; its license file permits all usage with CC BY attribution): ~2,000 open textbooks across every subject. Its robots.txt asks for 120 s between requests, so 10 pages are read per night (a full pass takes ~3 weeks, or one ~7-hour `--full` run).
+5. **YouTube Data API v3** (existing key): fallback from the ML service for skills nothing above matches.
 
-Checked and not used: Coursera's catalog API (its `robots.txt` disallows `/api/`), edX (partner credentials only, no affiliate use), Udemy (Affiliate API closed to new clients in 2025).
+All are credited on the Skill Gap page. Checked and not used: Coursera's catalog API (`robots.txt` disallows `/api/`), MIT Learn (terms forbid bulk download), edX (partner credentials only), Udemy (Affiliate API closed to new clients in 2025), OpenLearn (blocks automated requests), cs-video-courses (no license).
 
 ---
 
