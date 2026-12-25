@@ -10,6 +10,7 @@ import {
   COURSES_LOCK_TTL_SECONDS,
   MAX_CONSECUTIVE_EMBED_FAILURES
 } from './constants'
+import { withRetry } from '../ingest/retry'
 import type { CatalogCourse } from './microsoft-learn'
 
 export type CourseSource = {
@@ -193,7 +194,7 @@ export class IngestCoursesService {
         continue
       }
       try {
-        const embedding = needsEmbedding ? (await embed({ text: courseEmbeddingText(course) })).embedding : undefined
+        const embedding = needsEmbedding ? (await withRetry(() => embed({ text: courseEmbeddingText(course) }))).embedding : undefined
         if (embedding) stats.embedded++
         const fields = {
           title: course.title,

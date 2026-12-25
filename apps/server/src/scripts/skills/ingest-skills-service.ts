@@ -5,6 +5,7 @@ import { Prisma, type PrismaClient } from '@prisma/client'
 import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
 import { EMBEDDING_DIMENSIONS } from '@angkop/shared'
 import { sleep } from '../ingest/http'
+import { withRetry } from '../ingest/retry'
 import {
   ESCO_MAX_PAGES,
   ESCO_NEXT_PAGE_KEY,
@@ -231,7 +232,7 @@ export class IngestSkillsService {
       try {
         let embedding: number[] | undefined
         if (needsEmbedding) {
-          embedding = (await embed({ text: `${occupation.title}. ${occupation.description}` })).embedding
+          embedding = (await withRetry(() => embed({ text: `${occupation.title}. ${occupation.description}` }))).embedding
           stats.occupationsEmbedded++
         }
         const fields = {
