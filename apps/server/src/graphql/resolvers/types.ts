@@ -21,6 +21,7 @@ export type SavedJobWithJob = {
   tags: string[]
   interviewDate: Date | null
   createdAt: Date
+  updatedAt: Date
 }
 
 export type ProfileSkillInput = {

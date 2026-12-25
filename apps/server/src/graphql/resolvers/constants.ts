@@ -31,3 +31,8 @@ export const IN_PROGRESS_SAVED_JOB_STATUSES: ApplicationStatus[] = [
   'ONGOING_INTERVIEW',
   'INTERVIEWED'
 ]
+
+// A Pending or Applied job with no change for this long shows in the Applications page's Up next.
+export const STALE_SAVED_JOB_DAYS = 14
+export const DEFAULT_UP_NEXT_LIMIT = 2
+export const MAX_UP_NEXT_LIMIT = 5

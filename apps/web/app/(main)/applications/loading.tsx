@@ -4,7 +4,7 @@ import { ApplicationsSkeleton } from '@/modules/applications-page/components/app
 export default function Loading() {
   return (
     <div>
-      <PageHeader title="Applications" description="Track every saved job through your application process." />
+      <PageHeader title="Applications" description="Move each saved job from saved to offer. Drag a card by its handle to change its stage." />
       <ApplicationsSkeleton />
     </div>
   )

@@ -33,6 +33,7 @@ export function serializeSavedJob(savedJob: SavedJobWithJob, hybridScore = 0) {
     tags: savedJob.tags,
     interviewDate: savedJob.interviewDate ? savedJob.interviewDate.toISOString() : null,
     createdAt: savedJob.createdAt.toISOString(),
+    updatedAt: savedJob.updatedAt.toISOString(),
     hybridScore
   }
 }

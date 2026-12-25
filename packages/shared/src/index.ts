@@ -321,6 +321,8 @@ export type SavedJob = {
   tags: string[]
   interviewDate: string | null
   createdAt: string
+  // Last change to the status, tags or interview date: drives the "no update in N days" nudges.
+  updatedAt: string
   hybridScore: number
 }
 

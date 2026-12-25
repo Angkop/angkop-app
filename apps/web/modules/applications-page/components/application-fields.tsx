@@ -126,13 +126,13 @@ export function ApplicationActions({
           <Button
             variant='ghost'
             size='icon-sm'
-            aria-label={`View match details for ${savedJob.job.title}`}
-            onClick={() => handlers.onViewInsight(savedJob)}
+            aria-label={`View details for ${savedJob.job.title}`}
+            onClick={() => handlers.onOpen(savedJob.job.id)}
           >
             <Eye className='size-4' />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>View match details</TooltipContent>
+        <TooltipContent>View details</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -157,8 +157,7 @@ export function ApplicationActions({
         confirmLabel='Remove'
         isConfirming={pending.unsave}
         onConfirm={async () => {
-          await handlers.onUnsave(savedJob.job.id)
-          setConfirmUnsaveOpen(false)
+          if (await handlers.onUnsave(savedJob.job.id)) setConfirmUnsaveOpen(false)
         }}
       />
     </div>

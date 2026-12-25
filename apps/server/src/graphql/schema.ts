@@ -121,6 +121,8 @@ export const typeDefs = `#graphql
     tags: [String!]!
     interviewDate: String
     createdAt: String!
+    # Last change to the status, tags or interview date.
+    updatedAt: String!
     hybridScore: Float!
   }
 
@@ -141,6 +143,14 @@ export const typeDefs = `#graphql
     status: ApplicationDraftStatus!
     sentAt: String
     updatedAt: String!
+  }
+
+  # What the Applications page's "Up next" panel shows.
+  type SavedJobsUpNext {
+    # Interview dates from today on, soonest first.
+    upcomingInterviews: [SavedJob!]!
+    # Pending or Applied with no change in STALE_SAVED_JOB_DAYS days, oldest first.
+    needsAttention: [SavedJob!]!
   }
 
   type SendApplicationResult {
@@ -370,10 +380,17 @@ export const typeDefs = `#graphql
       page: Int
       pageSize: Int
       status: ApplicationStatus
+      # Any of these statuses: one board column covers several. Ignored when status is given.
+      statuses: [ApplicationStatus!]
+      # Matches the job title or company, case-insensitive.
+      search: String
       sortBy: SavedJobSortField
       sortDirection: SortDirection
     ): SavedJobPage!
     savedJobStats: SavedJobStats!
+    savedJobsUpNext(limit: Int): SavedJobsUpNext!
+    # One saved job by its job id, or null if it isn't saved. For the Applications page's sheet.
+    savedJob(jobId: ID!): SavedJob
     # The stored draft, or null. Never calls Gemini.
     applicationDraft(jobId: ID!): ApplicationDraft
     savedCourses: [SavedCourse!]!

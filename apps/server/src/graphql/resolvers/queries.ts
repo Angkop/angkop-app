@@ -23,7 +23,10 @@ import {
   MAX_JOB_MATCHES_PAGE_SIZE,
   MAX_SAVED_JOBS_PAGE_SIZE,
   MAX_SKILL_GAPS_PAGE_SIZE,
-  SAVED_JOB_JOB_SELECT
+  SAVED_JOB_JOB_SELECT,
+  STALE_SAVED_JOB_DAYS,
+  DEFAULT_UP_NEXT_LIMIT,
+  MAX_UP_NEXT_LIMIT
 } from './constants'
 import {
   computeHybridScoresByJobId,
@@ -59,6 +62,8 @@ type SavedJobsArgs = {
   page?: number | null
   pageSize?: number | null
   status?: ApplicationStatus | null
+  statuses?: ApplicationStatus[] | null
+  search?: string | null
   sortBy?: SavedJobSortField | null
   sortDirection?: SortDirection | null
 }
@@ -217,11 +222,26 @@ export const queryResolvers = {
   },
 
   savedJobs: async (_parent: unknown, args: SavedJobsArgs, context: GraphQLContext) => {
-    const where = {
+    const search = args.search?.trim()
+    const where: Prisma.SavedJobWhereInput = {
       userId: context.userId,
       deleted: false,
-      job: { deleted: false },
-      ...(args.status ? { status: args.status } : {})
+      job: {
+        deleted: false,
+        ...(search
+          ? {
+              OR: [
+                { title: { contains: search, mode: 'insensitive' } },
+                { company: { contains: search, mode: 'insensitive' } }
+              ]
+            }
+          : {})
+      },
+      ...(args.status
+        ? { status: args.status }
+        : args.statuses && args.statuses.length > 0
+          ? { status: { in: args.statuses } }
+          : {})
     }
 
     const page = Math.max(1, args.page ?? 1)
@@ -250,6 +270,46 @@ export const queryResolvers = {
       items: savedJobs.map((savedJob) => serializeSavedJob(savedJob, scoresByJobId.get(savedJob.jobId) ?? 0)),
       total
     }
+  },
+
+  // No hybrid scores: the panel doesn't show them, and skipping them keeps this query cheap.
+  savedJobsUpNext: async (_parent: unknown, args: { limit?: number | null }, context: GraphQLContext) => {
+    const take = Math.min(Math.max(1, args.limit ?? DEFAULT_UP_NEXT_LIMIT), MAX_UP_NEXT_LIMIT)
+    const baseWhere = { userId: context.userId, deleted: false, job: { deleted: false } }
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
+    const staleBefore = new Date(Date.now() - STALE_SAVED_JOB_DAYS * 24 * 60 * 60 * 1000)
+
+    const [upcoming, stale] = await Promise.all([
+      prisma.savedJob.findMany({
+        where: { ...baseWhere, interviewDate: { gte: startOfToday } },
+        include: { job: { select: SAVED_JOB_JOB_SELECT } },
+        orderBy: [{ interviewDate: 'asc' }, { id: 'asc' }],
+        take
+      }),
+      prisma.savedJob.findMany({
+        where: { ...baseWhere, status: { in: ['PENDING', 'APPLIED'] }, updatedAt: { lt: staleBefore } },
+        include: { job: { select: SAVED_JOB_JOB_SELECT } },
+        orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+        take
+      })
+    ])
+
+    return {
+      upcomingInterviews: upcoming.map((savedJob) => serializeSavedJob(savedJob)),
+      needsAttention: stale.map((savedJob) => serializeSavedJob(savedJob))
+    }
+  },
+
+  savedJob: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
+    const savedJob = await prisma.savedJob.findFirst({
+      where: { userId: context.userId, jobId: args.jobId, deleted: false, job: { deleted: false } },
+      include: { job: { select: SAVED_JOB_JOB_SELECT } }
+    })
+    if (!savedJob) return null
+    const interactionCount = await prisma.interaction.count({ where: { userId: context.userId, deleted: false } })
+    const scoresByJobId = await computeHybridScoresByJobId(context.userId, [savedJob.jobId], interactionCount)
+    return serializeSavedJob(savedJob, scoresByJobId.get(savedJob.jobId) ?? 0)
   },
 
   applicationDraft: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {

@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { SearchX } from 'lucide-react'
-import dynamic from 'next/dynamic'
-import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
-import { toast } from 'sonner'
-import { APPLICATION_STATUS_LABELS, type ApplicationStatus, type SavedJob } from '@angkop/shared'
+import Link from 'next/link'
+import { Briefcase, Columns3, List, SearchX } from 'lucide-react'
+import { useQuery } from '@apollo/client/react'
+import { APPLICATION_STATUS_LABELS } from '@angkop/shared'
 import { PageHeader } from '@/components/page-header'
 import { ErrorMessage } from '@/components/error-message'
 import { PaginationControls } from '@/components/pagination-controls'
@@ -13,300 +12,244 @@ import { ActiveFilters } from '@/components/common/active-filters'
 import { type DataTableSort } from '@/components/common/data-table'
 import { EmptyState } from '@/components/common/empty-state'
 import { FilterSelect } from '@/components/common/filter-select'
+import { SearchInput } from '@/components/common/form/search-input'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { useUrlFilters } from '@/hooks/use-url-filters'
-import { invalidateCachedFields } from '@/lib/job-cache'
-import { ApplicationStatsRow } from './components/application-stats-row'
-import { ApplicationsTable } from './components/applications-table'
+import { ApplicationFunnel } from './components/application-funnel'
 import { ApplicationsSkeleton } from './components/applications-skeleton'
-import { PAGE_SIZE, STATUS_OPTIONS } from './constants'
-import type { ApplicationRowPending } from './types'
+import { ApplicationsTable } from './components/applications-table'
+import { ApplicationsBoard } from './components/board/applications-board'
+import { ApplicationSheet, type SheetTab } from './components/sheet/application-sheet'
+import { UpNextPanel } from './components/up-next-panel'
+import { PAGE_SIZE, STATUS_OPTIONS, UP_NEXT_LIMIT, VIEW, type ApplicationsView } from './constants'
+import { useApplicationActions } from './hooks/use-application-actions'
+import { SAVED_JOBS_QUERY, SAVED_JOBS_UP_NEXT_QUERY, SAVED_JOB_STATS_QUERY } from './queries'
+import type { SavedJobsQueryResult, SavedJobsUpNextQueryResult, SavedJobStatsQueryResult } from './types'
 import { isApplicationStatus, isSavedJobSortField } from './utils'
-import {
-  ADD_TAG_MUTATION,
-  REMOVE_TAG_MUTATION,
-  SAVED_JOBS_QUERY,
-  SAVED_JOB_STATS_QUERY,
-  SET_INTERVIEW_DATE_MUTATION,
-  UNSAVE_JOB_MUTATION,
-  UPDATE_STATUS_MUTATION
-} from './queries'
-
-// Only needed once the user opens a job's match details, not on every applications load.
-const ApplicationInsightDialog = dynamic(
-  () => import('./components/application-insight-dialog').then((mod) => mod.ApplicationInsightDialog),
-  { ssr: false }
-)
-
-type SavedJobsQueryResult = {
-  savedJobs: { items: SavedJob[]; total: number }
-}
-
-type SavedJobStats = {
-  total: number
-  inProgress: number
-  upcomingInterviews: number
-  successful: number
-}
-
-type SavedJobStatsQueryResult = {
-  savedJobStats: SavedJobStats
-}
 
 const DEFAULT_SORT: DataTableSort = { key: 'SAVED_AT', direction: 'DESC' }
 
-const EMPTY_PENDING_STATE: ApplicationRowPending = {
-  status: false,
-  interviewDate: false,
-  removingTag: null,
-  unsave: false
-}
-
-export function ApplicationsPage() {
-  const apolloClient = useApolloClient()
-  // The status filter and page live in the URL, so they survive a refresh.
-  const filters = useUrlFilters()
-  const page = filters.page
-  const rawStatus = filters.getParam('status')
-  const status = rawStatus && isApplicationStatus(rawStatus) ? rawStatus : undefined
+// The list view: today's table, kept for people who prefer rows to a board.
+function ApplicationsList({
+  search,
+  page,
+  status,
+  onStatusFilterChange,
+  onPageChange,
+  actions
+}: {
+  search: string
+  page: number
+  status: ReturnType<typeof statusFromParam>
+  onStatusFilterChange: (next: string | undefined) => void
+  onPageChange: (page: number) => void
+  actions: ReturnType<typeof useApplicationActions>
+}) {
   const [sort, setSort] = useState<DataTableSort>(DEFAULT_SORT)
-  const [insightTarget, setInsightTarget] = useState<SavedJob | null>(null)
-  // Each card has five independently-triggerable mutations, and Apollo's mutation `loading`
-  // is shared across every row — keyed per-job state is what lets one job's tag edit stay
-  // disabled without freezing every other card's controls too.
-  const [pendingByJob, setPendingByJob] = useState<Record<string, ApplicationRowPending>>({})
-
-  function getPending(jobId: string): ApplicationRowPending {
-    return pendingByJob[jobId] ?? EMPTY_PENDING_STATE
-  }
-
-  function setPendingField<K extends keyof ApplicationRowPending>(
-    jobId: string,
-    field: K,
-    value: ApplicationRowPending[K]
-  ) {
-    setPendingByJob((prev) => ({
-      ...prev,
-      [jobId]: { ...(prev[jobId] ?? EMPTY_PENDING_STATE), [field]: value }
-    }))
-  }
-
-  // cache-and-network, not the default cache-first — saving a job happens from Listings
-  // or Matches, not this page, so a cached result here would otherwise keep showing the
-  // list from before that save until the user hard-refreshes.
   const { data, loading, error, refetch } = useQuery<SavedJobsQueryResult>(SAVED_JOBS_QUERY, {
     variables: {
       page,
       pageSize: PAGE_SIZE,
       status,
+      search: search || undefined,
       sortBy: isSavedJobSortField(sort.key) ? sort.key : undefined,
       sortDirection: sort.direction
     },
     fetchPolicy: 'cache-and-network'
   })
-  const {
-    data: statsData,
-    loading: statsLoading,
-    refetch: refetchStats
-  } = useQuery<SavedJobStatsQueryResult>(SAVED_JOB_STATS_QUERY, {
-    fetchPolicy: 'cache-and-network'
-  })
-
-  const [updateStatus] = useMutation(UPDATE_STATUS_MUTATION)
-  const [setInterviewDate] = useMutation(SET_INTERVIEW_DATE_MUTATION)
-  const [addTag] = useMutation(ADD_TAG_MUTATION)
-  const [removeTag] = useMutation(REMOVE_TAG_MUTATION)
-  const [unsaveJob] = useMutation(UNSAVE_JOB_MUTATION)
-
-  const pageItems = data?.savedJobs.items ?? []
   const total = data?.savedJobs.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const stats = statsData?.savedJobStats
 
-  function handleSortChange(next: DataTableSort) {
-    setSort(next)
-    filters.goToPage(1)
+  if (error && !data) {
+    return (
+      <ErrorMessage onRetry={refetch} retryLabel='Reload Applications'>
+        Could not load applications: {error.message}
+      </ErrorMessage>
+    )
   }
 
-  function handleStatusFilterChange(next: string | undefined) {
-    filters.setFilter('status', next)
+  return (
+    <div className='flex flex-col gap-3'>
+      <div className='flex items-center justify-between gap-3'>
+        <FilterSelect
+          label='Status'
+          multiple={false}
+          options={STATUS_OPTIONS}
+          value={status ? [status] : []}
+          onValueChange={(next) => onStatusFilterChange(next[0])}
+        />
+        <p className='text-xs text-muted-foreground'>
+          {total} application{total === 1 ? '' : 's'}
+        </p>
+      </div>
+      <ActiveFilters
+        filters={
+          status
+            ? [
+                {
+                  key: 'status',
+                  label: `Status: ${APPLICATION_STATUS_LABELS[status]}`,
+                  onRemove: () => onStatusFilterChange(undefined)
+                }
+              ]
+            : []
+        }
+        onClearAll={() => onStatusFilterChange(undefined)}
+      />
+      <ApplicationsTable
+        rows={data?.savedJobs.items ?? []}
+        isLoading={loading && !data}
+        emptyState={
+          <EmptyState
+            icon={SearchX}
+            title='No applications match'
+            description='Try another status or search, or clear the filters to see every application.'
+          />
+        }
+        sort={sort}
+        onSortChange={(next) => {
+          setSort(next)
+          onPageChange(1)
+        }}
+        handlers={actions.handlers}
+        getPending={actions.getPending}
+      />
+      <PaginationControls page={page} pageCount={pageCount} onChange={onPageChange} />
+    </div>
+  )
+}
+
+function statusFromParam(raw: string | null) {
+  return raw && isApplicationStatus(raw) ? raw : undefined
+}
+
+export function ApplicationsPage() {
+  // The view, search, status filter and page live in the URL, so they survive a refresh.
+  const filters = useUrlFilters()
+  const view: ApplicationsView = filters.getParam('view') === VIEW.LIST ? VIEW.LIST : VIEW.BOARD
+  const status = statusFromParam(filters.getParam('status'))
+  const search = filters.appliedSearch.trim()
+
+  const [openJobId, setOpenJobId] = useState<string | null>(null)
+  const [sheetTab, setSheetTab] = useState<SheetTab>('details')
+
+  function openSheet(jobId: string) {
+    setSheetTab('details')
+    setOpenJobId(jobId)
   }
 
-  async function handleStatusChange(jobId: string, newStatus: ApplicationStatus) {
-    setPendingField(jobId, 'status', true)
-    try {
-      await updateStatus({ variables: { jobId, status: newStatus } })
-      // The mutation's own response already updates this row's status everywhere it's
-      // cached (Apollo normalizes by SavedJob.id) - an unfiltered view just reflects the
-      // new value in place. A status filter is the one case a list refetch still earns
-      // its keep: the row may no longer belong in the current filtered page at all, and
-      // only the server knows what should replace it.
-      // allSettled: the status is already saved, so a failed refresh must not read as a failed
-      // update. The list and stats keep their current values until the next load.
-      await Promise.allSettled([
-        status ? refetch() : Promise.resolve(),
-        refetchStats()
-      ])
-      toast.success(`Status updated to ${APPLICATION_STATUS_LABELS[newStatus]}`)
-    } catch (error) {
-      toast.error('Could not update status', {
-        description: error instanceof Error ? error.message : undefined
-      })
-    } finally {
-      setPendingField(jobId, 'status', false)
+  const actions = useApplicationActions({ onOpen: openSheet })
+
+  const stats = useQuery<SavedJobStatsQueryResult>(SAVED_JOB_STATS_QUERY, { fetchPolicy: 'cache-and-network' })
+  const upNext = useQuery<SavedJobsUpNextQueryResult>(SAVED_JOBS_UP_NEXT_QUERY, {
+    variables: { limit: UP_NEXT_LIMIT },
+    fetchPolicy: 'cache-and-network'
+  })
+  const statsData = stats.data?.savedJobStats
+
+  function renderBody() {
+    if (stats.loading && !statsData) return <ApplicationsSkeleton />
+    if (stats.error && !statsData) {
+      return (
+        <ErrorMessage onRetry={stats.refetch} retryLabel='Reload Applications'>
+          Could not load applications: {stats.error.message}
+        </ErrorMessage>
+      )
     }
-  }
-
-  async function handleInterviewDateChange(jobId: string, interviewDate: string) {
-    setPendingField(jobId, 'interviewDate', true)
-    try {
-      await setInterviewDate({ variables: { jobId, interviewDate: interviewDate || null } })
-      // interviewDate never changes which page or status filter a row belongs in - the
-      // mutation's own response already updates this row via Apollo's normalized cache.
-      // Only the (cheap, non-scoring) stats row needs a fresh read.
-      // Sorted by interview date, the row may move to another page, so the list is read again.
-      await Promise.allSettled([sort.key === 'INTERVIEW_DATE' ? refetch() : Promise.resolve(), refetchStats()])
-      toast.success(interviewDate ? 'Interview date saved' : 'Interview date cleared')
-    } catch (error) {
-      toast.error('Could not update interview date', {
-        description: error instanceof Error ? error.message : undefined
-      })
-    } finally {
-      setPendingField(jobId, 'interviewDate', false)
+    if (!statsData || statsData.total === 0) {
+      return (
+        <EmptyState
+          icon={Briefcase}
+          title='No saved jobs yet'
+          description='Save a job from your matches and it shows up here, ready to track from saved to offer.'
+          action={
+            <Link href='/matches' className={buttonVariants()}>
+              View Matches
+            </Link>
+          }
+        />
+      )
     }
-  }
 
-  async function handleAddTag(jobId: string, tag: string) {
-    try {
-      // Tags never affect list membership, page, or the stats row - the mutation's own
-      // response already updates this row via Apollo's normalized cache, so no follow-up
-      // network call is needed at all.
-      await addTag({ variables: { jobId, tag } })
-      toast.success(`Tag "${tag}" added`)
-    } catch (error) {
-      toast.error('Could not add tag', {
-        description: error instanceof Error ? error.message : undefined
-      })
-    }
-  }
+    return (
+      <div className='flex flex-col gap-6'>
+        <ApplicationFunnel stats={statsData} />
 
-  async function handleRemoveTag(jobId: string, tag: string) {
-    setPendingField(jobId, 'removingTag', tag)
-    try {
-      await removeTag({ variables: { jobId, tag } })
-      toast.success(`Tag "${tag}" removed`)
-    } catch (error) {
-      toast.error('Could not remove tag', {
-        description: error instanceof Error ? error.message : undefined
-      })
-    } finally {
-      setPendingField(jobId, 'removingTag', null)
-    }
-  }
+        {upNext.data ? (
+          <UpNextPanel
+            upcomingInterviews={upNext.data.savedJobsUpNext.upcomingInterviews}
+            needsAttention={upNext.data.savedJobsUpNext.needsAttention}
+            onOpen={openSheet}
+          />
+        ) : null}
 
-  async function handleUnsave(jobId: string) {
-    setPendingField(jobId, 'unsave', true)
-    try {
-      // Unlike the field edits above, this changes list membership and total count - a
-      // point cache update can't safely express "and the next row from the following page
-      // now belongs here instead" without asking the server, so this one keeps the refetch.
-      await unsaveJob({ variables: { jobId } })
-      await Promise.allSettled([refetch(), refetchStats()])
-      // This page refreshed its own list and stats above. Everything else that reads the saved
-      // set - the skill gap report, saved ids on Listings, the matches feed - is now stale.
-      invalidateCachedFields(apolloClient, ['jobMatches', 'savedJobIds', 'savedJobCount', 'skillGaps'])
-      toast.success('Removed from your applications')
-    } catch (unsaveError) {
-      toast.error('Could not remove this job', {
-        description: unsaveError instanceof Error ? unsaveError.message : undefined
-      })
-    } finally {
-      setPendingField(jobId, 'unsave', false)
-    }
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <SearchInput
+            value={filters.draftSearch}
+            onValueChange={filters.setDraftSearch}
+            placeholder='Search title or company'
+            aria-label='Search applications'
+            className='w-full sm:w-72'
+          />
+          <div className='flex items-center gap-1 rounded-lg bg-muted p-1' role='group' aria-label='Choose a view'>
+            <Button
+              variant='chip'
+              size='chip'
+              aria-pressed={view === VIEW.BOARD}
+              onClick={() => filters.setFilter('view', undefined)}
+            >
+              <Columns3 className='size-3.5' aria-hidden='true' />
+              Board
+            </Button>
+            <Button
+              variant='chip'
+              size='chip'
+              aria-pressed={view === VIEW.LIST}
+              onClick={() => filters.setFilter('view', VIEW.LIST)}
+            >
+              <List className='size-3.5' aria-hidden='true' />
+              List
+            </Button>
+          </div>
+        </div>
+
+        {view === VIEW.BOARD ? (
+          <ApplicationsBoard
+            search={search}
+            getPending={actions.getPending}
+            onOpen={openSheet}
+            onStatusChange={actions.handlers.onStatusChange}
+          />
+        ) : (
+          <ApplicationsList
+            search={search}
+            page={filters.page}
+            status={status}
+            onStatusFilterChange={(next) => filters.setFilter('status', next)}
+            onPageChange={filters.goToPage}
+            actions={actions}
+          />
+        )}
+      </div>
+    )
   }
 
   return (
     <div>
-      <PageHeader title="Applications" description="Track every saved job through your application process." />
-
-      {statsLoading && !statsData ? (
-        <ApplicationsSkeleton />
-      ) : error && !data ? (
-        <ErrorMessage onRetry={refetch} retryLabel="Reload Applications">
-          Could not load applications: {error.message}
-        </ErrorMessage>
-      ) : !stats || stats.total === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No saved jobs yet. Save a job from your matches to start tracking its status here.
-        </p>
-      ) : (
-        <div className="flex flex-col gap-6">
-          <ApplicationStatsRow stats={stats} />
-
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <FilterSelect
-                label="Status"
-                multiple={false}
-                options={STATUS_OPTIONS}
-                value={status ? [status] : []}
-                onValueChange={(next) => handleStatusFilterChange(next[0])}
-              />
-              <p className="text-xs text-muted-foreground">
-                {total} application{total === 1 ? '' : 's'}
-              </p>
-            </div>
-            <ActiveFilters
-              filters={
-                status
-                  ? [
-                      {
-                        key: 'status',
-                        label: `Status: ${APPLICATION_STATUS_LABELS[status]}`,
-                        onRemove: () => handleStatusFilterChange(undefined)
-                      }
-                    ]
-                  : []
-              }
-              onClearAll={() => handleStatusFilterChange(undefined)}
-            />
-          </div>
-
-          <ApplicationsTable
-            rows={pageItems}
-            isLoading={loading && !data}
-            emptyState={
-              <EmptyState
-                icon={SearchX}
-                title="No applications with this status"
-                description="Pick another status, or clear the filter to see every application."
-              />
-            }
-            sort={sort}
-            onSortChange={handleSortChange}
-            handlers={{
-              onStatusChange: handleStatusChange,
-              onInterviewDateChange: handleInterviewDateChange,
-              onAddTag: handleAddTag,
-              onRemoveTag: handleRemoveTag,
-              onUnsave: handleUnsave,
-              onViewInsight: setInsightTarget
-            }}
-            getPending={getPending}
-          />
-
-          <PaginationControls page={page} pageCount={pageCount} onChange={filters.goToPage} />
-        </div>
-      )}
-
-      {insightTarget ? (
-        <ApplicationInsightDialog
-          open={Boolean(insightTarget)}
-          onOpenChange={(open) => {
-            if (!open) setInsightTarget(null)
-          }}
-          savedJob={insightTarget}
-        />
-      ) : null}
+      <PageHeader
+        title='Applications'
+        description='Move each saved job from saved to offer. Drag a card by its handle to change its stage.'
+      />
+      {renderBody()}
+      <ApplicationSheet
+        jobId={openJobId}
+        tab={sheetTab}
+        onTabChange={setSheetTab}
+        onClose={() => setOpenJobId(null)}
+        handlers={actions.handlers}
+        getPending={actions.getPending}
+        onDraftSent={actions.refreshBoard}
+      />
     </div>
   )
 }
