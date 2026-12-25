@@ -90,6 +90,10 @@ export type IngestOptions = {
   // Replaces DAILY_NEW_JOBS_PER_SOURCE for this run, for a partial backfill (`--per-source=100`).
   // PH sources only.
   perSourceCap?: number
+  // One cap shared by all the PH sources for this run, instead of a cap each (`--ph-total=1800`).
+  // Split evenly, smallest feeds first, so what a small source can't fill passes on to bigger ones.
+  // Takes precedence over perSourceCap and --full for the PH sources.
+  phTotalCap?: number
   // Replaces DAILY_NEW_JOBS_INTERNATIONAL, the international sources' shared cap, for this run
   // (`--international=100`).
   internationalCap?: number
@@ -231,8 +235,31 @@ export class IngestJobsService {
       await this.deps.prisma.skill.findMany({ where: { deleted: false }, select: { name: true } })
     ).map((skill) => skill.name)
 
+    if (options.phTotalCap !== undefined) {
+      const ph = fetched
+        .filter((entry) => entry.source.scope === 'ph' && entry.result !== null)
+        .sort((a, b) => (a.result?.listings.length ?? 0) - (b.result?.listings.length ?? 0))
+      let phLeft = options.phTotalCap
+      const phShares = splitCap(phLeft, ph.length)
+      for (const [index, entry] of ph.entries()) {
+        if (entry.result === null) continue
+        const later = phShares.slice(index + 1).reduce((sum, share) => sum + share, 0)
+        const { status: sourceStatus, written } = await this.ingestSource(
+          entry.source,
+          entry.result.listings,
+          phLeft - later,
+          skillNames,
+          options,
+          stats
+        )
+        phLeft -= written
+        if (sourceStatus === 'partial') status = 'partial'
+      }
+    }
+
     const phCap = options.full ? Infinity : (options.perSourceCap ?? DAILY_NEW_JOBS_PER_SOURCE)
     for (const entry of fetched) {
+      if (options.phTotalCap !== undefined) break
       if (entry.result === null || entry.source.scope !== 'ph') continue
       const { status: sourceStatus } = await this.ingestSource(
         entry.source,

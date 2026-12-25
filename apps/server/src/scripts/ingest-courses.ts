@@ -6,6 +6,8 @@
 //   pnpm ingest:courses --dry-run                          fetch and report only — no writes, no embeddings
 //   pnpm ingest:courses --full                             read every Open Textbook Library page (~7 hours)
 //   pnpm ingest:courses --provider="Microsoft Learn"       one catalog only
+//   pnpm ingest:courses --cap="Microsoft Learn=1000"       take at most this many from a catalog this
+//                                                          run (repeatable; spread across the catalog)
 //
 // Catalogs: Microsoft Learn (courses, learning paths, modules), free-programming-books (CC BY 4.0),
 // OpenStax and Open Textbook Library (open textbooks, every subject). See scripts/courses/constants.ts.
@@ -63,6 +65,23 @@ const dryRun = process.argv.includes('--dry-run') || process.env.INGEST_DRY_RUN 
 const full = process.argv.includes('--full')
 const onlyProvider = process.argv.find((arg) => arg.startsWith('--provider='))?.slice('--provider='.length)
 
+// --cap="Provider=N", repeatable. Null when one is malformed.
+function parseCaps(): Record<string, number> | null {
+  const caps: Record<string, number> = {}
+  for (const arg of process.argv.filter((value) => value.startsWith('--cap='))) {
+    const raw = arg.slice('--cap='.length)
+    const split = raw.lastIndexOf('=')
+    const provider = raw.slice(0, split)
+    const count = Number(raw.slice(split + 1))
+    if (split <= 0 || !Number.isInteger(count) || count < 0) {
+      logger.error(`--cap must look like --cap="Microsoft Learn=1000", got "${raw}"`)
+      return null
+    }
+    caps[provider] = count
+  }
+  return caps
+}
+
 async function main() {
   if (process.env.INGEST_ENABLED === 'false') {
     logger.warn('Course ingest is turned off (INGEST_ENABLED=false)')
@@ -73,8 +92,19 @@ async function main() {
     process.exitCode = 1
     return
   }
+  const caps = parseCaps()
+  if (caps === null) {
+    process.exitCode = 1
+    return
+  }
+  const unknown = Object.keys(caps).filter((provider) => !SOURCES.some((source) => source.provider === provider))
+  if (unknown.length > 0) {
+    logger.error(`Unknown --cap provider "${unknown.join('", "')}"`)
+    process.exitCode = 1
+    return
+  }
   const service = new IngestCoursesService({ prisma, redis, logger, embed, sources: SOURCES })
-  const { status } = await service.execute({ dryRun, full, onlyProvider })
+  const { status } = await service.execute({ dryRun, full, onlyProvider, caps })
   if (status === 'failed' || status === 'partial') process.exitCode = 1
 }
 

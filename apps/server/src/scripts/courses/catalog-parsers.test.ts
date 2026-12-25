@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { displayProvider } from '../../lib/course-match'
 import { parseFreeProgrammingBooks } from './free-programming-books'
+import { pickEvenly } from './ingest-courses-service'
 import { parseMicrosoftLearnCatalog } from './microsoft-learn'
 import { parseOpenTextbookLibraryPage } from './open-textbook-library'
 import { parseOpenStaxBooks } from './openstax'
@@ -110,4 +111,10 @@ test('cleanCourseUrl rejects anything that is not https and drops tracking param
 test('free-programming-books courses are labelled with the site that hosts them', () => {
   assert.equal(displayProvider('free-programming-books', 'https://www.youtube.com/playlist?list=abc'), 'youtube.com')
   assert.equal(displayProvider('OpenStax', 'https://openstax.org/details/books/x'), 'OpenStax')
+})
+
+test('pickEvenly spreads a capped share across the whole list', () => {
+  assert.deepEqual(pickEvenly([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 3), [0, 3, 6])
+  assert.deepEqual(pickEvenly([1, 2], 5), [1, 2])
+  assert.deepEqual(pickEvenly([1, 2], 0), [])
 })

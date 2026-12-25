@@ -12,6 +12,7 @@
 //   pnpm ingest:jobs --full                 ignore every cap (backfill)
 //   pnpm ingest:jobs --per-source=100       a different PH per-source cap for this run
 //   pnpm ingest:jobs --international=100    a different shared international cap for this run
+//   pnpm ingest:jobs --ph-total=1800        one cap shared by all PH sources for this run
 //   pnpm ingest:international               international only, 100 listings (one-off backfill)
 //
 // INGEST_DRY_RUN=true is the same as --dry-run; INGEST_ENABLED=false turns the run off.
@@ -54,7 +55,8 @@ async function main() {
   }
   const perSourceCap = parseCap('per-source')
   const internationalCap = parseCap('international')
-  if (perSourceCap === null || internationalCap === null) {
+  const phTotalCap = parseCap('ph-total')
+  if (perSourceCap === null || internationalCap === null || phTotalCap === null) {
     process.exitCode = 1
     return
   }
@@ -83,7 +85,8 @@ async function main() {
     onlyScope,
     full,
     perSourceCap,
-    internationalCap
+    internationalCap,
+    phTotalCap
   })
   // A skipped run (another one holds the lock) is not a failure; anything that went wrong is,
   // so the workflow run shows up red.

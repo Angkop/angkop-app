@@ -30,6 +30,19 @@ export type IngestCoursesOptions = {
   full?: boolean
   // Limits the run to one catalog (its provider name).
   onlyProvider?: string
+  // The most courses to take from a catalog in this run, by provider name. A whole catalog takes
+  // its share spread evenly across its list (so every topic is represented, not just the first
+  // ones); a paged catalog stops reading once it has this many.
+  caps?: Record<string, number>
+}
+
+// `count` items spread evenly across the list, keeping their order.
+export function pickEvenly<T>(items: T[], count: number): T[] {
+  if (count >= items.length) return items
+  if (count <= 0) return []
+  const picked: T[] = []
+  for (let index = 0; index < count; index++) picked.push(items[Math.floor((index * items.length) / count)])
+  return picked
 }
 
 export type IngestCoursesStats = {
@@ -131,7 +144,10 @@ export class IngestCoursesService {
     }
     logger.info({ provider: source.provider, fetched: courses.length }, 'Course catalog fetched')
 
-    const status = await this.writeCourses(source.provider, courses, options.dryRun, stats)
+    // Removal below still judges against the whole catalog, so a cap never removes anything.
+    const cap = options.caps?.[source.provider]
+    const toWrite = cap === undefined ? courses : pickEvenly(courses, cap)
+    const status = await this.writeCourses(source.provider, toWrite, options.dryRun, stats)
     if (status !== 'ok' || options.dryRun) return status
 
     // Removal only trusts a catalog that looks whole and a run that got through all of it.
@@ -177,10 +193,11 @@ export class IngestCoursesService {
 
     // A dry run reads one page to show what would be written.
     const budget = options.dryRun ? 1 : options.full ? Infinity : source.pagesPerRun
+    let remaining = options.caps?.[source.provider] ?? Infinity
     let page = startPage
     let passComplete = false
     let status: SourceStatus = 'ok'
-    while (page - startPage < budget) {
+    while (page - startPage < budget && remaining > 0) {
       if (page > startPage) await sleep(source.pageGapMs)
       let result: { courses: CatalogCourse[]; totalPages: number }
       try {
@@ -191,7 +208,9 @@ export class IngestCoursesService {
         status = page === startPage ? 'failed' : 'partial'
         break
       }
-      const pageStatus = await this.writeCourses(source.provider, result.courses, options.dryRun, stats)
+      const pageCourses = result.courses.slice(0, remaining)
+      remaining -= pageCourses.length
+      const pageStatus = await this.writeCourses(source.provider, pageCourses, options.dryRun, stats)
       if (pageStatus !== 'ok') {
         status = 'partial'
         break
