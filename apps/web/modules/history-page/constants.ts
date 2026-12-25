@@ -2,7 +2,8 @@ import type { InteractionEventType, JourneyMilestoneKind } from '@angkop/shared'
 import { Bookmark, Eye, Send, Target, UserCheck, UserPlus, XCircle, type LucideIcon } from 'lucide-react'
 
 export const PAGE_SIZE = 20
-export const LOADING_ROWS = 5
+export const LOADING_DAYS = 2
+export const LOADING_ROWS = 3
 
 export const EVENT_TYPE_ICONS: Record<InteractionEventType, LucideIcon> = {
   view: Eye,

@@ -12,7 +12,7 @@ import { NavLink } from '@/components/nav-link'
 import { PageHeader } from '@/components/page-header'
 import { PaginationControls } from '@/components/pagination-controls'
 import { buttonVariants } from '@/components/ui/button'
-import { HistoryList } from './components/history-list'
+import { ActivityChangelog } from './components/activity-changelog'
 import { HistoryRowsSkeleton, JourneySkeleton } from './components/history-skeleton'
 import { JourneyRoadmap } from './components/journey-roadmap'
 import { PAGE_SIZE } from './constants'
@@ -136,7 +136,7 @@ export function HistoryPage() {
           )
         ) : (
           <>
-            <HistoryList items={items} />
+            <ActivityChangelog items={items} />
             <PaginationControls
               page={filters.page}
               pageCount={pageCount}
