@@ -7,7 +7,7 @@ export const WIDE_PAGE_PATHS = ['/dashboard', '/matches', '/applications', '/his
 // Profile isn't a nav link — it opens as a side sheet from the Account button in AppShell's
 // header (see modules/profile-page/profile-sheet.tsx), not from the top-level nav.
 export const NAV_LINKS = [
-  { href: '/dashboard', label: 'Job Feed', icon: LayoutDashboard, solidIcon: false },
+  { href: '/dashboard', label: 'Home', icon: LayoutDashboard, solidIcon: false },
   { href: '/matches', label: 'Matches', icon: ListChecks, solidIcon: false },
   { href: '/listings', label: 'Jobs', icon: Briefcase, solidIcon: false },
   { href: '/skill-gaps', label: 'Skill Gaps', icon: Target, solidIcon: false },
