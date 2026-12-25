@@ -3,8 +3,7 @@ import { Router } from 'express'
 import { prisma } from '../lib/prisma'
 import { getOrSetMatchScoreComponents } from '../lib/redis'
 import { recommend } from '../lib/ml-client'
-
-const DEMO_USER_ID = 'demo-user-1'
+import { requireAuth } from '../middleware/authenticate'
 
 // A user with no stored embedding yet (no completed onboarding) scores against a neutral
 // zero vector instead of re-embedding text on every overlay request - see the equivalent
@@ -13,18 +12,21 @@ const ZERO_EMBEDDING: number[] = new Array(EMBEDDING_DIMENSIONS).fill(0)
 
 export const matchScoreRouter = Router()
 
-// Used by the browser extension's overlay, which isn't behind the dashboard's Google
-// sign-in — mirrors the scoring logic in the jobMatches GraphQL resolver for a single job.
-matchScoreRouter.get('/:jobId', async (req, res) => {
-  const userId = typeof req.query.userId === 'string' ? req.query.userId : DEMO_USER_ID
-  const job = await prisma.job.findFirst({ where: { id: req.params.jobId, deleted: false } })
+// Used by the browser extension's overlay, which sends the signed-in user's Supabase JWT —
+// mirrors the scoring logic in the jobMatches GraphQL resolver for a single job. The user comes
+// from the verified token only, so nobody can read another user's score.
+matchScoreRouter.get('/:jobId', requireAuth, async (req, res) => {
+  const userId = res.locals.userId as string
+  // Express types a param as string | string[] once middleware sits before the handler.
+  const jobId = String(req.params.jobId)
+  const job = await prisma.job.findFirst({ where: { id: jobId, deleted: false } })
   if (!job) {
-    res.status(404).json({ error: `Unknown jobId ${req.params.jobId}` })
+    res.status(404).json({ error: `Unknown jobId ${jobId}` })
     return
   }
 
   const [profile, interactionCount] = await Promise.all([
-    prisma.userProfile.findUnique({ where: { userId } }),
+    prisma.userProfile.findFirst({ where: { userId, deleted: false } }),
     prisma.interaction.count({ where: { userId, deleted: false } })
   ])
 

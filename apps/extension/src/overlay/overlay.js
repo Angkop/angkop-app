@@ -67,4 +67,34 @@ function angkopRenderOverlay(hybridScore, handlers) {
   document.body.appendChild(container)
 }
 
+// Shown when there is no signed-in session: scores are personal, so there is nothing to show
+// until the user signs in on the dashboard.
+function angkopRenderSignedOutOverlay() {
+  const existing = document.getElementById('angkop-match-overlay')
+  if (existing) existing.remove()
+
+  const container = document.createElement('div')
+  container.id = 'angkop-match-overlay'
+  container.style.cssText = [
+    'position: fixed', 'top: 16px', 'right: 16px', 'z-index: 999999',
+    'background: #fff', 'color: #111', 'font-family: system-ui, sans-serif',
+    'padding: 12px 14px', 'border-radius: 12px', 'box-shadow: 0 4px 16px rgba(0,0,0,0.18)',
+    'display: flex', 'flex-direction: column', 'gap: 6px', 'max-width: 240px',
+    'border: 1px solid rgba(0,0,0,0.08)'
+  ].join(';')
+
+  const titleEl = document.createElement('div')
+  titleEl.textContent = 'Angkop Match Score'
+  titleEl.style.cssText = 'font-size:11px; text-transform:uppercase; letter-spacing:0.04em; color:#888;'
+
+  const messageEl = document.createElement('div')
+  messageEl.textContent = 'Sign in to Angkop to see how well this job matches your profile.'
+  messageEl.style.cssText = 'font-size:13px; color:#444; line-height:1.4;'
+
+  container.appendChild(titleEl)
+  container.appendChild(messageEl)
+  document.body.appendChild(container)
+}
+
 window.angkopRenderOverlay = angkopRenderOverlay
+window.angkopRenderSignedOutOverlay = angkopRenderSignedOutOverlay

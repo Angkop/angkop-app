@@ -186,9 +186,11 @@ simultaneously — a second layer of protection against the same problem.
   same `Interaction('save')` event `logInteraction` would, so the NCF signal isn't lost —
   only the dashboard's Save button goes through it, though; the extension's Save (via
   `POST /api/events` below) still only logs an `Interaction`, not a `SavedJob`.
-- **REST**: `POST /api/events` (interaction logging — used by the extension, which isn't
-  behind the dashboard's JWT flow) and `GET /api/match-score/:jobId` (single-job score
-  lookup, also for the extension's overlay).
+- **REST**: `POST /api/events` (interaction logging) and `GET /api/match-score/:jobId`
+  (single-job score lookup), both for the extension's overlay. Both sit behind `requireAuth`:
+  the extension reads the signed-in user's Supabase access token from the Angkop page's
+  `localStorage` (`angkop_session_token`) and sends it as `Authorization: Bearer`. The user
+  always comes from the verified token, never from the request body or query string.
 - **CORS**: permissive (`cors()`, no origin restriction) — a deliberate MVP simplification
   so `/api/events` can accept requests from whatever origin a job platform's content
   script runs on, not just the dashboard. Flagged as needing lockdown before any real

@@ -26,9 +26,9 @@ export async function verifySupabaseToken(token: string): Promise<VerifiedSupaba
 }
 
 // For REST routes (the GraphQL endpoint verifies the token inline in its own context
-// function instead). Dashboard-only endpoints — unlike the extension-facing routers in
-// routes/, which trust a client-supplied userId — so this is the only place in routes/
-// that needs a real session.
+// function instead): the dashboard's resume upload and the extension's /api/events and
+// /api/match-score. Sets res.locals.userId from the verified token, so a route must never
+// read a userId from the request itself.
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization
   if (!header?.startsWith('Bearer ')) {
