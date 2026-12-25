@@ -34,7 +34,7 @@ Standard: **react-hook-form + zod** (`@hookform/resolvers/zod`).
 - Success toasts are factual and specific ("Status updated to Applied"), not "Success".
 - After a mutation, refresh everything that shows the changed data: the list, the detail view and any stats query. Use `refetchQueries` or a cache update. Skipping one leaves stale data on screen.
 - Apollo does not know a profile edit makes scores stale. After a mutation that changes the profile, evict `jobMatches`, `jobMatchBreakdown`, `jobMatchExplanation`, `savedJobs` and `skillGaps` (see `persist` in `hooks/use-profile-editor.ts`) so the next read goes to the network. Do the same for any new query derived from data a mutation changes.
-- The one primary button goes loading and non-interactive the moment it is pressed, so nothing double-submits. For confirmations pass the mutation's `loading` to `ConfirmDialog`'s `isConfirming`.
+- The one primary button goes loading and non-interactive the moment it is pressed, so nothing double-submits. Pass the mutation's `loading` to `Button`'s `isLoading` (it disables the button and a spinner replaces the label). Do not swap the label for "Saving…" text or render `Loader2` by hand. For confirmations pass it to `ConfirmDialog`'s `isConfirming`.
 - Destructive actions confirm first through `ConfirmDialog` and name what will be affected.
 - Gmail sending is consent-gated: never send an AI draft without the explicit approval step (see CLAUDE.md).
 
@@ -48,7 +48,9 @@ Standard: **react-hook-form + zod** (`@hookform/resolvers/zod`).
 
 ## Loading and empty states
 
-- Skeleton for a whole page or content area. Spinner only inside a button or modal.
+- Skeleton for a whole page or content area. Spinner only inside a button or modal (`Button isLoading`).
+- A skeleton mirrors the layout it stands in for: one placeholder per piece of content, inside the same card borders and sections (see `ProfileSkeleton`, `SkillGapsSkeleton`). Build it from `components/ui/skeleton.tsx`, not hand-rolled `animate-pulse` divs. `LoadingSkeleton` is only for plain lists of uniform rows.
+- Pair a route's `loading.tsx` with the module's own skeleton so the first paint and the client-side load look the same.
 - Do not use a full-page spinner where a skeleton belongs.
 - Every empty state says why it is empty and what the user can do next.
 - Errors from queries show `ErrorMessage` with a retry, not a blank area.

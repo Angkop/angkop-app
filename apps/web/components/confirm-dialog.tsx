@@ -14,7 +14,6 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
-  confirmingLabel,
   cancelLabel = 'Cancel',
   confirmVariant = 'destructive',
   isConfirming = false,
@@ -25,8 +24,6 @@ export function ConfirmDialog({
   title: string
   description: string
   confirmLabel?: string
-  // Shown on the confirm button while isConfirming is true — defaults to confirmLabel + "…"
-  confirmingLabel?: string
   cancelLabel?: string
   confirmVariant?: ButtonProps['variant']
   // When the caller's onConfirm kicks off a mutation, pass its `loading` flag here so the
@@ -42,8 +39,8 @@ export function ConfirmDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isConfirming}>
             {cancelLabel}
           </Button>
-          <Button variant={confirmVariant} onClick={onConfirm} disabled={isConfirming}>
-            {isConfirming ? (confirmingLabel ?? `${confirmLabel}…`) : confirmLabel}
+          <Button variant={confirmVariant} onClick={onConfirm} isLoading={isConfirming}>
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

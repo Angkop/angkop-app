@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@apollo/client/react'
-import { Archive, Bookmark, Check, Loader2 } from 'lucide-react'
+import { Archive, Bookmark, Check } from 'lucide-react'
 import { DismissConfirm } from '@/components/dismiss-confirm'
 import { NavLink } from '@/components/nav-link'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -60,11 +60,11 @@ export function MatchActions({
           variant="secondary"
           size="sm"
           className="w-full"
-          disabled={isSaving}
+          isLoading={isSaving}
           onClick={() => triage.save(jobId)}
         >
-          {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Bookmark className="size-4" />}
-          {isSaving ? 'Saving…' : 'Save Job'}
+          <Bookmark className="size-4" />
+          Save Job
         </Button>
       )}
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Archive, Bookmark, Loader2 } from 'lucide-react'
+import { Archive, Bookmark } from 'lucide-react'
 import type { JobMatchSummary } from '@/lib/job-matches'
 import { DismissConfirm } from '@/components/dismiss-confirm'
 import { MatchScoreBadge } from '@/components/match-score-badge'
@@ -93,10 +93,10 @@ export function MatchCard({ job, score, onSave, onDismiss, isSaving = false, isD
                       variant="ghost"
                       size="icon-sm"
                       aria-label={isSaving ? 'Saving job' : 'Save job'}
-                      disabled={isSaving}
+                      isLoading={isSaving}
                       onClick={() => onSave(job.id)}
                     >
-                      {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Bookmark className="size-4" />}
+                      <Bookmark className="size-4" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>{isSaving ? 'Saving…' : 'Save job'}</TooltipContent>

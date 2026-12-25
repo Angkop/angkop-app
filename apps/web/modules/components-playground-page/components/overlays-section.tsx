@@ -85,7 +85,6 @@ export function OverlaysSection() {
           title='Remove Junior Frontend Engineer?'
           description='This removes the job from your saved list. Its tags and interview date go with it.'
           confirmLabel='Remove Job'
-          confirmingLabel='Removing…'
           isConfirming={isConfirming}
           onConfirm={confirmWithDelay}
         />

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Bookmark, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { PlaygroundSection, Variant } from './playground-section'
@@ -92,15 +92,14 @@ export function ButtonsSection() {
           ))}
         </div>
       </Variant>
-      <Variant label='Loading' usage={'disabled + <Loader2 className="animate-spin" />'}>
+      <Variant label='Loading' usage='isLoading'>
         <div className='flex flex-wrap gap-2'>
-          <Button disabled>
-            <Loader2 className='size-4 animate-spin' />
-            Saving…
+          <Button isLoading>Save Profile</Button>
+          <Button variant='outline' isLoading>
+            Reload Matches
           </Button>
-          <Button variant='outline' disabled>
-            <Loader2 className='size-4 animate-spin' />
-            Loading…
+          <Button variant='ghost' size='icon' aria-label='Save job' isLoading>
+            <Bookmark className='size-4' />
           </Button>
         </div>
       </Variant>

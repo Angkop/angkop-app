@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export const buttonVariants = cva(
@@ -32,10 +33,34 @@ export const buttonVariants = cva(
 )
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> &
-  VariantProps<typeof buttonVariants> & { ref?: React.Ref<HTMLButtonElement> }
+  VariantProps<typeof buttonVariants> & {
+    ref?: React.Ref<HTMLButtonElement>
+    // While true the button is disabled and a spinner replaces its label, so a pressed
+    // action can't be fired twice. The label stays laid out (transparent, so it keeps the width and the accessible name).
+    isLoading?: boolean
+  }
 
 // `ref` is destructured as a plain prop (React 19 no longer needs forwardRef for this) so
 // Radix's TooltipTrigger/DialogTrigger `asChild` can attach its own ref to the real <button>.
-export function Button({ className, variant, size, ref, ...props }: ButtonProps) {
-  return <button ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props} />
+export function Button({ className, variant, size, ref, isLoading = false, disabled, children, ...props }: ButtonProps) {
+  return (
+    <button
+      ref={ref}
+      className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
+      {...props}
+    >
+      {isLoading ? (
+        <>
+          <span className="inline-flex items-center gap-2 opacity-0">{children}</span>
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          </span>
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  )
 }

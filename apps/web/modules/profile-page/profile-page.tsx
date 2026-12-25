@@ -13,11 +13,11 @@ import { ProjectsFields } from '@/components/profile-fields/projects-fields'
 import { LanguagesFields } from '@/components/profile-fields/languages-fields'
 import { PreferencesFields } from '@/components/profile-fields/preferences-fields'
 import { StatStrip } from '@/components/stat-strip'
-import { LoadingSkeleton } from '@/components/loading-skeleton'
 import { ErrorMessage } from '@/components/error-message'
 import type { ProfileEditor } from '@/hooks/use-profile-editor'
 import { ProfileHeader } from './components/profile-header'
 import { ProfileFieldSection } from './components/profile-field-section'
+import { ProfileSkeleton } from './components/profile-skeleton'
 import { ProfileSections } from './components/profile-sections'
 import { APPLIED_JOB_COUNT_QUERY } from './queries'
 import type { AppliedJobCountQueryResult } from './types'
@@ -55,7 +55,7 @@ export function ProfilePage({
   const { data: appliedJobCountData } = useQuery<AppliedJobCountQueryResult>(APPLIED_JOB_COUNT_QUERY)
   const [isResumeDialogOpen, setIsResumeDialogOpen] = useState(false)
 
-  if (editor.loading) return <LoadingSkeleton rows={3} heightClassName="h-28" />
+  if (editor.loading) return <ProfileSkeleton />
   if (editor.error) {
     return (
       <ErrorMessage onRetry={editor.refetch} retryLabel="Reload Profile">

@@ -22,8 +22,8 @@ export function DismissConfirm({
         again.
       </p>
       <div className="flex gap-2">
-        <Button type="button" variant="destructive" size="sm" disabled={isDismissing} onClick={onConfirm}>
-          {isDismissing ? 'Dismissing…' : 'Dismiss Job'}
+        <Button type="button" variant="destructive" size="sm" isLoading={isDismissing} onClick={onConfirm}>
+          Dismiss Job
         </Button>
         <Button type="button" variant="ghost" size="sm" disabled={isDismissing} onClick={onCancel}>
           Keep Job

@@ -118,8 +118,8 @@ export function ProfileSheet({
               </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" onClick={handleSave} disabled={editor.isSaving}>
-                {editor.isSaving ? 'Saving…' : 'Save Profile'}
+              <Button type="button" onClick={handleSave} isLoading={editor.isSaving}>
+                Save Profile
               </Button>
               <Button type="button" variant="outline" onClick={handleCancelEdit} disabled={editor.isSaving}>
                 Cancel

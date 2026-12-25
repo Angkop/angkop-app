@@ -32,8 +32,8 @@ export function ErrorMessage({ children, onRetry, retryLabel }: { children: Reac
     <div className="flex flex-col items-start gap-2">
       <p className="text-sm text-destructive">{children}</p>
       {onRetry && retryLabel ? (
-        <Button type="button" variant="outline" size="sm" onClick={handleRetry} disabled={isRetrying}>
-          {isRetrying ? 'Loading…' : retryLabel}
+        <Button type="button" variant="outline" size="sm" onClick={handleRetry} isLoading={isRetrying}>
+          {retryLabel}
         </Button>
       ) : null}
     </div>

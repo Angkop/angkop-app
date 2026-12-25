@@ -47,9 +47,9 @@ export function OnboardingPage() {
             variant="ghost"
             size="sm"
             onClick={wizard.handleSkip}
-            disabled={wizard.isSaving}
+            isLoading={wizard.isSaving}
           >
-            {wizard.isSaving ? 'Saving…' : 'Skip onboarding'}
+            Skip onboarding
           </Button>
         </div>
 
@@ -91,8 +91,8 @@ export function OnboardingPage() {
               Back
             </Button>
             {wizard.step === STEPS.length - 1 ? (
-              <Button type="button" onClick={wizard.handleFinish} disabled={wizard.isSaving}>
-                {wizard.isSaving ? 'Saving…' : 'Finish setup'}
+              <Button type="button" onClick={wizard.handleFinish} isLoading={wizard.isSaving}>
+                Finish setup
                 <Check className="size-4" />
               </Button>
             ) : (

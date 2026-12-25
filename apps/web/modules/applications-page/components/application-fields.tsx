@@ -155,7 +155,6 @@ export function ApplicationActions({
         title='Remove this application?'
         description={`"${savedJob.job.title}" at ${savedJob.job.company} will be removed from your tracked applications, including its status, tags, and interview date.`}
         confirmLabel='Remove'
-        confirmingLabel='Removing…'
         isConfirming={pending.unsave}
         onConfirm={async () => {
           await handlers.onUnsave(savedJob.job.id)
