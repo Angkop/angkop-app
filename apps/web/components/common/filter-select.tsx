@@ -20,7 +20,8 @@ const LOADING_ROWS = 6
 // the search box finds the rest. Pass `onSearch` to filter on the server: the typed text goes
 // out debounced, `options` is expected to be the server's answer, and nothing is filtered here.
 // Selected values stay in the list even when the search no longer returns them, so an active
-// filter is always visible and easy to remove.
+// filter is always visible and easy to remove. Pass `searchable={false}` for a short, fixed list
+// (sources, work setups): it drops the search box and lists every option.
 export function FilterSelect({
   label,
   options,
@@ -33,6 +34,7 @@ export function FilterSelect({
   onSearch,
   isLoading = false,
   disabled = false,
+  searchable = true,
   className
 }: {
   label: string
@@ -46,6 +48,7 @@ export function FilterSelect({
   onSearch?: (query: string) => void
   isLoading?: boolean
   disabled?: boolean
+  searchable?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -63,7 +66,7 @@ export function FilterSelect({
 
   const matches =
     onSearch || !trimmedQuery ? options : options.filter((option) => option.label.toLowerCase().includes(trimmedQuery))
-  const limit = trimmedQuery ? MAX_SEARCH_RESULTS : visibleCount
+  const limit = !searchable ? matches.length : trimmedQuery ? MAX_SEARCH_RESULTS : visibleCount
   const shown = matches.slice(0, limit)
   const shownValues = new Set(shown.map((option) => option.value))
   const pinned = value
@@ -134,13 +137,16 @@ export function FilterSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent className='space-y-2 p-2'>
-        <SearchInput
-          value={query}
-          onValueChange={handleQueryChange}
-          placeholder={searchPlaceholder}
-          aria-label={`Search ${label}`}
-        />
-        <div className='max-h-60 overflow-y-auto'>
+        {searchable ? (
+          <SearchInput
+            value={query}
+            onValueChange={handleQueryChange}
+            placeholder={searchPlaceholder}
+            aria-label={`Search ${label}`}
+          />
+        ) : null}
+        {/* A fixed list shows every option at once; only a searchable one scrolls in a short box. */}
+        <div className={cn('overflow-y-auto', searchable ? 'max-h-60' : 'max-h-[70vh]')}>
           {isShowingLoading ? (
             <div className='space-y-1.5 p-1' role='status' aria-label='Loading options'>
               {Array.from({ length: LOADING_ROWS }, (_, index) => (

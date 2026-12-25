@@ -1,23 +1,26 @@
 import { Badge } from '@/components/ui/badge'
 import { Heading } from '@/components/common/typography'
 
+// `job-skill` is part of the extension's scraper contract (see listing-detail-page.tsx).
 export function SkillsList({ skills }: { skills: string[] }) {
   return (
-    <div className="mt-6 border-t border-border pt-4">
-      <Heading variant="subsection" className="mb-2">
-        Skills
+    <section aria-labelledby="listing-skills-heading">
+      <Heading as="h2" id="listing-skills-heading" variant="section" className="mb-3">
+        Skills this job asks for
       </Heading>
       {skills.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-1.5">
           {skills.map((skill) => (
-            <Badge key={skill} className="job-skill">
-              {skill}
-            </Badge>
+            <li key={skill} className="max-w-full">
+              <Badge className="job-skill max-w-full font-medium">
+                <span className="truncate">{skill}</span>
+              </Badge>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">No skills identified for this listing.</p>
+        <p className="text-sm text-muted-foreground">No skills were identified in this posting.</p>
       )}
-    </div>
+    </section>
   )
 }

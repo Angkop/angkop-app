@@ -1,24 +1,6 @@
-import { DESCRIPTION_CATEGORIES, SALARY_PERIOD_SUFFIXES, findDescriptionCategoryByHeading } from '@angkop/shared'
+import { DESCRIPTION_CATEGORIES, findDescriptionCategoryByHeading } from '@angkop/shared'
 import type { DescriptionCategory } from '@angkop/shared'
 import type { ListingDetail } from './types'
-
-// Most listings are Philippine jobs, and international sources always store their currency, so a
-// salary stored without one is read as pesos.
-const DEFAULT_SALARY_CURRENCY = 'PHP'
-
-export function formatSalaryRange(
-  listing: Pick<ListingDetail, 'salaryMin' | 'salaryMax' | 'salaryCurrency' | 'salaryPeriod'>
-): string | null {
-  const { salaryMin, salaryMax } = listing
-  if (salaryMin === null && salaryMax === null) return null
-  const currency = listing.salaryCurrency ?? DEFAULT_SALARY_CURRENCY
-  const period = listing.salaryPeriod
-  const format = (value: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value)
-  const suffix = period ? SALARY_PERIOD_SUFFIXES[period] : ''
-  if (salaryMin !== null && salaryMax !== null) return `${format(salaryMin)} - ${format(salaryMax)}${suffix}`
-  return `${format(salaryMin ?? salaryMax ?? 0)}${suffix}`
-}
 
 export type GroupedDescriptionSection = {
   value: string

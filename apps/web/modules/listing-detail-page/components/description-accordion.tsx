@@ -8,9 +8,17 @@ import { groupDescriptionSections } from '../utils'
 // even for a listing with nothing in it — opening it just shows why it's empty, instead of
 // the category disappearing (which made "not mentioned" indistinguishable from "wasn't
 // shown this item at all").
-export function DescriptionAccordion({ descriptionSections }: { descriptionSections: ListingDetail['descriptionSections'] }) {
+// `startCollapsed` opens nothing on arrival (the listing's own page); otherwise the first category
+// starts open.
+export function DescriptionAccordion({
+  descriptionSections,
+  startCollapsed = false
+}: {
+  descriptionSections: ListingDetail['descriptionSections']
+  startCollapsed?: boolean
+}) {
   const sections = groupDescriptionSections(descriptionSections)
-  const defaultOpenValues = sections.length > 0 ? [sections[0].value] : []
+  const defaultOpenValues = !startCollapsed && sections.length > 0 ? [sections[0].value] : []
 
   return (
     <Accordion type="multiple" defaultValue={defaultOpenValues} className="mt-4">

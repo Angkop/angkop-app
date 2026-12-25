@@ -1,3 +1,4 @@
+import type { CareerLevel, EmploymentType, SalaryPeriod, WorkSetup } from '@angkop/shared'
 import { API_URL } from '@/constants/api'
 
 export type ListingSummary = {
@@ -6,6 +7,16 @@ export type ListingSummary = {
   company: string
   requiredSkills: string[]
   sourceName: string
+  location: string | null
+  workSetup: WorkSetup | null
+  employmentType: EmploymentType | null
+  experienceLevel: CareerLevel | null
+  salaryMin: number | null
+  salaryMax: number | null
+  salaryCurrency: string | null
+  salaryPeriod: SalaryPeriod | null
+  // When Angkop ingested the posting (ISO string), not when the employer published it.
+  createdAt: string
 }
 
 export type ListingsPageResponse = {
@@ -21,6 +32,7 @@ export type GetListingsParams = {
   q?: string
   source?: string
   skill?: string
+  workSetup?: WorkSetup
 }
 
 export async function getListings(params: GetListingsParams = {}): Promise<ListingsPageResponse> {
@@ -30,6 +42,7 @@ export async function getListings(params: GetListingsParams = {}): Promise<Listi
   if (params.q) search.set('q', params.q)
   if (params.source) search.set('source', params.source)
   if (params.skill) search.set('skill', params.skill)
+  if (params.workSetup) search.set('workSetup', params.workSetup)
 
   // Listings only change when the nightly ingest runs, so a minute-old page is as good as a live
   // one - and every visitor asking for the same page shares one API call instead of each paying

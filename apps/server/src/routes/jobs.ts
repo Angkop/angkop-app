@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client'
+import { Prisma, WorkSetup } from '@prisma/client'
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
 import { detectMentionedLanguages } from '../lib/language-detection'
@@ -12,6 +12,12 @@ const DEFAULT_PAGE_SIZE = 12
 const MAX_PAGE_SIZE = 50
 const DEFAULT_SKILL_LIMIT = 10
 const MAX_SKILL_LIMIT = 50
+
+const WORK_SETUPS = new Set<string>(Object.values(WorkSetup))
+
+function parseWorkSetup(value: unknown): WorkSetup | undefined {
+  return typeof value === 'string' && WORK_SETUPS.has(value) ? (value as WorkSetup) : undefined
+}
 
 function parsePositiveInt(value: unknown, fallback: number, max: number): number {
   const parsed = typeof value === 'string' ? Number.parseInt(value, 10) : NaN
@@ -29,12 +35,14 @@ jobsRouter.get('/', async (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : ''
   const source = typeof req.query.source === 'string' ? req.query.source.trim() : ''
   const skill = typeof req.query.skill === 'string' ? req.query.skill.trim() : ''
+  const workSetup = parseWorkSetup(req.query.workSetup)
 
   const where: Prisma.JobWhereInput = {
     platform: 'angkop',
     deleted: false,
     sourceName: source || { not: null },
     ...(skill ? { requiredSkills: { has: skill } } : {}),
+    ...(workSetup ? { workSetup } : {}),
     ...(q
       ? {
           OR: [
@@ -57,7 +65,17 @@ jobsRouter.get('/', async (req, res) => {
         title: true,
         company: true,
         requiredSkills: true,
-        sourceName: true
+        sourceName: true,
+        // What a job seeker scans a list for before opening a posting.
+        location: true,
+        workSetup: true,
+        employmentType: true,
+        experienceLevel: true,
+        salaryMin: true,
+        salaryMax: true,
+        salaryCurrency: true,
+        salaryPeriod: true,
+        createdAt: true
       }
     }),
     prisma.job.count({ where })

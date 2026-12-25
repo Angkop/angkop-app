@@ -1,7 +1,7 @@
 import { Banknote, Briefcase, GraduationCap, Globe, MapPin } from 'lucide-react'
 import { CAREER_LEVEL_LABELS, EMPLOYMENT_TYPE_LABELS, WORK_SETUP_LABELS } from '@angkop/shared'
 import { cn } from '@/lib/utils'
-import { formatSalaryRange } from '../utils'
+import { formatSalaryRange } from '@/lib/salary'
 import type { ListingDetail } from '../types'
 
 export function ListingFacts({ listing }: { listing: ListingDetail }) {
