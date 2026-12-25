@@ -4,7 +4,8 @@ import type { Logger } from 'pino'
 import type { Prisma, PrismaClient } from '@prisma/client'
 import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
 import { detectExperienceLevel } from '../../lib/experience-detection'
-import { detectSkillsFromTaxonomy } from '../../lib/skill-detection'
+import { loadOccupationMatcher, type MatchedOccupation } from '../../lib/occupation-match'
+import { createSkillDetector } from '../../lib/skill-detection'
 import {
   ARBEITNOW_MAX_AGE_DAYS,
   ATS_STALE_MIN_FEED_SIZE,
@@ -121,16 +122,32 @@ type IngestDeps = {
   webUrl: string
 }
 
-// Tops up a source's own (often sparse) tags with skills mentioned in the free-text
-// description, instead of replacing them — the source's own tags are more reliable
-// when present. `skillNames` is the live Skill taxonomy, not a hardcoded list.
-function withSkillFallback(requiredSkills: string[], fullText: string, skillNames: string[]): string[] {
+// Built once per run and shared by every listing: the skill lookup over the live Skill table
+// (user profiles plus ESCO) and the ESCO occupation matcher.
+type ListingEnrichment = {
+  detectSkills: (text: string) => string[]
+  matchOccupation: (jobEmbedding: number[]) => MatchedOccupation | null
+}
+
+// Tops up a source's own (often sparse) tags instead of replacing them — the source's own tags
+// are more reliable when present. First with skills the description names (from the live Skill
+// taxonomy, not a hardcoded list), then with the essential skills of the job's ESCO occupation.
+export function withSkillFallback(
+  requiredSkills: string[],
+  detectedSkills: string[],
+  occupationSkills: string[]
+): string[] {
   if (requiredSkills.length >= MAX_REQUIRED_SKILLS) return requiredSkills
-  const existingLower = new Set(requiredSkills.map((skill) => skill.toLowerCase()))
-  const detected = detectSkillsFromTaxonomy(fullText, skillNames).filter(
-    (skill) => !existingLower.has(skill.toLowerCase())
-  )
-  return [...requiredSkills, ...detected].slice(0, MAX_REQUIRED_SKILLS)
+  const result = [...requiredSkills]
+  const seen = new Set(requiredSkills.map((skill) => skill.toLowerCase()))
+  for (const skill of [...detectedSkills, ...occupationSkills]) {
+    if (result.length >= MAX_REQUIRED_SKILLS) break
+    const key = skill.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(skill)
+  }
+  return result
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -225,11 +242,20 @@ export class IngestJobsService {
     await this.removeStaleJobs(staleIds, options.dryRun)
     stats.staleRemoved = staleIds.length
 
-    // Loaded once per run, not per listing: the canonical skill names job seekers have
-    // actually entered on their profiles, spanning whatever industries are on the platform.
-    const skillNames = (
-      await this.deps.prisma.skill.findMany({ where: { deleted: false }, select: { name: true } })
-    ).map((skill) => skill.name)
+    // Loaded once per run, not per listing: the skill names job seekers entered on their
+    // profiles (oldest first, so they lead) plus the ESCO vocabulary, and the ESCO occupations.
+    const [skills, matchOccupation] = await Promise.all([
+      this.deps.prisma.skill.findMany({
+        where: { deleted: false },
+        select: { name: true },
+        orderBy: { id: 'asc' }
+      }),
+      loadOccupationMatcher(this.deps.prisma)
+    ])
+    const enrichment: ListingEnrichment = {
+      detectSkills: createSkillDetector(skills.map((skill) => skill.name)),
+      matchOccupation
+    }
 
     const phCap = options.full ? Infinity : (options.perSourceCap ?? DAILY_NEW_JOBS_PER_SOURCE)
     for (const entry of fetched) {
@@ -238,7 +264,7 @@ export class IngestJobsService {
         entry.source,
         entry.result.listings,
         phCap,
-        skillNames,
+        enrichment,
         options,
         stats
       )
@@ -259,7 +285,7 @@ export class IngestJobsService {
         entry.source,
         entry.result.listings,
         cap,
-        skillNames,
+        enrichment,
         options,
         stats
       )
@@ -397,7 +423,7 @@ export class IngestJobsService {
     source: Source,
     listings: NormalizedListing[],
     cap: number,
-    skillNames: string[],
+    enrichment: ListingEnrichment,
     options: IngestOptions,
     stats: IngestStats
   ): Promise<{ status: IngestResult['status']; written: number }> {
@@ -442,7 +468,7 @@ export class IngestJobsService {
       }
       const isRevival = existingById.has(listing.id)
       try {
-        if (!options.dryRun) await this.writeListing(listing, skillNames)
+        if (!options.dryRun) await this.writeListing(listing, enrichment)
         if (isRevival) {
           stats.updated++
           revived++
@@ -467,13 +493,15 @@ export class IngestJobsService {
 
   // Embeds the listing first, then writes the job and its sections in one transaction, so a
   // failed embedding or write never leaves a job without sections or a half-written one.
-  private async writeListing(listing: NormalizedListing, skillNames: string[]): Promise<void> {
+  private async writeListing(listing: NormalizedListing, enrichment: ListingEnrichment): Promise<void> {
     const { prisma, embed, webUrl } = this.deps
     const fullText = joinSections(listing.descriptionSections)
     const [{ embedding }, detectedLanguage] = await Promise.all([
       embed({ text: `${listing.title}. ${listing.description}` }),
       detectLanguage(listing.description)
     ])
+    // What kind of job this is, by ESCO occupation; its essential skills fill in sparse tags.
+    const occupation = enrichment.matchOccupation(embedding)
 
     // The source's own structured values win; the posting's wording only fills what the
     // source left empty.
@@ -484,7 +512,12 @@ export class IngestJobsService {
       company: listing.company,
       description: listing.description,
       detectedLanguage,
-      requiredSkills: withSkillFallback(listing.requiredSkills, fullText, skillNames),
+      requiredSkills: withSkillFallback(
+        listing.requiredSkills,
+        enrichment.detectSkills(fullText),
+        occupation?.essentialSkills ?? []
+      ),
+      occupationId: occupation?.id ?? null,
       experienceLevel: detectExperienceLevel(fullText, listing.title),
       url: `${webUrl}/listings/${listing.id}`,
       sourceName: listing.sourceName,

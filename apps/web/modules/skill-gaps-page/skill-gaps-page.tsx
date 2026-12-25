@@ -105,6 +105,19 @@ export function SkillGapsPage() {
           ))}
 
           <PaginationControls page={page} pageCount={pageCount} onChange={setPage} />
+
+          <p className="text-xs text-muted-foreground">
+            Skills and occupations from{' '}
+            <a
+              href="https://esco.ec.europa.eu"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              ESCO, European Commission
+            </a>
+            . Courses from Microsoft Learn and YouTube.
+          </p>
         </div>
       )}
 

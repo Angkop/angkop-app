@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import { skillGap as skillGapRequest } from '../../lib/ml-client'
 import { getOrSetSkillGaps } from '../../lib/redis'
+import { matchCoursesForSkills, mergeCourses } from '../../lib/course-match'
 import { logger } from '../../lib/logger'
 import type {
   ApplicationStatus,
@@ -173,10 +174,26 @@ export const queryResolvers = {
         return { missingSkills: [] }
       }
 
-      const computed = await skillGapRequest({
+      const fromMl = await skillGapRequest({
         userSkills: userSkills.map((userSkill) => userSkill.skill.name),
         jobRequiredSkills
       })
+
+      // Courses from the ingested catalogs (closest by embedding) go first; the ML service's own
+      // suggestions (curated list, YouTube, search link) fill the rest, so every gap still has a
+      // link even when no ingested course is close enough or the catalog can't be read.
+      const courseMatches = await matchCoursesForSkills(fromMl.missingSkills.map((gap) => gap.skill)).catch(
+        (error: unknown) => {
+          logger.warn({ error }, 'Failed to match ingested courses to skill gaps')
+          return new Map<string, Course[]>()
+        }
+      )
+      const computed = {
+        missingSkills: fromMl.missingSkills.map((gap) => ({
+          ...gap,
+          courses: mergeCourses(courseMatches.get(gap.skill) ?? [], gap.courses)
+        }))
+      }
 
       if (savedJobs[0] && computed.missingSkills.length > 0) {
         // One create() per missing skill in parallel used to mean N round trips to

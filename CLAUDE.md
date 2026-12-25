@@ -108,11 +108,14 @@ The weighting blends both signals, with collaborative signal gaining weight as i
 
 ### Skill Gap Detection
 ```
-gap_vector = job_embedding - user_embedding
-missing_dimensions = top_k(gap_vector, k=5)
-missing_skills = map_dimensions_to_labels(missing_dimensions, skill_labels)
-recommended_courses = CourseIndex.lookup(missing_skills)
+required_skills = saved_jobs.requiredSkills   # source tags + skills found in the description + the job's ESCO occupation's essential skills
+for skill in required_skills:
+    similarity = max(cosine(embed(skill), embed(user_skill)) for user_skill in user_skills)
+    if similarity < 0.5: missing_skills.append(skill)          # ml/app/routers/skill_gap.py
+recommended_courses[skill] = top_3(cosine(embed(skill), course.embedding) >= 0.45)   # apps/server/src/lib/course-match.ts
+                             + curated index / YouTube / search link as fallback   # ml/app/data/course_index.py
 ```
+Comparing each required skill's own embedding against the user's skill embeddings replaced literal top-k dimensions of (job_embedding − user_embedding), which aren't meaningful for unlabeled Sentence-BERT dimensions.
 
 ---
 
@@ -161,6 +164,15 @@ Each PH source contributes at most 20 new listings per nightly run (`DAILY_NEW_J
 Checked and not used: SmartRecruiters (its API's `robots.txt` disallows automated access), Breezy (no description in its feed, only HTML pages) and Workday (company-hosted sites, not a documented API).
 
 Future expansion is limited to adding more vetted public APIs to this list — it does not involve visiting or scraping additional third-party websites.
+
+## Skill, Occupation & Course Data Sources
+
+Vetted against the same criteria and synced by the same nightly workflow (`.github/workflows/ingest-jobs.yml`):
+1. **ESCO** (European Commission's skills and occupations classification, free public API, no key; credited on the Skill Gap page). `pnpm ingest:skills` syncs ~300 occupations a night (essential/optional skills, embedded title + description) into `Occupation`, and their skills into `Skill` (`escoUri` set). At ingest, each job is matched to its closest occupation by embedding (`lib/occupation-match.ts`), whose essential skills top up sparse `requiredSkills`. See `apps/server/src/scripts/skills/`.
+2. **Microsoft Learn Catalog API** (free, no key). `pnpm ingest:courses` syncs ~1,000 learning paths and courses into `Course`, each with its link; skill gaps are matched to them by embedding. Microsoft announced this endpoint's deprecation from June 2026 (replacement needs Entra ID); stored courses are kept if it stops. See `apps/server/src/scripts/courses/`.
+3. **YouTube Data API v3** (existing key): fallback course links from the ML service for skills no ingested course matches.
+
+Checked and not used: Coursera's catalog API (its `robots.txt` disallows `/api/`), edX (partner credentials only, no affiliate use), Udemy (Affiliate API closed to new clients in 2025).
 
 ---
 
