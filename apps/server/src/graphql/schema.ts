@@ -124,6 +124,30 @@ export const typeDefs = `#graphql
     hybridScore: Float!
   }
 
+  enum ApplicationDraftStatus {
+    DRAFT
+    SENT
+  }
+
+  # The AI-written application for one saved job. Never sent without the user's approval.
+  type ApplicationDraft {
+    jobId: ID!
+    subject: String!
+    emailBody: String!
+    coverLetter: String!
+    recipient: String
+    # An address found in the job description, offered as a starting point.
+    suggestedRecipient: String
+    status: ApplicationDraftStatus!
+    sentAt: String
+    updatedAt: String!
+  }
+
+  type SendApplicationResult {
+    draft: ApplicationDraft!
+    savedJob: SavedJob!
+  }
+
   enum SavedJobSortField {
     SAVED_AT
     INTERVIEW_DATE
@@ -350,6 +374,8 @@ export const typeDefs = `#graphql
       sortDirection: SortDirection
     ): SavedJobPage!
     savedJobStats: SavedJobStats!
+    # The stored draft, or null. Never calls Gemini.
+    applicationDraft(jobId: ID!): ApplicationDraft
     savedCourses: [SavedCourse!]!
     interactionHistory(page: Int, pageSize: Int, eventType: String): InteractionHistoryPage!
     journey: Journey!
@@ -417,6 +443,13 @@ export const typeDefs = `#graphql
     willingToRemote: Boolean!
   }
 
+  input ApplicationDraftInput {
+    subject: String!
+    emailBody: String!
+    coverLetter: String!
+    recipient: String
+  }
+
   input CompleteOnboardingInput {
     headline: String
     about: String
@@ -445,6 +478,13 @@ export const typeDefs = `#graphql
     setSavedJobInterviewDate(jobId: ID!, interviewDate: String): SavedJob!
     addSavedJobTag(jobId: ID!, tag: String!): SavedJob!
     removeSavedJobTag(jobId: ID!, tag: String!): SavedJob!
+    # Calls Gemini and replaces any stored draft for this saved job. Never sends anything.
+    generateApplicationDraft(jobId: ID!): ApplicationDraft!
+    # Keeps the user's edits. Never sends anything.
+    saveApplicationDraft(jobId: ID!, input: ApplicationDraftInput!): ApplicationDraft!
+    # Sends the reviewed draft from the user's own Gmail. Only called from the dashboard's
+    # Approve and Send confirmation, with a gmail.send token the user granted for it.
+    sendApplicationDraft(jobId: ID!, input: ApplicationDraftInput!, gmailAccessToken: String!): SendApplicationResult!
     saveCourse(title: String!, provider: String!, url: String!): SavedCourse!
     unsaveCourse(url: String!): Boolean!
   }

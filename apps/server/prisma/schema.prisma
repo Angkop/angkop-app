@@ -74,6 +74,7 @@ model User {
   savedCourses  SavedCourse[]
   matchInsights MatchInsight[]
   skillGapInsights SkillGapInsight[]
+  applicationDrafts ApplicationDraft[]
 }
 
 model Skill {
@@ -241,6 +242,7 @@ model Job {
   skillGaps      SkillGapRecord[]
   savedBy        SavedJob[]
   matchInsights  MatchInsight[]
+  applicationDrafts ApplicationDraft[]
   deleted        Boolean          @default(false)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
@@ -364,6 +366,39 @@ model SkillGapInsight {
 
   @@unique([userId, skill])
 }
+
+// The AI-written application email and cover letter for one saved job. Gemini writes it only when
+// the user presses Draft Application. The user edits it, and it goes out through their own Gmail
+// only after they approve it in the dashboard: nothing here is ever sent automatically.
+// Soft-deleted by unsaveJob along with the saved job.
+model ApplicationDraft {
+  id             Int                    @id @default(autoincrement())
+  userId         String
+  user           User                   @relation(fields: [userId], references: [id])
+  jobId          String
+  job            Job                    @relation(fields: [jobId], references: [id])
+  subject        String
+  emailBody      String
+  coverLetter    String
+  // The address the user chose. Null until they type or accept one.
+  recipient      String?
+  status         ApplicationDraftStatus @default(DRAFT)
+  sentAt         DateTime?
+  // Gmail's id for the sent message, so a sent application can be traced in the user's mailbox.
+  gmailMessageId String?
+  deleted        Boolean                @default(false)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([userId, jobId])
+  @@index([userId, deleted])
+}
+
+enum ApplicationDraftStatus {
+  DRAFT
+  SENT
+}
+
 enum ApplicationStatus {
   PENDING
   APPLIED

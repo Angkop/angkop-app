@@ -35,6 +35,7 @@ import {
   serializeSavedJob
 } from './helpers'
 import { getSkillGapReport, getStoredSkillGapExplanations } from './skill-gaps'
+import { getApplicationDraft } from './application-drafts'
 import type { GraphQLContext } from './types'
 
 const IN_PROGRESS_STATUS_SET = new Set<ApplicationStatus>(IN_PROGRESS_SAVED_JOB_STATUSES)
@@ -249,6 +250,10 @@ export const queryResolvers = {
       items: savedJobs.map((savedJob) => serializeSavedJob(savedJob, scoresByJobId.get(savedJob.jobId) ?? 0)),
       total
     }
+  },
+
+  applicationDraft: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
+    return getApplicationDraft(context.userId, args.jobId)
   },
 
   // Independent of the list's current page/status filter — always the full picture, since

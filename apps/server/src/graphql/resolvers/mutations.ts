@@ -16,6 +16,12 @@ import { embed } from '../../lib/ml-client'
 import { SAVED_JOB_JOB_SELECT, VALID_EVENT_TYPES } from './constants'
 import { buildSkillsText, explainJobMatch, loadProfileForMe, serializeSavedJob } from './helpers'
 import { explainSkillGap } from './skill-gaps'
+import {
+  generateApplicationDraft,
+  saveApplicationDraft,
+  sendApplicationDraft,
+  type ApplicationDraftInput
+} from './application-drafts'
 import type { CompleteOnboardingInput, GraphQLContext } from './types'
 
 export const mutationResolvers = {
@@ -411,6 +417,11 @@ export const mutationResolvers = {
       where: { userId: context.userId, jobId: args.jobId, deleted: false },
       data: { deleted: true }
     })
+    // Its draft goes with it, so re-saving the job later starts clean.
+    await prisma.applicationDraft.updateMany({
+      where: { userId: context.userId, jobId: args.jobId, deleted: false },
+      data: { deleted: true }
+    })
     // The removed job's required skills no longer belong in the skill-gap report.
     await invalidateSkillGapsForUser(context.userId)
     return true
@@ -465,6 +476,26 @@ export const mutationResolvers = {
       include: { job: { select: SAVED_JOB_JOB_SELECT } }
     })
     return serializeSavedJob(savedJob)
+  },
+
+  generateApplicationDraft: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
+    return generateApplicationDraft(context.userId, args.jobId)
+  },
+
+  saveApplicationDraft: async (
+    _parent: unknown,
+    args: { jobId: string; input: ApplicationDraftInput },
+    context: GraphQLContext
+  ) => {
+    return saveApplicationDraft(context.userId, args.jobId, args.input)
+  },
+
+  sendApplicationDraft: async (
+    _parent: unknown,
+    args: { jobId: string; input: ApplicationDraftInput; gmailAccessToken: string },
+    context: GraphQLContext
+  ) => {
+    return sendApplicationDraft(context.userId, args.jobId, args.input, args.gmailAccessToken)
   },
 
   saveCourse: async (

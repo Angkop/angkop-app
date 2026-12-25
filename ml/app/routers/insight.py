@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.config import GEMINI_API_KEY
+from app.services.application_draft import ApplicationDraftResult, generate_application_draft
 from app.services.match_insight import MatchInsightResult, generate_match_insight
 from app.services.skill_gap_insight import SkillGapInsightResult, generate_skill_gap_insight
 
@@ -68,5 +69,35 @@ def explain_skill_gap(request: SkillGapInsightRequest) -> SkillGapInsightResult:
         closest_user_skill=request.closestUserSkill,
         jobs=[(job.title, job.company) for job in request.jobs],
         courses=[(course.title, course.provider) for course in request.courses],
+        user_skills_text=request.userSkillsText,
+    )
+
+
+class ApplicationDraftRequest(BaseModel):
+    jobTitle: str
+    jobCompany: str
+    jobDescription: str
+    jobRequiredSkills: list[str]
+    matchingSkills: list[str]
+    missingSkills: list[str]
+    userName: str | None = None
+    userSkillsText: str
+
+
+# Only writes text for the user to review: sending is the Express API's job, after the user
+# approves the draft in the dashboard.
+@router.post("/draft/application", response_model=ApplicationDraftResult)
+def draft_application(request: ApplicationDraftRequest) -> ApplicationDraftResult:
+    if not GEMINI_API_KEY:
+        raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured")
+
+    return generate_application_draft(
+        job_title=request.jobTitle,
+        job_company=request.jobCompany,
+        job_description=request.jobDescription,
+        job_required_skills=request.jobRequiredSkills,
+        matching_skills=request.matchingSkills,
+        missing_skills=request.missingSkills,
+        user_name=request.userName,
         user_skills_text=request.userSkillsText,
     )

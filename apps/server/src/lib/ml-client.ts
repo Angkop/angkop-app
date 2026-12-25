@@ -1,4 +1,6 @@
 import type {
+  ApplicationDraftRequest,
+  ApplicationDraftResponse,
   CollaborativeBatchRequest,
   CollaborativeBatchResponse,
   EmbedRequest,
@@ -105,4 +107,9 @@ export function parseResume(request: ResumeParseRequest): Promise<ParsedResumePr
 
 export function matchInsight(request: MatchInsightRequest): Promise<MatchInsightResponse> {
   return postJson<MatchInsightResponse>('/insight/explain', request, ML_GEMINI_REQUEST_TIMEOUT_MS)
+}
+
+// Writes text only. Sending is lib/gmail.ts's job, after the user approves the draft.
+export function applicationDraft(request: ApplicationDraftRequest): Promise<ApplicationDraftResponse> {
+  return postJson<ApplicationDraftResponse>('/draft/application', request, ML_GEMINI_REQUEST_TIMEOUT_MS)
 }

@@ -324,6 +324,39 @@ export type SavedJob = {
   hybridScore: number
 }
 
+export type ApplicationDraftStatus = 'DRAFT' | 'SENT'
+
+// The three pieces Gemini writes for one saved job. The user edits all three before sending.
+export type ApplicationDraftContent = {
+  subject: string
+  emailBody: string
+  coverLetter: string
+}
+
+export type ApplicationDraft = ApplicationDraftContent & {
+  jobId: string
+  // Where the user chose to send it. Null until they type or accept one.
+  recipient: string | null
+  // An address found in the job description, offered as a starting point. Never sent to on its own.
+  suggestedRecipient: string | null
+  status: ApplicationDraftStatus
+  sentAt: string | null
+  updatedAt: string
+}
+
+export type ApplicationDraftRequest = {
+  jobTitle: string
+  jobCompany: string
+  jobDescription: string
+  jobRequiredSkills: string[]
+  matchingSkills: string[]
+  missingSkills: string[]
+  userName: string | null
+  userSkillsText: string
+}
+
+export type ApplicationDraftResponse = ApplicationDraftContent
+
 export type SavedCourse = {
   id: number
   title: string
