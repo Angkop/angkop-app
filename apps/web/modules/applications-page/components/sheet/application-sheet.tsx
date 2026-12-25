@@ -9,13 +9,13 @@ import { Heading } from '@/components/common/typography'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Sheet,
   SheetBody,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle
 } from '@/components/ui/sheet'
@@ -131,12 +131,42 @@ export function ApplicationSheet({
               >
                 {savedJob.job.company.slice(0, 2).toUpperCase()}
               </span>
-              <div className='min-w-0 space-y-0.5'>
+              <div className='min-w-0 flex-1 space-y-0.5'>
                 <SheetTitle className='line-clamp-2'>{savedJob.job.title}</SheetTitle>
                 <SheetDescription className='truncate'>
                   {savedJob.job.company}
                   {savedJob.job.sourceName ? ` · via ${savedJob.job.sourceName}` : ''}
                 </SheetDescription>
+              </div>
+              {/* Actions on the job itself live here, so the sheet has one action bar: the draft's. */}
+              <div className='flex shrink-0 items-center gap-0.5'>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={`/listings/${savedJob.job.id}`}
+                      aria-label={`Open the listing for ${savedJob.job.title}`}
+                      className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
+                    >
+                      <ExternalLink className='size-4' aria-hidden='true' />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>Open Listing</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon-sm'
+                      aria-label={`Remove the application for ${savedJob.job.title}`}
+                      className='text-destructive hover:text-destructive'
+                      disabled={pending.unsave}
+                      onClick={() => setConfirmRemoveOpen(true)}
+                    >
+                      <Trash2 className='size-4' aria-hidden='true' />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Remove Application</TooltipContent>
+                </Tooltip>
               </div>
             </SheetHeader>
 
@@ -181,22 +211,6 @@ export function ApplicationSheet({
               </SheetBody>
             </Tabs>
 
-            <SheetFooter className='justify-between'>
-              <Link href={`/listings/${savedJob.job.id}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                <ExternalLink className='size-4' aria-hidden='true' />
-                Open Listing
-              </Link>
-              <Button
-                variant='ghost'
-                size='sm'
-                className='text-destructive'
-                disabled={pending.unsave}
-                onClick={() => setConfirmRemoveOpen(true)}
-              >
-                <Trash2 className='size-4' aria-hidden='true' />
-                Remove Application
-              </Button>
-            </SheetFooter>
 
             <ConfirmDialog
               open={confirmRemoveOpen}

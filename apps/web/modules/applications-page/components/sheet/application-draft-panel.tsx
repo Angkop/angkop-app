@@ -5,7 +5,7 @@ import moment from 'moment-timezone'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Copy, FileText, MailCheck, RefreshCw, Send, ShieldCheck } from 'lucide-react'
+import { Copy, Download, Ellipsis, FileText, MailCheck, RefreshCw, Send, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ApplicationDraft, SavedJob } from '@angkop/shared'
 import { Field } from '@/components/common/form/field'
@@ -14,9 +14,17 @@ import { EmptyState } from '@/components/common/empty-state'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ErrorMessage } from '@/components/error-message'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { DATE_FORMAT, MANILA_TIMEZONE, TIME_FORMAT } from '@/constants/date'
 import { useGmailSendToken } from '../../hooks/use-gmail-send-token'
+import { buildDraftText, downloadTextFile, draftFileName } from '../../lib/draft-file'
 import { countPlaceholders, draftFormSchema, type DraftFormValues } from '../../lib/draft-schema'
 import {
   APPLICATION_DRAFT_QUERY,
@@ -49,10 +57,6 @@ function toInput(values: DraftFormValues) {
   }
 }
 
-function fullText(values: DraftFormValues): string {
-  return [`Subject: ${values.subject}`, values.emailBody, values.coverLetter].filter(Boolean).join('\n\n')
-}
-
 function errorDescription(error: unknown): string | undefined {
   return error instanceof Error ? error.message : undefined
 }
@@ -70,10 +74,12 @@ function DraftSkeleton() {
 
 function SentDraft({
   draft,
+  savedJob,
   isRegenerating,
   onStartNew
 }: {
   draft: ApplicationDraft
+  savedJob: SavedJob
   isRegenerating: boolean
   onStartNew: () => void
 }) {
@@ -101,10 +107,22 @@ function SentDraft({
           </>
         ) : null}
       </div>
-      <Button variant='outline' onClick={onStartNew} isLoading={isRegenerating}>
-        <RefreshCw className='size-4' aria-hidden='true' />
-        Start New Draft
-      </Button>
+      <div className='flex flex-wrap gap-2'>
+        <Button variant='outline' onClick={onStartNew} isLoading={isRegenerating}>
+          <RefreshCw className='size-4' aria-hidden='true' />
+          Start New Draft
+        </Button>
+        <Button
+          variant='ghost'
+          onClick={() => {
+            downloadTextFile(draftFileName(savedJob.job.title, savedJob.job.company), buildDraftText(draft))
+            toast.success('Sent application downloaded as a text file')
+          }}
+        >
+          <Download className='size-4' aria-hidden='true' />
+          Download Text File
+        </Button>
+      </div>
     </div>
   )
 }
@@ -180,11 +198,17 @@ function DraftForm({
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(fullText(getValues()))
+      await navigator.clipboard.writeText(buildDraftText(getValues()))
       toast.success('Email and cover letter copied')
     } catch {
       toast.error('Could not copy the text', { description: 'Select the text in the fields and copy it instead.' })
     }
+  }
+
+  // Saves what is in the fields now, edits included, without saving the draft or sending anything.
+  function handleDownload() {
+    downloadTextFile(draftFileName(savedJob.job.title, savedJob.job.company), buildDraftText(getValues()))
+    toast.success('Draft downloaded as a text file')
   }
 
   // Step one of sending: the form must be valid and have a recipient before the confirmation opens.
@@ -246,7 +270,7 @@ function DraftForm({
             name='recipient'
             label='To'
             placeholder='hr@company.com'
-            help='The hiring contact from the job posting. Applying through the listing instead? Use Copy Text.'
+            help='The hiring contact from the job posting. Applying through the listing instead? Copy or download the text from the ⋯ menu.'
           />
           {suggestion ? (
             <Button
@@ -270,7 +294,13 @@ function DraftForm({
           rows={14}
         />
 
-        <div className='flex flex-wrap items-center gap-2 border-t border-border pt-4'>
+        {!isConfigured ? (
+          <p className='text-xs text-muted-foreground'>
+            Sending through Gmail isn&apos;t set up on this site yet. Copy or download the text from the ⋯ menu to send it from your own email.
+          </p>
+        ) : null}
+        {/* Pinned to the bottom of the sheet, so Approve and Send stays in reach while scrolling a long letter. */}
+        <div className='sticky -bottom-5 -mx-5 -mb-5 flex items-center gap-2 border-t border-border bg-card px-5 py-3'>
           <Button type='submit' disabled={!isConfigured || isSending}>
             <Send className='size-4' aria-hidden='true' />
             Approve and Send
@@ -284,20 +314,30 @@ function DraftForm({
           >
             Save Draft
           </Button>
-          <Button type='button' variant='ghost' onClick={handleCopy}>
-            <Copy className='size-4' aria-hidden='true' />
-            Copy Text
-          </Button>
-          <Button type='button' variant='ghost' onClick={() => setConfirmRegenerateOpen(true)}>
-            <RefreshCw className='size-4' aria-hidden='true' />
-            Regenerate Draft
-          </Button>
+          {/* The less frequent actions share one menu, so the row keeps one clear primary action. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type='button' variant='ghost' size='icon' aria-label='More draft actions' className='ml-auto'>
+                <Ellipsis className='size-4' aria-hidden='true' />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end' className='w-52'>
+              <DropdownMenuItem onSelect={handleCopy}>
+                <Copy className='size-4' aria-hidden='true' />
+                Copy Text
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleDownload}>
+                <Download className='size-4' aria-hidden='true' />
+                Download Text File
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setConfirmRegenerateOpen(true)}>
+                <RefreshCw className='size-4' aria-hidden='true' />
+                Regenerate Draft
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        {!isConfigured ? (
-          <p className='text-xs text-muted-foreground'>
-            Sending through Gmail isn&apos;t set up on this site yet. Use Copy Text to send it from your own email.
-          </p>
-        ) : null}
       </form>
 
       <ConfirmDialog
@@ -388,7 +428,7 @@ export function ApplicationDraftPanel({ savedJob, onSent }: { savedJob: SavedJob
   if (draft.status === 'SENT') {
     return (
       <>
-        <SentDraft draft={draft} isRegenerating={generateState.loading} onStartNew={() => setConfirmStartNewOpen(true)} />
+        <SentDraft draft={draft} savedJob={savedJob} isRegenerating={generateState.loading} onStartNew={() => setConfirmStartNewOpen(true)} />
         <ConfirmDialog
           open={confirmStartNewOpen}
           onOpenChange={setConfirmStartNewOpen}
