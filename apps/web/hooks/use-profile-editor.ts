@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { gql } from '@apollo/client'
+import type { ApolloCache } from '@apollo/client'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { useForm, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -15,7 +16,7 @@ import {
 } from '@/lib/profile-form'
 import { profileSchema } from '@/lib/profile-schema'
 
-const ME_QUERY = gql`
+export const ME_QUERY = gql`
   query ProfileEditorMe {
     me {
       email
@@ -86,7 +87,7 @@ const ME_QUERY = gql`
   }
 `
 
-const COMPLETE_ONBOARDING_MUTATION = gql`
+export const COMPLETE_ONBOARDING_MUTATION = gql`
   mutation ProfileEditorCompleteOnboarding($input: CompleteOnboardingInput!) {
     completeOnboarding(input: $input) {
       id
@@ -96,8 +97,24 @@ const COMPLETE_ONBOARDING_MUTATION = gql`
 
 export type { MeProfile }
 
-type MeQueryResult = {
+export type MeQueryResult = {
   me: { email: string; name: string | null; profile: MeProfile | null }
+}
+
+// Every one of these reads a hybrid/semantic score or a skill gap computed from the profile.
+// The server recomputes them fine after a save (see completeOnboarding's Redis cache
+// invalidation), but Apollo's own cache doesn't know they're stale and would otherwise keep
+// serving the old numbers to any page that reads them next - evict so the next read for each
+// goes to the network instead.
+export function evictProfileDerivedFields(cache: ApolloCache) {
+  cache.evict({ fieldName: 'jobMatches' })
+  cache.evict({ fieldName: 'jobMatchBreakdown' })
+  cache.evict({ fieldName: 'jobMatchExplanation' })
+  cache.evict({ fieldName: 'savedJobs' })
+  cache.evict({ fieldName: 'skillGaps' })
+  cache.evict({ fieldName: 'skillGapExplanations' })
+  cache.evict({ fieldName: 'journey' })
+  cache.gc()
 }
 
 export function useProfileEditor() {
@@ -149,17 +166,7 @@ export function useProfileEditor() {
     )
     // Reset to the saved values so the form isn't left dirty after a successful save.
     form.reset(refreshed ? profileFormValuesFromProfile(refreshed) : values)
-    // Every one of these reads a hybrid/semantic score or a skill gap computed from the
-    // profile that just changed. The server recomputes them fine (see completeOnboarding's
-    // Redis cache invalidation), but Apollo's own cache doesn't know they're stale and would
-    // otherwise keep serving the old numbers to any page that reads them next - evict so the
-    // next read for each goes to the network instead.
-    apolloClient.cache.evict({ fieldName: 'jobMatches' })
-    apolloClient.cache.evict({ fieldName: 'jobMatchBreakdown' })
-    apolloClient.cache.evict({ fieldName: 'jobMatchExplanation' })
-    apolloClient.cache.evict({ fieldName: 'savedJobs' })
-    apolloClient.cache.evict({ fieldName: 'skillGaps' })
-    apolloClient.cache.gc()
+    evictProfileDerivedFields(apolloClient.cache)
     return true
   }
 

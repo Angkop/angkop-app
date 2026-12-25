@@ -1,16 +1,15 @@
-import { APPLICATION_STATUS_ORDER, MATCH_SCORE_THRESHOLDS, type Course } from '@angkop/shared'
+import { APPLICATION_STATUS_ORDER, MATCH_SCORE_THRESHOLDS } from '@angkop/shared'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
-import { skillGap as skillGapRequest } from '../../lib/ml-client'
-import { getOrSetSkillGaps } from '../../lib/redis'
-import { matchCoursesForSkills, mergeCourses } from '../../lib/course-match'
-import { logger } from '../../lib/logger'
 import type {
   ApplicationStatus,
   InteractionEventType,
   JourneyMilestone,
   JourneyMilestoneKind,
   SavedJobSortField,
+  SkillGap,
+  SkillGapJobSummary,
+  SkillGapSort,
   SortDirection
 } from '@angkop/shared'
 import {
@@ -35,6 +34,7 @@ import {
   loadProfileForMe,
   serializeSavedJob
 } from './helpers'
+import { getSkillGapReport, getStoredSkillGapExplanations } from './skill-gaps'
 import type { GraphQLContext } from './types'
 
 const IN_PROGRESS_STATUS_SET = new Set<ApplicationStatus>(IN_PROGRESS_SAVED_JOB_STATUSES)
@@ -49,6 +49,9 @@ type JobMatchesArgs = {
 type SkillGapsArgs = {
   page?: number | null
   pageSize?: number | null
+  // GraphQL's SkillGapSort enum has already validated this.
+  sortBy?: SkillGapSort | null
+  jobId?: string | null
 }
 
 type SavedJobsArgs = {
@@ -150,91 +153,49 @@ export const queryResolvers = {
   },
 
   skillGaps: async (_parent: unknown, args: SkillGapsArgs, context: GraphQLContext) => {
-    // Everything inside this closure only runs on a cache miss - a genuine recompute after
-    // a saved job or a skill actually changed (see invalidateSkillGapsForUser call sites).
-    // A cache hit must stay a single Redis round trip with no Postgres reads at all, or the
-    // frontend's "is this a real recompute" timing heuristic (RECOMPUTE_REVEAL_DELAY_MS)
-    // sees a slow response even when nothing changed.
-    const result = await getOrSetSkillGaps(context.userId, async () => {
-      const [savedJobs, userSkills] = await Promise.all([
-        prisma.savedJob.findMany({
-          where: { userId: context.userId, deleted: false, job: { deleted: false } },
-          include: { job: { select: { id: true, requiredSkills: true } } },
-          orderBy: { createdAt: 'desc' }
-        }),
-        prisma.userSkill.findMany({
-          where: { userId: context.userId, deleted: false, skill: { deleted: false } },
-          include: { skill: true }
-        })
-      ])
+    // A cache hit is a single Redis round trip with no Postgres reads (see getSkillGapReport).
+    const result = await getSkillGapReport(context.userId)
 
-      const jobRequiredSkills = Array.from(new Set(savedJobs.flatMap((savedJob) => savedJob.job.requiredSkills)))
-
-      if (jobRequiredSkills.length === 0) {
-        return { missingSkills: [] }
+    // The filter's options: every saved job with a gap, ordered by how many gaps it has.
+    const summaryByJobId = new Map<string, SkillGapJobSummary>()
+    for (const gap of result.missingSkills) {
+      for (const job of gap.jobs) {
+        const summary = summaryByJobId.get(job.id)
+        if (summary) summary.gapCount += 1
+        else summaryByJobId.set(job.id, { ...job, gapCount: 1 })
       }
+    }
+    const jobs = Array.from(summaryByJobId.values()).sort((a, b) => b.gapCount - a.gapCount)
 
-      const fromMl = await skillGapRequest({
-        userSkills: userSkills.map((userSkill) => userSkill.skill.name),
-        jobRequiredSkills
-      })
+    const filtered: SkillGap[] = []
+    let courseCount = 0
+    for (const gap of result.missingSkills) {
+      if (args.jobId && !gap.jobs.some((job) => job.id === args.jobId)) continue
+      filtered.push(gap)
+      courseCount += gap.courses.length
+    }
 
-      // Courses from the ingested catalogs (closest by embedding) go first; the ML service's own
-      // suggestions (curated list, YouTube, search link) fill the rest, so every gap still has a
-      // link even when no ingested course is close enough or the catalog can't be read.
-      const courseMatches = await matchCoursesForSkills(fromMl.missingSkills.map((gap) => gap.skill)).catch(
-        (error: unknown) => {
-          logger.warn({ error }, 'Failed to match ingested courses to skill gaps')
-          return new Map<string, Course[]>()
-        }
-      )
-      const computed = {
-        missingSkills: fromMl.missingSkills.map((gap) => ({
-          ...gap,
-          courses: mergeCourses(courseMatches.get(gap.skill) ?? [], gap.courses)
-        }))
-      }
-
-      if (savedJobs[0] && computed.missingSkills.length > 0) {
-        // One create() per missing skill in parallel used to mean N round trips to
-        // Postgres on every cache-miss recompute - createMany sends every row in a
-        // single statement regardless of how many missing skills come back.
-        const jobId = savedJobs[0].job.id
-        const data: {
-          userId: string
-          jobId: string
-          skill: string
-          confidence: number
-          courses: Course[]
-        }[] = []
-        for (const gap of computed.missingSkills) {
-          data.push({
-            userId: context.userId,
-            jobId,
-            skill: gap.skill,
-            confidence: gap.confidence,
-            courses: gap.courses
-          })
-        }
-        // skipDuplicates backed by SkillGapRecord's @@unique([userId, jobId, skill]) -
-        // a recompute after a cache miss shouldn't pile up repeat rows for a skill that
-        // was already recorded against this saved job.
-        await prisma.skillGapRecord
-          .createMany({ data, skipDuplicates: true })
-          .catch((error) => logger.warn({ error }, 'Failed to persist skill gap records'))
-      }
-
-      return computed
-    })
+    // The cached list is already LEAST_FAMILIAR (the ML service sorts by confidence). Ties on
+    // demand fall back to that order, since sort() is stable.
+    if (args.sortBy === 'MOST_NEEDED') {
+      filtered.sort((a, b) => b.jobs.length - a.jobs.length)
+    }
 
     const page = Math.max(1, args.page ?? 1)
     const pageSize = Math.min(Math.max(1, args.pageSize ?? DEFAULT_SKILL_GAPS_PAGE_SIZE), MAX_SKILL_GAPS_PAGE_SIZE)
     const start = (page - 1) * pageSize
 
     return {
-      items: result.missingSkills.slice(start, start + pageSize),
-      total: result.missingSkills.length
+      items: filtered.slice(start, start + pageSize),
+      total: filtered.length,
+      courseCount,
+      jobs
     }
+  },
+
+  // The stored AI explanations for these skills, for the ones still current. Never calls Gemini.
+  skillGapExplanations: async (_parent: unknown, args: { skills: string[] }, context: GraphQLContext) => {
+    return getStoredSkillGapExplanations(context.userId, args.skills.slice(0, MAX_SKILL_GAPS_PAGE_SIZE))
   },
 
   savedJobCount: async (_parent: unknown, _args: unknown, context: GraphQLContext) => {

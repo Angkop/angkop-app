@@ -1,4 +1,4 @@
-import { EMBEDDING_DIMENSIONS, blendHybridScore, type JobMatch, type JobMatchBreakdown, type MatchExplanation, type MatchInsightRequest, type MatchInsightResponse, type RecommendResponse } from '@angkop/shared'
+import { EMBEDDING_DIMENSIONS, blendHybridScore, type JobMatch, type JobMatchBreakdown, type MatchExplanation, type RecommendResponse } from '@angkop/shared'
 import { prisma } from '../../lib/prisma'
 import { semanticScore, vectorNorm } from '../../lib/cosine'
 import { getJobCatalog } from '../../lib/job-catalog'
@@ -364,13 +364,13 @@ export async function getJobMatchBreakdown(userId: string, jobId: string): Promi
 
 const MAX_INSIGHT_RETRIES = 2
 
-// Gemini-backed, so transient 429/5xx responses are worth a couple of retries rather than
+// Gemini-backed calls, so transient 429/5xx responses are worth a couple of retries rather than
 // failing the dialog outright — same retry/backoff shape as the resume parser's.
-async function requestMatchInsightWithRetry(request: MatchInsightRequest): Promise<MatchInsightResponse> {
+export async function withMlRetry<T>(request: () => Promise<T>): Promise<T> {
   let lastError: unknown
   for (let attempt = 0; attempt <= MAX_INSIGHT_RETRIES; attempt++) {
     try {
-      return await requestMatchInsight(request)
+      return await request()
     } catch (error) {
       lastError = error
       const retryable = error instanceof MlServiceError && (error.status === 429 || error.status >= 500)
@@ -405,7 +405,7 @@ async function generateMatchExplanation(userId: string, jobId: string): Promise<
     return existing
   }
 
-  const insight = await requestMatchInsightWithRetry({
+  const insight = await withMlRetry(() => requestMatchInsight({
     jobTitle: job.title,
     jobCompany: job.company,
     jobDescription: job.description,
@@ -416,7 +416,7 @@ async function generateMatchExplanation(userId: string, jobId: string): Promise<
     semanticScore: breakdown.semanticScore,
     collaborativeScore: breakdown.collaborativeScore,
     hybridScore: breakdown.hybridScore
-  })
+  }))
   const text = {
     skillsReason: insight.skillsReason,
     activityReason: insight.activityReason,

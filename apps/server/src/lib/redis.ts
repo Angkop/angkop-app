@@ -168,8 +168,10 @@ export async function invalidateMatchScoresForUser(userId: string): Promise<void
   await redis.del(matchScoresCacheKey(userId))
 }
 
+// v2: each gap now carries its saved jobs and the user's closest skill. Reports cached under the
+// old key don't have them, so they are left to expire instead of being read back.
 function skillGapsCacheKey(userId: string): string {
-  return `skill-gaps:${userId}`
+  return `skill-gaps:v2:${userId}`
 }
 
 // The skill-gap report calls the ML service and persists a SkillGapRecord per missing

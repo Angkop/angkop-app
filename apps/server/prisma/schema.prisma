@@ -73,6 +73,7 @@ model User {
   savedJobs     SavedJob[]
   savedCourses  SavedCourse[]
   matchInsights MatchInsight[]
+  skillGapInsights SkillGapInsight[]
 }
 
 model Skill {
@@ -340,6 +341,29 @@ model MatchInsight {
   @@unique([userId, jobId])
 }
 
+// "Explain with AI" text for one skill on the Skill Gap Report. Gemini writes it only when the
+// user presses the button, and it is reused on every later visit. inputKey fingerprints what it
+// was written from (the saved jobs needing the skill, the user's closest skill and the courses);
+// once those change the row no longer matches and the user can ask again. Soft-deleted by
+// completeOnboarding when skillsText changes, same as MatchInsight.
+model SkillGapInsight {
+  id           Int      @id @default(autoincrement())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  skill        String
+  inputKey     String
+  // Why the skill matters for the user's saved jobs.
+  whyItMatters String
+  // How the user's closest skill helps, or that the skill is a fresh start.
+  headStart    String
+  // A concrete first step, pointing at the courses already matched.
+  firstStep    String
+  deleted      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, skill])
+}
 enum ApplicationStatus {
   PENDING
   APPLIED

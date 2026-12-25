@@ -238,10 +238,38 @@ export type JobMatch = {
   missingSkillCount: number
 }
 
+// A saved job that lists a skill the user doesn't have yet.
+export type SkillGapJob = {
+  id: string
+  title: string
+  company: string
+}
+
 export type SkillGap = {
   skill: string
+  // 1 - similarity to the user's closest skill: higher means further from anything they know.
   confidence: number
+  // The user's own skill that came closest in meaning, or null when they have no skills.
+  closestUserSkill: string | null
+  // The saved jobs that require this skill, newest saved first.
+  jobs: SkillGapJob[]
   courses: Course[]
+}
+
+export type SkillGapSort = 'MOST_NEEDED' | 'LEAST_FAMILIAR'
+
+// A saved job in the skill gap report's job filter, with how many gaps it accounts for.
+export type SkillGapJobSummary = SkillGapJob & {
+  gapCount: number
+}
+
+export type SkillGapPage = {
+  items: SkillGap[]
+  total: number
+  // Courses across every gap that matches the filter, not just this page.
+  courseCount: number
+  // Every saved job with at least one gap, regardless of the filter.
+  jobs: SkillGapJobSummary[]
 }
 
 export type Course = {
@@ -391,6 +419,12 @@ export type SkillGapRequest = {
   jobRequiredSkills: string[]
 }
 
+// What the ML service's /skill-gap returns: it knows the skills, not which saved jobs need them.
+export type SkillGapMlResponse = {
+  missingSkills: (Omit<SkillGap, 'jobs' | 'closestUserSkill'> & { closestUserSkill?: string | null })[]
+}
+
+// The skill gap report as the server caches it: the ML answer plus the saved jobs per skill.
 export type SkillGapResponse = {
   missingSkills: SkillGap[]
 }
@@ -420,6 +454,26 @@ export type MatchInsightResponse = {
 // tell when the score has moved since.
 export type MatchExplanation = MatchInsightResponse & {
   hybridScore: number
+}
+
+export type SkillGapInsightRequest = {
+  skill: string
+  closestUserSkill: string | null
+  jobs: Pick<SkillGapJob, 'title' | 'company'>[]
+  courses: Pick<Course, 'title' | 'provider'>[]
+  userSkillsText: string
+}
+
+// Plain-language text for one skill gap, written for a job seeker by Gemini.
+export type SkillGapInsightResponse = {
+  whyItMatters: string
+  headStart: string
+  firstStep: string
+}
+
+// The stored AI text for one skill on the Skill Gap Report.
+export type SkillGapExplanation = SkillGapInsightResponse & {
+  skill: string
 }
 
 export type SkillMatchResponse = {

@@ -38,15 +38,52 @@ export const typeDefs = `#graphql
     description: String
   }
 
+  type SkillGapJob {
+    id: ID!
+    title: String!
+    company: String!
+  }
+
+  type SkillGapJobSummary {
+    id: ID!
+    title: String!
+    company: String!
+    gapCount: Int!
+  }
+
   type SkillGap {
     skill: String!
+    # 1 - similarity to the user's closest skill: higher means further from anything they know.
     confidence: Float!
+    # The user's own skill that came closest in meaning, or null when they have no skills.
+    closestUserSkill: String
+    # The saved jobs that require this skill, newest saved first.
+    jobs: [SkillGapJob!]!
     courses: [Course!]!
+  }
+
+  # The AI explanation for one skill on the Skill Gap Report, written only on request.
+  type SkillGapExplanation {
+    skill: String!
+    whyItMatters: String!
+    headStart: String!
+    firstStep: String!
+  }
+
+  enum SkillGapSort {
+    # Needed by the most saved jobs first.
+    MOST_NEEDED
+    # Furthest from the user's own skills first.
+    LEAST_FAMILIAR
   }
 
   type SkillGapPage {
     items: [SkillGap!]!
     total: Int!
+    # Courses across every gap that matches the filter, not just this page.
+    courseCount: Int!
+    # Every saved job with at least one gap, regardless of the filter.
+    jobs: [SkillGapJobSummary!]!
   }
 
   type JobMatchBreakdown {
@@ -297,7 +334,10 @@ export const typeDefs = `#graphql
     jobMatchBreakdown(jobId: ID!): JobMatchBreakdown!
     # The stored explanation, or null. Never calls Gemini.
     jobMatchExplanation(jobId: ID!): MatchExplanation
-    skillGaps(page: Int, pageSize: Int): SkillGapPage!
+    # Sorted LEAST_FAMILIAR unless sortBy says otherwise. jobId keeps only the gaps that saved job needs.
+    skillGaps(page: Int, pageSize: Int, sortBy: SkillGapSort, jobId: ID): SkillGapPage!
+    # The stored explanations for these skills that still match the report. Never calls Gemini.
+    skillGapExplanations(skills: [String!]!): [SkillGapExplanation!]!
     savedJobCount: Int!
     appliedJobCount: Int!
     savedJobIds: [ID!]!
@@ -396,6 +436,8 @@ export const typeDefs = `#graphql
     completeOnboarding(input: CompleteOnboardingInput!): UserProfile!
     updateAbout(about: String!): UserProfile!
     explainJobMatch(jobId: ID!): MatchExplanation!
+    # Calls Gemini unless a stored explanation still matches the skill's gap.
+    explainSkillGap(skill: String!): SkillGapExplanation!
     logInteraction(jobId: ID!, eventType: String!): Boolean!
     saveJob(jobId: ID!): SavedJob!
     unsaveJob(jobId: ID!): Boolean!

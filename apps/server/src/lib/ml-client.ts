@@ -11,8 +11,10 @@ import type {
   RecommendRequest,
   RecommendResponse,
   ResumeParseRequest,
+  SkillGapInsightRequest,
+  SkillGapInsightResponse,
+  SkillGapMlResponse,
   SkillGapRequest,
-  SkillGapResponse,
   SkillMatchResponse
 } from '@angkop/shared'
 
@@ -85,12 +87,16 @@ export function collaborativeBatch(request: CollaborativeBatchRequest): Promise<
   return postJson<CollaborativeBatchResponse>('/collaborative/batch', request)
 }
 
-export function skillGap(request: SkillGapRequest): Promise<SkillGapResponse> {
-  return postJson<SkillGapResponse>('/skill-gap', request)
+export function skillGap(request: SkillGapRequest): Promise<SkillGapMlResponse> {
+  return postJson<SkillGapMlResponse>('/skill-gap', request)
 }
 
 export function skillMatch(request: SkillGapRequest): Promise<SkillMatchResponse> {
   return postJson<SkillMatchResponse>('/skill-match', request)
+}
+
+export function skillGapInsight(request: SkillGapInsightRequest): Promise<SkillGapInsightResponse> {
+  return postJson<SkillGapInsightResponse>('/insight/skill-gap', request, ML_GEMINI_REQUEST_TIMEOUT_MS)
 }
 
 export function parseResume(request: ResumeParseRequest): Promise<ParsedResumeProfile> {

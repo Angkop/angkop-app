@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from app.config import SKILL_GAP_SIMILARITY_THRESHOLD
 from app.data.course_index import courses_for_skill
-from app.services.skill_matcher import best_similarities
+from app.services.skill_matcher import best_matches, best_similarities
 
 router = APIRouter()
 
@@ -24,6 +24,8 @@ class Course(BaseModel):
 class SkillGap(BaseModel):
     skill: str
     confidence: float
+    # The user's own skill that came closest in meaning, or None when they have no skills.
+    closestUserSkill: str | None = None
     courses: list[Course]
 
 
@@ -40,15 +42,16 @@ def skill_gap(request: SkillGapRequest) -> SkillGapResponse:
     if not request.jobRequiredSkills:
         return SkillGapResponse(missingSkills=[])
 
-    similarities = best_similarities(request.userSkills, request.jobRequiredSkills)
+    matches = best_matches(request.userSkills, request.jobRequiredSkills)
 
     missing: list[SkillGap] = []
-    for skill, best_similarity in zip(request.jobRequiredSkills, similarities):
+    for skill, (best_similarity, closest_skill) in zip(request.jobRequiredSkills, matches):
         if best_similarity < SKILL_GAP_SIMILARITY_THRESHOLD:
             missing.append(
                 SkillGap(
                     skill=skill,
                     confidence=round(1 - best_similarity, 4),
+                    closestUserSkill=closest_skill,
                     courses=[Course(**course) for course in courses_for_skill(skill)],
                 )
             )

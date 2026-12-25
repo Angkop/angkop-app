@@ -15,6 +15,7 @@ import { isCosmeticEdit } from '../../lib/cosmetic-edit'
 import { embed } from '../../lib/ml-client'
 import { SAVED_JOB_JOB_SELECT, VALID_EVENT_TYPES } from './constants'
 import { buildSkillsText, explainJobMatch, loadProfileForMe, serializeSavedJob } from './helpers'
+import { explainSkillGap } from './skill-gaps'
 import type { CompleteOnboardingInput, GraphQLContext } from './types'
 
 export const mutationResolvers = {
@@ -325,6 +326,10 @@ export const mutationResolvers = {
         where: { userId: context.userId, deleted: false },
         data: { deleted: true }
       })
+      await prisma.skillGapInsight.updateMany({
+        where: { userId: context.userId, deleted: false },
+        data: { deleted: true }
+      })
     }
 
     return (await loadProfileForMe(context.userId))!
@@ -340,6 +345,11 @@ export const mutationResolvers = {
 
   explainJobMatch: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
     return explainJobMatch(context.userId, args.jobId)
+  },
+
+  // The only way a skill gap explanation reaches Gemini: the user pressed "Explain This Skill".
+  explainSkillGap: async (_parent: unknown, args: { skill: string }, context: GraphQLContext) => {
+    return explainSkillGap(context.userId, args.skill)
   },
 
   logInteraction: async (
