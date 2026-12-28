@@ -96,8 +96,8 @@ async function main() {
     const { jobId } = await logEvent(job, 'view')
     const score = await fetchMatchScore(jobId)
     window.angkopRenderOverlay(score.hybridScore, {
-      onSave: () => logEvent(job, 'save').catch((error) => console.error('[Angkop]', error)),
-      onDismiss: () => logEvent(job, 'dismiss').catch((error) => console.error('[Angkop]', error))
+      onSave: () => logEvent(job, 'save'),
+      onDismiss: () => logEvent(job, 'dismiss')
     })
   } catch (error) {
     if (error instanceof SignedOutError) {

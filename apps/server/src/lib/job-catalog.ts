@@ -1,3 +1,4 @@
+import { EXTERNAL_PLATFORM } from './job-platforms'
 import { prisma } from './prisma'
 import { createTtlCache } from './ttl-cache'
 
@@ -15,12 +16,13 @@ export type CatalogJob = {
 // from the page instead of being shown.
 const JOB_CATALOG_TTL_MS = 60_000
 
-// Every live job's ranking fields, in id order. Shared between requests, so callers must not
+// Every live listed job's ranking fields, in id order. Shared between requests, so callers must not
 // change what they get back (hence readonly).
 export const getJobCatalog: () => Promise<readonly CatalogJob[]> = createTtlCache(
   () =>
     prisma.job.findMany({
-      where: { deleted: false },
+      // Jobs saved from external sites belong to the users who saved them, not to the feed.
+      where: { deleted: false, platform: { not: EXTERNAL_PLATFORM } },
       select: { id: true, title: true, company: true, requiredSkills: true },
       // Without a tiebreaker, equal scores come back in whatever order Postgres returns them,
       // so a job could appear on two pages (or none) as the user pages through.

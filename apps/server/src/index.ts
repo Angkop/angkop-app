@@ -7,6 +7,7 @@ import { typeDefs } from './graphql/schema'
 import { resolvers, type GraphQLContext } from './graphql/resolvers'
 import { verifySupabaseToken } from './middleware/authenticate'
 import { eventsRouter } from './routes/events'
+import { externalJobsRouter } from './routes/external-jobs'
 import { matchScoreRouter } from './routes/match-score'
 import { jobsRouter } from './routes/jobs'
 import { resumeRouter } from './routes/resume'
@@ -23,9 +24,9 @@ const upsertedUserIds = new Set<string>()
 
 async function main() {
   const app = express()
-  // The extension's content script only runs on Angkop's own listing pages (see
-  // CLAUDE.md), so its fetch() calls to /api/events and /api/match-score carry the
-  // dashboard's own origin — one allowed origin covers both the dashboard and the extension.
+  // On Angkop's own listing pages the extension's fetch() calls carry the dashboard's origin. On
+  // external job sites its service worker makes the calls, and host_permissions exempts those
+  // from CORS. So one allowed origin covers both, and no external site is ever allowed here.
   // maxAge lets the browser cache the OPTIONS preflight (Chrome's default is 5s) - without it,
   // nearly every GraphQL POST pays a second round trip first, which hurts most on a slow link.
   app.use(cors({ origin: process.env.WEB_URL, maxAge: 60 * 60 * 24 }))
@@ -34,6 +35,7 @@ async function main() {
   app.get('/health', (_req, res) => res.json({ status: 'ok' }))
   app.use('/api/events', eventsRouter)
   app.use('/api/match-score', matchScoreRouter)
+  app.use('/api/external-jobs', externalJobsRouter)
   app.use('/api/jobs', jobsRouter)
   app.use('/api/resume', resumeRouter)
 

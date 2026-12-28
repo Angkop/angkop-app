@@ -223,14 +223,29 @@ selectors.
 
 ## Browser extension (`apps/extension`)
 
-Manifest V3, vanilla JS, no build step. `src/content/content.js` detects which platform
-it's on by hostname and scrapes accordingly (the demo page's scraper is exact/reliable;
-JobStreet/LinkedIn/Indeed selectors are best-effort and unverified against live sites).
-On load it: logs a `view` interaction → fetches that job's match score →
-`src/overlay/overlay.js` renders the floating badge with Save/Dismiss buttons, which log
-further interactions on click. The background service worker
-(`src/background/service-worker.js`) is currently minimal — content scripts talk to the
-Express API directly rather than relaying through it.
+Manifest V3, vanilla JS, no build step. `src/overlay/overlay.js` renders the badge everywhere, in
+a closed shadow root so the page can't read the score.
+
+- **Angkop's own listing pages**: `src/content/content.js` reads the job from the page, logs a
+  `view`, fetches the match score and shows Save/Dismiss. It calls the Express API directly.
+- **External job boards** (Greenhouse, Lever, Ashby, Workable): `src/content/external.js` reads
+  only the URL. `src/background/service-worker.js` makes every API call: `GET
+  /api/external-jobs/lookup` maps the URL to an ingested job's id, then `/api/match-score/:jobId`, and the `saveJob`/`logInteraction`
+  mutations for save, view, apply and dismiss. Save here does create a `SavedJob`.
+- **Jobs Angkop doesn't have** (404 from the lookup): `GET /api/external-jobs/score` reads the
+  posting from the board's public API with the ingest's own parsers (`lib/external-posting.ts`),
+  embeds it and scores it. No `Job` or `Interaction` is written; only the score is cached (24h).
+  Save calls `POST /api/external-jobs`, which reads the posting again and stores it with
+  `platform: 'external'` (`lib/job-platforms.ts`), then `saveJob`. External jobs are left out of
+  the job catalog and `/listings`; opening one from the dashboard redirects to the original
+  posting. If the ingest later finds the same job, it takes over the row (same id) and lists it.
+  The ingest's stale check never looks at external jobs, so a closed one stays in Applications.
+  Requests to one board are a second apart, whole boards (Ashby, Workable) are kept in memory for
+  10 minutes, and each user gets 60 fetches an hour.
+- **Session**: `src/content/session-sync.js` runs on Angkop's pages and passes the 1-hour access
+  token (never the refresh token) to the service worker, which keeps it in
+  `chrome.storage.session`. External pages never receive it. Once it expires with no Angkop tab
+  open, the overlay asks the user to sign in.
 
 ---
 
@@ -310,7 +325,5 @@ Browser (dashboard)
 - Gemini cover letters are drafted for the user to copy or download (see `COVER_LETTER.md`);
   Angkop doesn't send email
 - Permissive CORS
-- Extension's real-platform selectors are unverified (no live browser testing available
-  while building)
 
 All flagged inline in code comments at the relevant file, not just here.
