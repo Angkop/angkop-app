@@ -1,17 +1,3 @@
-import type { ApplicationDraftContent } from '@angkop/shared'
-
-type DraftText = ApplicationDraftContent & { recipient?: string | null }
-
-// The draft as one plain-text document, laid out the way it reads when sent: the headers, the
-// message, then the cover letter. Copy Text and Download Text File share it.
-export function buildDraftText(draft: DraftText): string {
-  const header = [draft.recipient ? `To: ${draft.recipient}` : null, `Subject: ${draft.subject}`]
-    .filter(Boolean)
-    .join('\n')
-  const sections = [header, draft.emailBody, draft.coverLetter ? `Cover letter\n\n${draft.coverLetter}` : null]
-  return sections.filter(Boolean).join('\n\n---\n\n') + '\n'
-}
-
 // Characters Windows, macOS or Linux refuse in a file name, plus runs of whitespace.
 function safeFileNamePart(value: string): string {
   return value
@@ -22,7 +8,7 @@ function safeFileNamePart(value: string): string {
 }
 
 export function draftFileName(jobTitle: string, company: string): string {
-  const parts = ['Application', safeFileNamePart(jobTitle), safeFileNamePart(company)].filter(Boolean)
+  const parts = ['Cover Letter', safeFileNamePart(jobTitle), safeFileNamePart(company)].filter(Boolean)
   return `${parts.join(' - ')}.txt`
 }
 

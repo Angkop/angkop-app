@@ -5,7 +5,7 @@ phase completes. See `CLAUDE.md` and `.claude/rules/data-safety.md` for the rule
 follows (no `prisma migrate deploy` run by Claude, no hard deletes, etc.).
 
 Stack: Supabase (DB) → Upstash (Redis) → Render (Express API + FastAPI ML service) → Vercel
-(Next.js dashboard) → Google Cloud (OAuth + Gmail + Gemini).
+(Next.js dashboard) → Google Cloud (OAuth + Gemini).
 
 ---
 
@@ -124,8 +124,6 @@ from research but wasn't pursued here).
       bypassing the Express API entirely. Fixed with `ALTER TABLE ... ENABLE ROW LEVEL
       SECURITY` on every table, no policies needed since Express/Prisma uses the
       RLS-bypassing `service_role` key.
-- [ ] Separate incremental-consent OAuth config for `gmail.send` scope — explicitly deferred,
-      out of scope for now (see git history for the scoping decision)
 - [ ] Gemini API key + Application Draft Generator — explicitly deferred, out of scope for now
 
 ---

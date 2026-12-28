@@ -27,7 +27,7 @@ Verification must be **detailed**: things a reviewer can actually check, not "wo
 - The specific behavior, with the states: loading (skeleton), empty, error and success.
 - Data rules: queries keep `deleted: false` and the `userId` scope, nothing is hard deleted, no raw embeddings reach the client, lists are server-side paginated.
 - UI rules: shadcn/ui and CSS variable tokens only, match score shows a percentage with the right color and a label, works on desktop and phone width.
-- Safety: Gmail sending only after explicit approval and incremental `gmail.send` consent. Schema changes are prepared as a Prisma file and run manually by the team. Auth or permission changes are raised with the team first.
+- Safety: Angkop only drafts cover letters and never sends email. Schema changes are prepared as a Prisma file and run manually by the team. Auth or permission changes are raised with the team first.
 - For a decision-heavy ticket (scope change, infra, translations), start Verification with the decision step: who agrees, and where it is recorded.
 - For performance work: record a before and after baseline.
 - Last bullet for code tickets: `pnpm type-check` and `pnpm lint` pass.

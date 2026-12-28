@@ -84,8 +84,7 @@ class ApplicationDraftRequest(BaseModel):
     userSkillsText: str
 
 
-# Only writes text for the user to review: sending is the Express API's job, after the user
-# approves the draft in the dashboard.
+# Only writes text for the user to review, edit and use themselves.
 @router.post("/draft/application", response_model=ApplicationDraftResult)
 def draft_application(request: ApplicationDraftRequest) -> ApplicationDraftResult:
     if not GEMINI_API_KEY:

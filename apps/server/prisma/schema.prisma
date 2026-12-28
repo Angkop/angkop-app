@@ -367,10 +367,10 @@ model SkillGapInsight {
   @@unique([userId, skill])
 }
 
-// The AI-written application email and cover letter for one saved job. Gemini writes it only when
-// the user presses Draft Application. The user edits it, and it goes out through their own Gmail
-// only after they approve it in the dashboard: nothing here is ever sent automatically.
-// Soft-deleted by unsaveJob along with the saved job.
+// The AI-written cover letter for one saved job. Gemini writes it only when the user presses Draft
+// Cover Letter, and the user edits, copies or downloads it. Soft-deleted by unsaveJob along with
+// the saved job. subject, emailBody, recipient, status, sentAt and gmailMessageId are unused: they
+// are left over from sending applications through Gmail, which was removed.
 model ApplicationDraft {
   id             Int                    @id @default(autoincrement())
   userId         String

@@ -307,7 +307,8 @@ Browser (dashboard)
   GraphQL, resolvers, and the `/applications` page all exist — but the Prisma migration
   hasn't been run yet, and only the dashboard's Save button is wired to it; the browser
   extension's Save still only logs an `Interaction`, not a `SavedJob`
-- Gemini cover letters / Gmail send (Epic 7) — out of scope, not started
+- Gemini cover letters are drafted for the user to copy or download (see `COVER_LETTER.md`);
+  Angkop doesn't send email
 - Permissive CORS
 - Extension's real-platform selectors are unverified (no live browser testing available
   while building)

@@ -14,7 +14,7 @@ Secondary audience: the thesis evaluators (30 job-seeker end-users and 10 IT/AI 
 
 ## Product Purpose
 
-Angkop is a hybrid job matching and career recommendation system. It ranks jobs by meaning rather than keywords, shows how well a seeker fits each one, names the skills that would close the gap and maps them to third-party courses, and helps them track and send applications. Success is a fresh graduate finding suitable roles they would not have found by keyword search. It is a BS Computer Science thesis project (Lyceum of Alabang, July 2026).
+Angkop is a hybrid job matching and career recommendation system. It ranks jobs by meaning rather than keywords, shows how well a seeker fits each one, names the skills that would close the gap and maps them to third-party courses, and helps them track applications. Success is a fresh graduate finding suitable roles they would not have found by keyword search. It is a BS Computer Science thesis project (Lyceum of Alabang, July 2026).
 
 ## Positioning
 
@@ -25,14 +25,13 @@ Matching on competencies, not keywords: Sentence-BERT semantic similarity blende
 - Web dashboard (React/Next.js) queries the Express API over GraphQL; a Manifest V3 browser extension overlays match scores on Angkop's own listing pages only.
 - Philippine job listings only, from vetted public sources (Headcount Labs and employers' public ATS careers boards) ingested into Angkop's own database; Angkop never scrapes third-party job platforms.
 - Application tracking statuses: pending, applied, awaiting interview, ongoing interview, interviewed, successful, unsuccessful, plus custom tags. Seekers can save, dismiss, or delete listings.
-- AI-drafted cover letters and application emails (Gemini) are shown as editable text; the seeker reviews and explicitly approves before anything is sent from their own Gmail account.
+- AI-drafted cover letters (Gemini) are shown as editable text; the seeker reviews, copies or downloads them and applies on their own. Angkop never sends email.
 - Existing dashboard modules: all matches, listings, listing detail, applications, skill gaps, profile, onboarding, sign-in.
 
 ## Capabilities and Constraints
 
 - Match score is always shown as a percentage with a label explaining what it means. Strong is 70% and up, partial is 40 to 69%, weak is below 40.
 - Skill gap labels are constructive ("Add React", not "Missing React").
-- Sending email is consent-gated: never automatic, and `gmail.send` is requested through incremental OAuth, separate from sign-in.
 - Raw embeddings never reach the client.
 - No native app: no push notifications, no offline.
 - Free-tier API and hosting limits apply.

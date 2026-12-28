@@ -28,7 +28,7 @@ import { ApplicationInterviewDateField, ApplicationStatusField, ApplicationTags 
 import { ApplicationDraftPanel } from './application-draft-panel'
 import { ApplicationMatch } from './application-match'
 
-export type SheetTab = 'details' | 'application'
+export type SheetTab = 'details' | 'cover-letter'
 
 function StageStepper({ savedJob }: { savedJob: SavedJob }) {
   const stage = STAGE_INDEX[savedJob.status]
@@ -69,15 +69,14 @@ function SheetSkeleton() {
 }
 
 // One application in full, opened from a card, a list row or Up next. Details edits the status,
-// interview date and tags; Application drafts and sends the application email.
+// interview date and tags; Cover Letter drafts one with AI to edit and copy.
 export function ApplicationSheet({
   jobId,
   tab,
   onTabChange,
   onClose,
   handlers,
-  getPending,
-  onDraftSent
+  getPending
 }: {
   jobId: string | null
   tab: SheetTab
@@ -85,7 +84,6 @@ export function ApplicationSheet({
   onClose: () => void
   handlers: ApplicationRowHandlers
   getPending: (jobId: string) => ApplicationRowPending
-  onDraftSent: () => void
 }) {
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
   const { data, loading, error, refetch } = useQuery<SavedJobQueryResult>(SAVED_JOB_QUERY, {
@@ -172,13 +170,13 @@ export function ApplicationSheet({
 
             <Tabs
               value={tab}
-              onValueChange={(next) => onTabChange(next === 'application' ? 'application' : 'details')}
+              onValueChange={(next) => onTabChange(next === 'cover-letter' ? 'cover-letter' : 'details')}
               className='flex min-h-0 flex-1 flex-col'
             >
               <div className='border-b border-border px-5 py-2'>
                 <TabsList>
                   <TabsTrigger value='details'>Details</TabsTrigger>
-                  <TabsTrigger value='application'>Application Email</TabsTrigger>
+                  <TabsTrigger value='cover-letter'>Cover Letter</TabsTrigger>
                 </TabsList>
               </div>
 
@@ -205,8 +203,8 @@ export function ApplicationSheet({
                   <ApplicationMatch jobId={savedJob.job.id} />
                 </TabsContent>
 
-                <TabsContent value='application' className='mt-0'>
-                  <ApplicationDraftPanel savedJob={savedJob} onSent={onDraftSent} />
+                <TabsContent value='cover-letter' className='mt-0'>
+                  <ApplicationDraftPanel savedJob={savedJob} />
                 </TabsContent>
               </SheetBody>
             </Tabs>
@@ -216,7 +214,7 @@ export function ApplicationSheet({
               open={confirmRemoveOpen}
               onOpenChange={setConfirmRemoveOpen}
               title='Remove this application?'
-              description={`"${savedJob.job.title}" at ${savedJob.job.company} will be removed from your tracked applications, including its status, tags, interview date and application draft.`}
+              description={`"${savedJob.job.title}" at ${savedJob.job.company} will be removed from your tracked applications, including its status, tags, interview date and cover letter.`}
               confirmLabel='Remove Application'
               isConfirming={pending.unsave}
               onConfirm={async () => {

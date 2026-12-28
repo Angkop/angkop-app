@@ -109,7 +109,7 @@ export function matchInsight(request: MatchInsightRequest): Promise<MatchInsight
   return postJson<MatchInsightResponse>('/insight/explain', request, ML_GEMINI_REQUEST_TIMEOUT_MS)
 }
 
-// Writes text only. Sending is lib/gmail.ts's job, after the user approves the draft.
+// Writes the cover letter text only. The user edits it and uses it themselves.
 export function applicationDraft(request: ApplicationDraftRequest): Promise<ApplicationDraftResponse> {
   return postJson<ApplicationDraftResponse>('/draft/application', request, ML_GEMINI_REQUEST_TIMEOUT_MS)
 }

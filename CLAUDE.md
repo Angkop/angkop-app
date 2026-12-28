@@ -39,8 +39,7 @@ Angkop operates as **two coordinated services** plus a browser extension:
 ### 3. Express API (Application Layer)
 - **Node.js + Express.js** REST + **GraphQL (Apollo Server)**
 - Handles: Google OAuth authentication, profile CRUD, job ingestion/tracking, application tracking (status + custom tags)
-- Orchestrates calls to the FastAPI ML microservice, including the Gemini-based application draft generator
-- Sends approved application drafts through the Gmail API (see **Application Drafts & Sending** below)
+- Orchestrates calls to the FastAPI ML microservice, including the Gemini-based cover letter generator (see **Cover Letter Drafts** below)
 - Data access via **Prisma ORM** → **PostgreSQL (Supabase)**
 
 ### 4. FastAPI ML Microservice (Intelligence Layer)
@@ -49,13 +48,13 @@ Angkop operates as **two coordinated services** plus a browser extension:
   - **Embedding Generator**: loads `all-MiniLM-L6-v2` (Sentence-BERT), outputs 384-dimensional vectors
   - **Hybrid Ranking Engine**: combines Sentence-BERT cosine similarity score + NCF collaborative score
   - **Skill Gap Analyzer**: vector subtraction (job embedding − user embedding), maps missing dimensions to course recommendations
-  - **Application Draft Generator**: calls the Gemini API with the job description + user profile to draft a cover letter and application email
+  - **Application Draft Generator**: calls the Gemini API with the job description + user profile to draft a cover letter
 
 ### 5. Web Dashboard (Presentation Layer)
 - **React.js** SPA, queries Express API via GraphQL
 - Shows: ranked job matches, skill gap roadmap, course recommendations, application history
 - Save, dismiss, or delete job listings; track application status (pending, applied, awaiting interview, ongoing interview, interviewed, successful, unsuccessful) with custom tags
-- Review, edit, and approve AI-generated cover letters/emails before they're sent
+- Review, edit, copy and download AI-generated cover letters
 - Accessible on both desktop and mobile browsers (no native app)
 
 ### 6. Data & Caching Layer
@@ -78,12 +77,11 @@ Any additional public API considered for the ingestion process is evaluated agai
 - No bypassing authentication, CAPTCHA, or other access controls
 - Only structured fields needed for matching (title, description, location, etc.) are stored — retrieved content is never republished wholesale
 
-## Application Drafts & Sending
+## Cover Letter Drafts
 
-- The FastAPI microservice's Application Draft Generator calls the **Gemini API** with the job description and the user's profile to produce a tailored cover letter and application email
-- Drafts are returned to the web dashboard as **editable text** and are **never sent automatically**
-- Sending requires the user's **explicit approval** of the draft; the Express API then sends it through the **Gmail API** using the user's own Gmail account
-- Sending requires an additional, separate `gmail.send` OAuth scope granted through **incremental consent** — distinct from the basic Google sign-in scope used at login
+- The FastAPI microservice's Application Draft Generator calls the **Gemini API** with the job description and the user's profile to produce a tailored cover letter
+- Drafts are returned to the web dashboard as **editable text**; the user copies or downloads the letter and applies on their own
+- Angkop **never sends email** and never requests a Gmail scope
 
 ---
 
@@ -143,7 +141,6 @@ Comparing each required skill's own embedding against the user's skill embedding
 | Cache | Redis |
 | Auth | Google OAuth 2.0 via Supabase Auth (web) / Chrome Identity API (extension) — single Supabase-issued session JWT |
 | AI Draft Generation | Google Gemini API |
-| Email Sending | Gmail API (`gmail.send`, incremental OAuth consent) |
 | Model Training | Google Colab |
 
 ---
@@ -188,12 +185,12 @@ All are credited on the Skill Gap page. Checked and not used: Coursera's catalog
 - Web dashboard (desktop + mobile browser)
 - Skill gap detection mapped to course recommendations
 - Profile, application (status + custom tags), and interaction tracking
-- AI-generated cover letter/application email drafts (Gemini), sent only after explicit user approval via Gmail
+- AI-generated cover letter drafts (Gemini) that the user edits, copies or downloads
 
 **Out of scope:**
 - Native mobile app (no push notifications, no offline)
 - Scraping or otherwise directly accessing any third-party job platform (JobStreet, LinkedIn, Indeed, etc.)
-- Sending application emails without the user's explicit approval of the draft
+- Sending application emails
 - Hosting/creating learning content (maps to third-party courses only)
 - Free-tier API/hosting limits apply
 
@@ -229,7 +226,7 @@ All are credited on the Skill Gap page. Checked and not used: Coursera's catalog
 - Schema migrations and permission/auth changes require explicit user approval before proceeding
 - For data fix scripts, use `/script-maker` and wrap destructive ops behind a `DRY_RUN` guard
 - Before writing new code, check for an existing service — do not duplicate
-- **Gmail sending is consent-gated**: never send an application email automatically — always require the user's explicit approval of the AI-generated draft first, and always request `gmail.send` via incremental OAuth, never bundled into basic sign-in
+- **No email sending**: Angkop only drafts cover letters — never add code that sends email or requests a Gmail scope
 
 ## Before Writing Code
 

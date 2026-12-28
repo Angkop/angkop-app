@@ -156,13 +156,7 @@ export const UNSAVE_JOB_MUTATION = gql`
 const APPLICATION_DRAFT_FIELDS = gql`
   fragment ApplicationDraftFields on ApplicationDraft {
     jobId
-    subject
-    emailBody
     coverLetter
-    recipient
-    suggestedRecipient
-    status
-    sentAt
     updatedAt
   }
 `
@@ -190,32 +184,6 @@ export const SAVE_APPLICATION_DRAFT_MUTATION = gql`
   mutation SaveApplicationDraft($jobId: ID!, $input: ApplicationDraftInput!) {
     saveApplicationDraft(jobId: $jobId, input: $input) {
       ...ApplicationDraftFields
-    }
-  }
-`
-
-export const SEND_APPLICATION_DRAFT_MUTATION = gql`
-  ${APPLICATION_DRAFT_FIELDS}
-  mutation SendApplicationDraft($jobId: ID!, $input: ApplicationDraftInput!, $gmailAccessToken: String!) {
-    sendApplicationDraft(jobId: $jobId, input: $input, gmailAccessToken: $gmailAccessToken) {
-      draft {
-        ...ApplicationDraftFields
-      }
-      savedJob {
-        id
-        status
-        updatedAt
-      }
-    }
-  }
-`
-
-// The signed-in user's email: Google's account picker is pointed at it when asking for gmail.send.
-export const GMAIL_SENDER_QUERY = gql`
-  query GmailSender {
-    me {
-      id
-      email
     }
   }
 `

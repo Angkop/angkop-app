@@ -1,6 +1,7 @@
 import {
   EMBEDDING_DIMENSIONS,
   INTERACTION_WEIGHTS,
+  type ApplicationDraftContent,
   type ApplicationStatus,
   type InteractionEventType
 } from '@angkop/shared'
@@ -18,9 +19,7 @@ import { buildSkillsText, explainJobMatch, loadProfileForMe, serializeSavedJob }
 import { explainSkillGap } from './skill-gaps'
 import {
   generateApplicationDraft,
-  saveApplicationDraft,
-  sendApplicationDraft,
-  type ApplicationDraftInput
+  saveApplicationDraft
 } from './application-drafts'
 import type { CompleteOnboardingInput, GraphQLContext } from './types'
 
@@ -484,18 +483,10 @@ export const mutationResolvers = {
 
   saveApplicationDraft: async (
     _parent: unknown,
-    args: { jobId: string; input: ApplicationDraftInput },
+    args: { jobId: string; input: ApplicationDraftContent },
     context: GraphQLContext
   ) => {
     return saveApplicationDraft(context.userId, args.jobId, args.input)
-  },
-
-  sendApplicationDraft: async (
-    _parent: unknown,
-    args: { jobId: string; input: ApplicationDraftInput; gmailAccessToken: string },
-    context: GraphQLContext
-  ) => {
-    return sendApplicationDraft(context.userId, args.jobId, args.input, args.gmailAccessToken)
   },
 
   saveCourse: async (

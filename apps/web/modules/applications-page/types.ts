@@ -50,7 +50,3 @@ export type SavedJobsUpNextQueryResult = {
 export type ApplicationDraftQueryResult = {
   applicationDraft: ApplicationDraft | null
 }
-
-export type GmailSenderQueryResult = {
-  me: { id: string; email: string }
-}

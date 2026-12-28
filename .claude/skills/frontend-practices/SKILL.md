@@ -36,7 +36,7 @@ Standard: **react-hook-form + zod** (`@hookform/resolvers/zod`).
 - Apollo does not know a profile edit makes scores stale. After a mutation that changes the profile, evict `jobMatches`, `jobMatchBreakdown`, `jobMatchExplanation`, `savedJobs` and `skillGaps` (see `persist` in `hooks/use-profile-editor.ts`) so the next read goes to the network. Do the same for any new query derived from data a mutation changes.
 - The one primary button goes loading and non-interactive the moment it is pressed, so nothing double-submits. Pass the mutation's `loading` to `Button`'s `isLoading` (it disables the button and a spinner replaces the label). Do not swap the label for "Saving…" text or render `Loader2` by hand. For confirmations pass it to `ConfirmDialog`'s `isConfirming`.
 - Destructive actions confirm first through `ConfirmDialog` and name what will be affected.
-- Gmail sending is consent-gated: never send an AI draft without the explicit approval step (see CLAUDE.md).
+- Angkop only drafts cover letters: never add email sending (see CLAUDE.md).
 
 ## Queries and data
 

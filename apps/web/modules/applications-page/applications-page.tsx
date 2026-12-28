@@ -248,7 +248,6 @@ export function ApplicationsPage() {
         onClose={() => setOpenJobId(null)}
         handlers={actions.handlers}
         getPending={actions.getPending}
-        onDraftSent={actions.refreshBoard}
       />
     </div>
   )

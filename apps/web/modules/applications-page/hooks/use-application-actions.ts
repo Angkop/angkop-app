@@ -138,5 +138,5 @@ export function useApplicationActions({ onOpen }: { onOpen: (jobId: string) => v
     onOpen
   }
 
-  return { handlers, getPending, refreshBoard }
+  return { handlers, getPending }
 }
