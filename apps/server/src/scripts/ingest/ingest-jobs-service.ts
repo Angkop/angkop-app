@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
-import type { Prisma, PrismaClient } from '@prisma/client'
+import type { PrismaClient } from '@prisma/client'
 import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
-import { detectExperienceLevel } from '../../lib/experience-detection'
-import { detectSkillsFromTaxonomy } from '../../lib/skill-detection'
+import { LISTED_PLATFORM } from '../../lib/job-platforms'
 import {
   ARBEITNOW_MAX_AGE_DAYS,
   ATS_STALE_MIN_FEED_SIZE,
@@ -18,9 +17,6 @@ import {
   MAX_CONSECUTIVE_FAILURES,
   STALE_MIN_FEED_SIZE
 } from './constants'
-import { joinSections } from './description-sections'
-import { detectEmploymentType, detectWorkSetup, parseSalary } from './listing-facts'
-import { detectLanguage } from './posting-language'
 import { fetchArbeitnow } from './sources/arbeitnow'
 import { fetchAshby } from './sources/ashby'
 import { filterToCoveredIds } from './sources/ats'
@@ -36,8 +32,7 @@ import { fetchRippling } from './sources/rippling'
 import { fetchTeamtailor } from './sources/teamtailor'
 import { fetchWorkable } from './sources/workable'
 import type { NormalizedListing, SourceFetchResult } from './types'
-
-const MAX_REQUIRED_SKILLS = 8
+import { writeListing } from './write-listing'
 
 export type SourceScope = 'ph' | 'international'
 
@@ -123,18 +118,6 @@ type IngestDeps = {
   logger: Logger
   embed: (request: EmbedRequest) => Promise<EmbedResponse>
   webUrl: string
-}
-
-// Tops up a source's own (often sparse) tags with skills mentioned in the free-text
-// description, instead of replacing them — the source's own tags are more reliable
-// when present. `skillNames` is the live Skill taxonomy, not a hardcoded list.
-function withSkillFallback(requiredSkills: string[], fullText: string, skillNames: string[]): string[] {
-  if (requiredSkills.length >= MAX_REQUIRED_SKILLS) return requiredSkills
-  const existingLower = new Set(requiredSkills.map((skill) => skill.toLowerCase()))
-  const detected = detectSkillsFromTaxonomy(fullText, skillNames).filter(
-    (skill) => !existingLower.has(skill.toLowerCase())
-  )
-  return [...requiredSkills, ...detected].slice(0, MAX_REQUIRED_SKILLS)
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -469,7 +452,12 @@ export class IngestJobsService {
       }
       const isRevival = existingById.has(listing.id)
       try {
-        if (!options.dryRun) await this.writeListing(listing, skillNames)
+        if (!options.dryRun) {
+          await writeListing(this.deps, listing, skillNames, {
+            platform: LISTED_PLATFORM,
+            url: `${this.deps.webUrl}/listings/${listing.id}`
+          })
+        }
         if (isRevival) {
           stats.updated++
           revived++
@@ -490,65 +478,5 @@ export class IngestJobsService {
       'Source ingested'
     )
     return { status: sourceStatus, written }
-  }
-
-  // Embeds the listing first, then writes the job and its sections in one transaction, so a
-  // failed embedding or write never leaves a job without sections or a half-written one.
-  private async writeListing(listing: NormalizedListing, skillNames: string[]): Promise<void> {
-    const { prisma, embed, webUrl } = this.deps
-    const fullText = joinSections(listing.descriptionSections)
-    const [{ embedding }, detectedLanguage] = await Promise.all([
-      embed({ text: `${listing.title}. ${listing.description}` }),
-      detectLanguage(listing.description)
-    ])
-
-    // The source's own structured values win; the posting's wording only fills what the
-    // source left empty.
-    const parsedSalary =
-      listing.salaryMin === null && listing.salaryMax === null ? parseSalary(fullText) : null
-    const fields = {
-      title: listing.title,
-      company: listing.company,
-      description: listing.description,
-      detectedLanguage,
-      requiredSkills: withSkillFallback(listing.requiredSkills, fullText, skillNames),
-      experienceLevel: detectExperienceLevel(fullText, listing.title),
-      url: `${webUrl}/listings/${listing.id}`,
-      sourceName: listing.sourceName,
-      sourceUrl: listing.sourceUrl,
-      location: listing.location,
-      salaryMin: parsedSalary ? parsedSalary.min : listing.salaryMin,
-      salaryMax: parsedSalary ? parsedSalary.max : listing.salaryMax,
-      salaryCurrency: parsedSalary ? parsedSalary.currency : listing.salaryCurrency,
-      salaryPeriod: parsedSalary ? parsedSalary.period : listing.salaryPeriod,
-      workSetup: listing.workSetup ?? detectWorkSetup(listing.title, fullText),
-      employmentType: listing.employmentType ?? detectEmploymentType(listing.title, fullText),
-      embedding,
-      deleted: false
-    }
-
-    // Each section is upserted by its position, so re-ingesting a listing updates existing
-    // rows in place instead of duplicating them; trailing sections the source no longer has
-    // are soft-deleted. Sent as one batch instead of one query per section, which also keeps
-    // within Supabase's pooler connection cap.
-    const operations: Prisma.PrismaPromise<unknown>[] = [
-      prisma.job.upsert({
-        where: { platform_platformJobId: { platform: 'angkop', platformJobId: listing.id } },
-        update: fields,
-        create: { id: listing.id, platformJobId: listing.id, platform: 'angkop', ...fields }
-      }),
-      ...listing.descriptionSections.map((section, order) =>
-        prisma.jobDescriptionSection.upsert({
-          where: { jobId_order: { jobId: listing.id, order } },
-          update: { heading: section.heading, items: section.items, deleted: false },
-          create: { jobId: listing.id, order, heading: section.heading, items: section.items }
-        })
-      ),
-      prisma.jobDescriptionSection.updateMany({
-        where: { jobId: listing.id, order: { gte: listing.descriptionSections.length }, deleted: false },
-        data: { deleted: true }
-      })
-    ]
-    await prisma.$transaction(operations)
   }
 }

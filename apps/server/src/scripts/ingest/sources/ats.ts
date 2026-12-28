@@ -126,17 +126,26 @@ export function toListing(
 ): NormalizedListing | null {
   if (!posting.locations.some(isPhilippineLocation)) return null
 
-  const descriptionSections = buildDescriptionSections(posting.descriptionHtml)
-  const description = flattenSections(descriptionSections)
-  // A title alone embeds too poorly to match against, so a posting with no description is left
-  // out rather than stored half-empty.
-  if (!description) return null
-
   // A bare country code ("PH", from Lever's `country`) is enough to keep a job but says little
   // on a listing page, so a fuller Philippine location is shown when the job has one.
   const location =
     posting.locations.find((value) => value.length > 2 && isPhilippineLocation(value)) ??
     'Philippines'
+  return buildListing(config, company, posting, location)
+}
+
+// The listing for a posting wherever it is located, or null when it has no usable description.
+export function buildListing(
+  config: Pick<AtsSourceConfig, 'ats' | 'sourceName'>,
+  company: AtsCompany,
+  posting: AtsPosting,
+  location: string | null
+): NormalizedListing | null {
+  const descriptionSections = buildDescriptionSections(posting.descriptionHtml)
+  const description = flattenSections(descriptionSections)
+  // A title alone embeds too poorly to match against, so a posting with no description is left
+  // out rather than stored half-empty.
+  if (!description) return null
 
   return {
     id: `${atsIdPrefix(config.ats, company.slug)}${posting.jobId}`,

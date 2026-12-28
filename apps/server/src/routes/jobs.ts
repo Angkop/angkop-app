@@ -1,5 +1,6 @@
 import { Prisma, WorkSetup } from '@prisma/client'
 import { Router } from 'express'
+import { EXTERNAL_PLATFORM, LISTED_PLATFORM } from '../lib/job-platforms'
 import { prisma } from '../lib/prisma'
 import { detectMentionedLanguages } from '../lib/language-detection'
 import { pickSkills } from '../lib/skill-search'
@@ -138,7 +139,12 @@ jobsRouter.get('/skills', async (req, res) => {
 
 jobsRouter.get('/:id', async (req, res) => {
   const job = await prisma.job.findFirst({
-    where: { id: req.params.id, platform: 'angkop', deleted: false, sourceName: { not: null } },
+    where: {
+      id: req.params.id,
+      platform: { in: [LISTED_PLATFORM, EXTERNAL_PLATFORM] },
+      deleted: false,
+      sourceName: { not: null }
+    },
     include: {
       descriptionSections: {
         where: { deleted: false },
@@ -148,6 +154,11 @@ jobsRouter.get('/:id', async (req, res) => {
   })
   if (!job) {
     res.status(404).json({ error: `Unknown listing ${req.params.id}` })
+    return
+  }
+  // A job a user saved from an external site has no public page here, only its original posting.
+  if (job.platform === EXTERNAL_PLATFORM) {
+    res.json({ externalUrl: job.url })
     return
   }
   res.json({
