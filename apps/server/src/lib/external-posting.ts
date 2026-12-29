@@ -1,3 +1,4 @@
+import type { AtsCompany } from '@angkop/shared'
 import {
   ASHBY_COMPANIES,
   GREENHOUSE_COMPANIES,
@@ -7,7 +8,7 @@ import {
 import { ATS_REQUEST_INTERVAL_MS, USER_AGENT } from '../scripts/ingest/constants'
 import { sleep } from '../scripts/ingest/http'
 import { parseAshbyBoard } from '../scripts/ingest/sources/ashby'
-import { buildListing, type AtsCompany, type AtsPosting } from '../scripts/ingest/sources/ats'
+import { buildListing, type AtsPosting } from '../scripts/ingest/sources/ats'
 import { parseGreenhouseBoard } from '../scripts/ingest/sources/greenhouse'
 import { parseLeverBoard } from '../scripts/ingest/sources/lever'
 import { parseWorkableBoard } from '../scripts/ingest/sources/workable'

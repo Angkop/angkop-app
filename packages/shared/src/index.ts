@@ -671,3 +671,197 @@ export function findDescriptionCategoryByHeading(heading: string | null): Descri
     null
   )
 }
+
+// One employer's careers board on an ATS.
+export type AtsCompany = {
+  name: string
+  slug: string
+  // The board's API works, but its page is a 404 or forwards to the employer's own site, where
+  // the browser extension doesn't run. Still ingested, just not linked from the Job Sites page.
+  hasNoBoardPage?: true
+}
+
+// Employers with Philippine roles on the four job boards the browser extension supports. Slugs
+// are maintained like the rest in apps/server/src/scripts/ingest/ats-companies.ts. Board pages
+// were last checked 2026-12-29.
+export const GREENHOUSE_COMPANIES: AtsCompany[] = [
+  { name: '3Cloud', slug: '3cloud', hasNoBoardPage: true },
+  { name: 'aCommerce', slug: 'acommerce' },
+  { name: 'Agoda', slug: 'agoda' },
+  { name: 'Airbnb', slug: 'airbnb', hasNoBoardPage: true },
+  { name: 'Apollo.io', slug: 'apolloio', hasNoBoardPage: true },
+  { name: 'Auctane', slug: 'auctane', hasNoBoardPage: true },
+  { name: 'Bentleys', slug: 'bentleysph' },
+  { name: 'Career Team Enterprises', slug: 'cteph' },
+  { name: 'Coinbase', slug: 'coinbase', hasNoBoardPage: true },
+  { name: 'Dialpad', slug: 'dialpad' },
+  { name: 'DoubleVerify', slug: 'doubleverify' },
+  { name: 'Encora', slug: 'encora10' },
+  { name: 'Eucalyptus', slug: 'eucalyptus' },
+  { name: 'Evismart', slug: 'evismart' },
+  { name: 'Extenteam', slug: 'extenteam', hasNoBoardPage: true },
+  { name: 'Fresh Prints', slug: 'freshprints' },
+  { name: 'GitLab', slug: 'gitlab' },
+  { name: 'Harbor', slug: 'harborglobal' },
+  { name: 'HelloFresh', slug: 'hellofresh', hasNoBoardPage: true },
+  { name: 'Inizio Medical', slug: 'iniziomedical' },
+  { name: 'iRely', slug: 'irely' },
+  { name: 'Karbon', slug: 'karbon' },
+  { name: 'Kasa', slug: 'kasa' },
+  { name: 'MiQ', slug: 'miqdigital' },
+  { name: 'MoneyHero Group', slug: 'moneyherogroup' },
+  { name: 'Netskope', slug: 'netskope', hasNoBoardPage: true },
+  { name: 'New Era Technology', slug: 'neweratech' },
+  { name: 'NICE', slug: 'nice', hasNoBoardPage: true },
+  { name: 'Okta', slug: 'okta', hasNoBoardPage: true },
+  { name: 'OLIVER', slug: 'oliverseapac' },
+  { name: 'Palmetto', slug: 'palmettocleantech' },
+  { name: 'Payoneer', slug: 'payoneer', hasNoBoardPage: true },
+  { name: 'Remote', slug: 'remotecom' },
+  { name: 'Reolink', slug: 'reolink' },
+  { name: 'Restaurant Supply', slug: 'restaurantsupply' },
+  { name: 'Smartly', slug: 'smartlyio' },
+  { name: 'TaxValet', slug: 'taxvalet' },
+  { name: 'Thunes', slug: 'thunes', hasNoBoardPage: true },
+  { name: 'Workato', slug: 'workato', hasNoBoardPage: true },
+  { name: 'Workstream', slug: 'workstream', hasNoBoardPage: true },
+  { name: 'Xendit', slug: 'xendit' },
+  { name: 'Yext', slug: 'yext' }
+]
+
+export const LEVER_COMPANIES: AtsCompany[] = [
+  { name: '1840 & Company', slug: '1840&Company', hasNoBoardPage: true },
+  { name: 'airSlate', slug: 'airslate' },
+  { name: 'Aleph', slug: 'aleph' },
+  { name: 'Aprio', slug: 'Aprio' },
+  { name: 'Assist World', slug: 'assist-world' },
+  { name: 'Betr', slug: 'betr' },
+  { name: 'Binance', slug: 'binance' },
+  { name: 'CI&T', slug: 'ciandt' },
+  { name: 'Coda Payments', slug: 'Coda' },
+  { name: 'Coins.ph', slug: 'coins' },
+  { name: 'Lalamove', slug: 'lalamove' },
+  { name: 'Lamudi', slug: 'lamudi', hasNoBoardPage: true },
+  { name: 'Lone Wolf Technologies', slug: 'lwolf' },
+  { name: 'Lyra Health', slug: 'lyrahealth' },
+  { name: 'Ninja Van', slug: 'ninjavan' },
+  { name: 'PayJoy', slug: 'payjoy' },
+  { name: 'RISE', slug: 'rise' },
+  { name: 'Rocket Partners', slug: 'rocketpartners' },
+  { name: 'RWS', slug: 'rws' },
+  { name: 'ShopBack', slug: 'shopback-2' },
+  { name: 'Snappr', slug: 'snappr' },
+  { name: 'Tala', slug: 'tala' },
+  { name: 'Welo Global', slug: 'weloglobal' },
+  { name: 'Wing Assistant', slug: 'getwingapp' }
+]
+
+export const ASHBY_COMPANIES: AtsCompany[] = [
+  { name: 'Airwallex', slug: 'airwallex' },
+  { name: 'Aphex', slug: 'aphex' },
+  { name: 'Ashby', slug: 'ashby' },
+  { name: 'BJAK', slug: 'bjakcareer' },
+  { name: 'ClickUp', slug: 'clickup' },
+  { name: 'Clipboard Health', slug: 'clipboard' },
+  { name: 'Cloud Accountant Staffing', slug: 'cas' },
+  { name: 'Cursor', slug: 'cursor', hasNoBoardPage: true },
+  { name: 'Cygnify', slug: 'cygnify', hasNoBoardPage: true },
+  { name: 'Dedale Intelligence', slug: 'dedale-intelligence' },
+  { name: 'Delinea', slug: 'delinea' },
+  { name: 'Double the Donation', slug: 'double-the-donation' },
+  { name: 'Extend Your Team', slug: 'EYT' },
+  { name: 'Foundry for Good', slug: 'foundry-for-good' },
+  { name: 'G2i', slug: 'g2i' },
+  { name: 'Hire Hangar', slug: 'hirehangar' },
+  { name: 'Hopper', slug: 'hopper' },
+  { name: 'Instructure', slug: 'instructure' },
+  { name: 'Kraken', slug: 'kraken.com' },
+  { name: 'Lightspeed Commerce', slug: 'lightspeedhq' },
+  { name: 'LILT', slug: 'lilt-production' },
+  { name: 'MultiplyMii', slug: 'multiplymii' },
+  { name: 'Oscilar', slug: 'oscilar' },
+  { name: 'Retell AI', slug: 'retell-ai' },
+  { name: 'Rundoo', slug: 'rundoo' },
+  { name: 'Short Story', slug: 'ShortStory' },
+  { name: 'Tarro', slug: 'tarro' },
+  { name: 'The Global Talent Co', slug: 'the-global-talent-co' },
+  { name: 'Traba', slug: 'traba' },
+  { name: 'UpGuard', slug: 'upguard' },
+  { name: 'VA4U', slug: 'va4u', hasNoBoardPage: true }
+]
+
+export const WORKABLE_COMPANIES: AtsCompany[] = [
+  { name: 'AJAIA', slug: 'ajaia' },
+  { name: 'Anavah Talent', slug: 'anavah-talent' },
+  { name: 'Angkas', slug: 'angkas' },
+  { name: 'Arcanys', slug: 'arcanys' },
+  { name: 'Autohub Group', slug: 'autohub-group-of-companies-inc' },
+  { name: 'BSA Solutions', slug: 'bsa-solutions' },
+  { name: 'C9 Staff', slug: 'c9staff' },
+  { name: 'Callbox', slug: 'callbox' },
+  { name: 'Cloudstaff', slug: 'cloudstaff' },
+  { name: 'Core-VA Solutions', slug: 'core-va-solutions' },
+  { name: 'CrewBloom', slug: 'crewbloom' },
+  { name: 'Cyberbacker', slug: 'cyberbacker' },
+  { name: 'Datacom', slug: 'datacom1' },
+  { name: 'Emapta', slug: 'emapta' },
+  { name: 'Etaily', slug: 'etaily' },
+  { name: 'First Circle', slug: 'first-circle' },
+  { name: 'First Focus', slug: 'first-focus' },
+  { name: 'Gamigo PH', slug: 'mediaandgamesinvest' },
+  { name: 'Global Medical Virtual Assistants', slug: 'gmva' },
+  { name: 'Global Strategic', slug: 'global-strategic' },
+  { name: 'GoTyme Bank', slug: 'gotyme-ph-philippines' },
+  { name: 'Hello Rache', slug: 'hello-rache' },
+  { name: 'Hire Overseas', slug: 'hire-overseas', hasNoBoardPage: true },
+  { name: 'Hireframe', slug: 'hireframe' },
+  { name: 'HireHawk', slug: 'hirehawk' },
+  { name: 'hosting.com', slug: 'hosting-dot-c-om' },
+  { name: 'Human Intelligence', slug: 'humanintelligence' },
+  { name: 'Hunt St', slug: 'hunt-st' },
+  { name: 'Infinit-O', slug: 'infinit-o' },
+  { name: 'ISTA Personnel Solutions', slug: 'ista-2' },
+  { name: 'iSupport Worldwide', slug: 'isupport-worldwide' },
+  { name: 'Manila Recruitment', slug: 'manilarecruitment' },
+  { name: 'MySigrid', slug: 'mysigrid' },
+  { name: 'Neostella', slug: 'neostella' },
+  { name: 'NeoWork', slug: 'neowork' },
+  { name: 'Octal Philippines', slug: 'octal-philippines-inc-4' },
+  { name: 'Outsource Access', slug: 'outsource-access' },
+  { name: 'Outsourced', slug: 'outsourced' },
+  { name: 'Paired', slug: 'pairedrecruiting' },
+  { name: 'Pearl Talent', slug: 'pearltalent' },
+  { name: 'PenBrothers', slug: 'penbrothers' },
+  { name: 'QuickTeam', slug: 'quickteam' },
+  { name: 'Remote Philippines', slug: 'remote-philippines' },
+  { name: 'Staff4Me', slug: 'staff4me' },
+  { name: 'SupportYourApp', slug: 'supportyourapp' },
+  { name: 'Tech Firefly', slug: 'techfirefly' },
+  { name: 'Telework PH', slug: 'teleworkph' },
+  { name: 'Testronic', slug: 'testronic' },
+  { name: 'Treantly', slug: 'treantly' },
+  { name: 'Trident BPO', slug: 'trident-works' },
+  { name: 'Twoconnect', slug: 'twoconnect-careers' },
+  { name: 'VBP', slug: 'vbp' },
+  { name: 'Virtual Staff 365', slug: 'virtual-staff-365' },
+  { name: 'With Intelligence', slug: 'with-intelligence' },
+  { name: 'Workforce Optimizer', slug: 'workforceoptimizer' },
+  { name: 'Xillium', slug: 'jobsxillium' },
+  { name: 'YouTrip', slug: 'youtrip' },
+  { name: 'ZigZag Careers', slug: 'zigzag' }
+]
+
+export type JobSite = {
+  name: string
+  // Where every employer's board on this site lives, followed by the employer's slug. The host
+  // must be one the extension runs on (apps/extension/manifest.json).
+  boardBaseUrl: string
+  companies: AtsCompany[]
+}
+
+export const JOB_SITES: JobSite[] = [
+  { name: 'Greenhouse', boardBaseUrl: 'https://job-boards.greenhouse.io/', companies: GREENHOUSE_COMPANIES },
+  { name: 'Lever', boardBaseUrl: 'https://jobs.lever.co/', companies: LEVER_COMPANIES },
+  { name: 'Ashby', boardBaseUrl: 'https://jobs.ashbyhq.com/', companies: ASHBY_COMPANIES },
+  { name: 'Workable', boardBaseUrl: 'https://apply.workable.com/', companies: WORKABLE_COMPANIES }
+]

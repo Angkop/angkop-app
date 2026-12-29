@@ -1,3 +1,4 @@
+import type { AtsCompany } from '@angkop/shared'
 import type { EmploymentType, WorkSetup } from '@prisma/client'
 import { logger } from '../../../lib/logger'
 import {
@@ -11,12 +12,6 @@ import { buildDescriptionSections, flattenSections } from '../description-sectio
 import { fetchWithTimeout, sleep } from '../http'
 import { isPhilippineLocation } from '../ph-location'
 import type { NormalizedListing, SourceFetchResult } from '../types'
-
-// One employer's careers board on an ATS (see ats-companies.ts).
-export type AtsCompany = {
-  name: string
-  slug: string
-}
 
 // One job from a board, already pulled out of that ATS's response shape.
 export type AtsPosting = {
