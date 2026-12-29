@@ -1,9 +1,10 @@
-import { Mail, MapPin, PencilLine, Upload } from 'lucide-react'
+import Link from 'next/link'
+import { FileText, Mail, MapPin, PencilLine, Upload } from 'lucide-react'
 import { CAREER_LEVEL_LABELS, type CareerLevel } from '@angkop/shared'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { getInitials } from '@/lib/utils'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { cn, getInitials } from '@/lib/utils'
 import { OPEN_TO_WORK_LEVELS } from '../constants'
 import { Heading } from '@/components/common/typography'
 
@@ -15,7 +16,8 @@ export function ProfileHeader({
   location,
   isEditing,
   onEditClick,
-  onImportResumeClick
+  onImportResumeClick,
+  onBuildResumeClick
 }: {
   email: string
   name: string | null
@@ -25,6 +27,7 @@ export function ProfileHeader({
   isEditing: boolean
   onEditClick: () => void
   onImportResumeClick: () => void
+  onBuildResumeClick: () => void
 }) {
   const isOpenToWork = careerLevel ? OPEN_TO_WORK_LEVELS.has(careerLevel) : false
   const headlineLine = [headline, careerLevel ? CAREER_LEVEL_LABELS[careerLevel] : null].filter(Boolean).join(' · ')
@@ -76,6 +79,13 @@ export function ProfileHeader({
           <Upload className="size-3.5" />
           Import Resume
         </Button>
+        {/* Hidden while editing: the resume is built from the saved profile, and leaving would drop edits. */}
+        {isEditing ? null : (
+          <Link href="/resume" onClick={onBuildResumeClick} className={cn(buttonVariants({ variant: 'outline' }))}>
+            <FileText className="size-3.5" />
+            Build Resume
+          </Link>
+        )}
       </div>
     </section>
   )

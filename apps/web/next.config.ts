@@ -19,10 +19,12 @@ const SUPABASE_ORIGIN = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL, 'https://
 // per-request nonce from middleware) forces every page to render dynamically. React escapes all
 // rendered text and the app has no dangerouslySetInnerHTML, so the main value here is
 // connect-src: even an injected script can only reach our own API and Supabase.
+// 'wasm-unsafe-eval' lets the resume builder's PDF layout engine (yoga, in @react-pdf/renderer)
+// compile its WebAssembly. It does not allow eval() of JavaScript.
 // Dev additionally needs 'unsafe-eval' (React Refresh) and ws: (hot reload).
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${IS_DEV ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${IS_DEV ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://i.ytimg.com",
   "font-src 'self' data:",

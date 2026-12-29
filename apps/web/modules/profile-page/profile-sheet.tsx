@@ -107,7 +107,12 @@ export function ProfileSheet({
         </SheetHeader>
 
         <SheetBody>
-          <ProfilePage editor={editor} isEditing={isEditing} onEditStart={() => setIsEditing(true)} />
+          <ProfilePage
+            editor={editor}
+            isEditing={isEditing}
+            onEditStart={() => setIsEditing(true)}
+            onClose={() => handleOpenChange(false)}
+          />
         </SheetBody>
 
         {isEditing ? (

@@ -46,11 +46,13 @@ const EDIT_SECTIONS: { title: string; Fields: ComponentType }[] = [
 export function ProfilePage({
   editor,
   isEditing,
-  onEditStart
+  onEditStart,
+  onClose
 }: {
   editor: ProfileEditor
   isEditing: boolean
   onEditStart: () => void
+  onClose: () => void
 }) {
   const { data: appliedJobCountData } = useQuery<AppliedJobCountQueryResult>(APPLIED_JOB_COUNT_QUERY, {
     fetchPolicy: 'cache-and-network'
@@ -79,6 +81,7 @@ export function ProfilePage({
         isEditing={isEditing}
         onEditClick={onEditStart}
         onImportResumeClick={() => setIsResumeDialogOpen(true)}
+        onBuildResumeClick={onClose}
       />
 
       <ResumeImportDialog

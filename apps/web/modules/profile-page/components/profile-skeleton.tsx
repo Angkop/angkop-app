@@ -19,6 +19,7 @@ export function ProfileSkeleton() {
       <div className="mt-4 flex flex-wrap gap-2">
         <Skeleton className="h-9 w-32" />
         <Skeleton className="h-9 w-36" />
+        <Skeleton className="h-9 w-36" />
       </div>
 
       <div className="mt-4 grid grid-cols-2 divide-y divide-border rounded-lg border border-border sm:flex sm:grid-cols-none sm:divide-x sm:divide-y-0">
