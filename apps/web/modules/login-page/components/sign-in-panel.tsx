@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { BrandMark } from '@/components/brand-mark'
 import { ErrorMessage } from '@/components/error-message'
 import { Button } from '@/components/ui/button'
@@ -59,6 +60,13 @@ export function SignInPanel({
               {isLoading ? 'Signing in…' : 'Continue with Google'}
             </Button>
             {error && <ErrorMessage>{error}</ErrorMessage>}
+            <p className="text-xs text-muted-foreground">
+              See what we collect and why in our{' '}
+              <Link href="/privacy" className="text-foreground underline underline-offset-4">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </div>
         </div>
       </div>

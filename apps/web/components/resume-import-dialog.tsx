@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import moment from 'moment-timezone'
 import {
   AlertTriangle,
@@ -259,6 +260,15 @@ export function ResumeImportDialog({
               <FilePreviewList files={[selectedFile]} onRemove={handleRemoveSelectedFile} />
             )}
             {selectionError ? <p className="text-xs text-destructive">{selectionError}</p> : null}
+            {/* Keep in step with the Google Gemini section of the privacy policy. */}
+            <p className="rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-foreground">
+              Your resume&apos;s text, including contact details, is sent to Google Gemini to fill in your profile.
+              Google may use it to improve its products, and people may review it. You can remove contact details first
+              or fill in your profile by hand.{' '}
+              <Link href="/privacy" target="_blank" className="text-primary underline underline-offset-4">
+                Privacy Policy
+              </Link>
+            </p>
           </div>
         ) : null}
 
