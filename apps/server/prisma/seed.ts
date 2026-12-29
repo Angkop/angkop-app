@@ -2,9 +2,13 @@ import 'dotenv/config'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PrismaClient } from '@prisma/client'
+import { LISTED_PLATFORM } from '../src/lib/job-platforms'
+import { logger } from '../src/lib/logger'
 
 const prisma = new PrismaClient()
 const SEED_DIR = join(__dirname, '../../../seed')
+// Shown as the listing's source. /listings only serves jobs that have one.
+const SEED_SOURCE_NAME = 'Angkop demo'
 const ML_SERVICE_URL = process.env.ML_SERVICE_URL ?? 'http://localhost:8000'
 
 type SeedJob = {
@@ -41,42 +45,39 @@ async function embed(text: string): Promise<number[]> {
 async function main() {
   const jobs = readSeedFile<SeedJob[]>('jobs.json')
 
-  console.log(`Seeding ${jobs.length} jobs...`)
+  logger.info(`Seeding ${jobs.length} jobs`)
 
   for (const job of jobs) {
     const embedding = await embed(`${job.title}. ${job.description}`)
-    await prisma.job.upsert({
-      where: { id: job.id },
-      update: {
-        platformJobId: job.platformJobId,
-        platform: job.platform,
-        title: job.title,
-        company: job.company,
-        description: job.description,
-        requiredSkills: job.requiredSkills,
-        url: job.url,
-        embedding
-      },
-      create: {
-        id: job.id,
-        platformJobId: job.platformJobId,
-        platform: job.platform,
-        title: job.title,
-        company: job.company,
-        description: job.description,
-        requiredSkills: job.requiredSkills,
-        url: job.url,
-        embedding
-      }
-    })
+    const fields = {
+      platformJobId: job.platformJobId,
+      platform: LISTED_PLATFORM,
+      title: job.title,
+      company: job.company,
+      description: job.description,
+      requiredSkills: job.requiredSkills,
+      url: job.url,
+      sourceName: SEED_SOURCE_NAME,
+      sourceUrl: job.url,
+      embedding,
+      deleted: false
+    }
+    await prisma.$transaction([
+      prisma.job.upsert({ where: { id: job.id }, update: fields, create: { id: job.id, ...fields } }),
+      prisma.jobDescriptionSection.upsert({
+        where: { jobId_order: { jobId: job.id, order: 0 } },
+        update: { heading: null, items: [job.description], deleted: false },
+        create: { jobId: job.id, order: 0, heading: null, items: [job.description] }
+      })
+    ])
   }
 
-  console.log('Seed complete.')
+  logger.info('Seed complete')
 }
 
 main()
   .catch((error) => {
-    console.error(error)
+    logger.error({ error }, 'Seed failed')
     process.exitCode = 1
   })
   .finally(async () => {

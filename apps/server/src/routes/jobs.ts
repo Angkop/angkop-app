@@ -27,9 +27,7 @@ function parsePositiveInt(value: unknown, fallback: number, max: number): number
 }
 
 // Public and unauthenticated on purpose: these back the /listings pages in apps/web, which
-// the browser extension scrapes the same way it scrapes a real job platform. Only jobs
-// ingested from a real job API (sourceName set) are exposed here — hand-written seed/demo
-// jobs keep using the static apps/web/public/demo page instead.
+// the browser extension adds its match score to. Only jobs with a source are exposed here.
 jobsRouter.get('/', async (req, res) => {
   const page = parsePositiveInt(req.query.page, 1, Number.MAX_SAFE_INTEGER)
   const pageSize = parsePositiveInt(req.query.pageSize, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
@@ -57,7 +55,8 @@ jobsRouter.get('/', async (req, res) => {
   const [items, total] = await Promise.all([
     prisma.job.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      // id breaks ties: a night's jobs share almost the same time, and pages must never overlap.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {

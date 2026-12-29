@@ -33,8 +33,13 @@ export function parseOpenTextbookLibraryPage(body: unknown): { courses: CatalogC
       sourceUpdatedAt: stringOrNull(item.updated_at)
     })
   }
-  const links = isRecord(body.links) ? body.links : {}
-  return { courses, totalPages: typeof links.total_pages === 'number' ? links.total_pages : 0 }
+  // Without the page count a pass can't tell it is finished, and guessing would end it early and
+  // remove every book on the pages not read yet.
+  const totalPages = isRecord(body.links) ? body.links.total_pages : undefined
+  if (typeof totalPages !== 'number' || totalPages < 1) {
+    throw new Error('Open Textbook Library answered without a page count')
+  }
+  return { courses, totalPages }
 }
 
 export async function fetchOpenTextbookLibraryPage(page: number): Promise<{ courses: CatalogCourse[]; totalPages: number }> {

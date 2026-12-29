@@ -41,12 +41,12 @@ export function parseRipplingBoard(body: unknown): AtsPosting[] | null {
   return postings
 }
 
-// The description comes in two parts: the role, then the company blurb.
+// The description comes in two parts: the role, then the company blurb. Null when the document isn't
+// the shape Rippling normally sends; '' for a job with no description.
 export function parseRipplingDetail(body: unknown): string | null {
   if (!isRecord(body) || !isRecord(body.description)) return null
   const parts = [stringOrNull(body.description.role), stringOrNull(body.description.company)]
-  const html = parts.filter((part): part is string => part !== null).join('')
-  return html || null
+  return parts.filter((part): part is string => part !== null).join('')
 }
 
 export function fetchRippling(): Promise<SourceFetchResult> {

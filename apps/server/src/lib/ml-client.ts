@@ -8,10 +8,6 @@ import type {
   MatchInsightRequest,
   MatchInsightResponse,
   ParsedResumeProfile,
-  RecommendBatchRequest,
-  RecommendBatchResponse,
-  RecommendRequest,
-  RecommendResponse,
   ResumeParseRequest,
   SkillGapInsightRequest,
   SkillGapInsightResponse,
@@ -75,14 +71,6 @@ export async function postJson<TResponse>(
 
 export function embed(request: EmbedRequest): Promise<EmbedResponse> {
   return postJson<EmbedResponse>('/embed', request)
-}
-
-export function recommend(request: RecommendRequest): Promise<RecommendResponse> {
-  return postJson<RecommendResponse>('/recommend', request)
-}
-
-export function recommendBatch(request: RecommendBatchRequest): Promise<RecommendBatchResponse> {
-  return postJson<RecommendBatchResponse>('/recommend/batch', request)
 }
 
 export function collaborativeBatch(request: CollaborativeBatchRequest): Promise<CollaborativeBatchResponse> {

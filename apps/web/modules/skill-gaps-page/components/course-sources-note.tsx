@@ -17,7 +17,8 @@ export function CourseSourcesNote() {
       <a href='https://open.umn.edu/opentextbooks' target='_blank' rel='noopener noreferrer' className={LINK_CLASS_NAME}>
         Open Textbook Library
       </a>{' '}
-      (CC BY) and YouTube.
+      (CC BY) and YouTube. When none of them covers a skill, the course may come from another site such as Coursera or
+      Udemy, which can charge a fee.
     </p>
   )
 }

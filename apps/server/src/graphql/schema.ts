@@ -14,7 +14,8 @@ export const typeDefs = `#graphql
   type JobMatch {
     job: Job!
     semanticScore: Float!
-    collaborativeScore: Float!
+    # Null when the collaborative model has never seen this user or this job.
+    collaborativeScore: Float
     hybridScore: Float!
     # Required skills not listed on the user's profile (exact name match, case-insensitive).
     missingSkillCount: Int!
@@ -86,13 +87,38 @@ export const typeDefs = `#graphql
     jobs: [SkillGapJobSummary!]!
   }
 
+  enum PreferenceFactor {
+    LOCATION
+    WORK_SETUP
+    JOB_TYPE
+    SALARY
+    CAREER_LEVEL
+  }
+
+  type PreferenceFactorScore {
+    factor: PreferenceFactor!
+    score: Float!
+  }
+
+  type PreferenceFit {
+    # The average of the factors below.
+    score: Float!
+    # Only what both the profile and the job state.
+    factors: [PreferenceFactorScore!]!
+  }
+
   type JobMatchBreakdown {
     semanticScore: Float!
-    collaborativeScore: Float!
+    # Null when the collaborative model has never seen this user or this job.
+    collaborativeScore: Float
+    # Null when the profile and the job have nothing in common to compare.
+    preferenceFit: PreferenceFit
     hybridScore: Float!
     requiredSkillsCount: Int!
     interactionCount: Int!
+    # Each score's share of hybridScore, 0 when that score is null.
     collaborativeWeight: Float!
+    preferenceWeight: Float!
     matchingSkills: [String!]!
     missingSkills: [String!]!
   }
@@ -464,7 +490,6 @@ export const typeDefs = `#graphql
 
   type Mutation {
     completeOnboarding(input: CompleteOnboardingInput!): UserProfile!
-    updateAbout(about: String!): UserProfile!
     explainJobMatch(jobId: ID!): MatchExplanation!
     # Calls Gemini unless a stored explanation still matches the skill's gap.
     explainSkillGap(skill: String!): SkillGapExplanation!

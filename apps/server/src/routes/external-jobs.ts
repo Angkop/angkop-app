@@ -3,17 +3,20 @@ import { parseExternalJobUrl, type ExternalJobRef } from '../lib/external-job-ur
 import { fetchExternalListing } from '../lib/external-posting'
 import { EXTERNAL_PLATFORM } from '../lib/job-platforms'
 import { logger } from '../lib/logger'
+import { vectorNorm } from '../lib/cosine'
 import { embed } from '../lib/ml-client'
+import type { JobFacts } from '../lib/preference-fit'
 import { prisma } from '../lib/prisma'
 import { redis } from '../lib/redis'
 import { scoreJobForUser } from '../lib/score-job'
 import { requireAuth } from '../middleware/authenticate'
 import type { NormalizedListing } from '../scripts/ingest/types'
-import { writeListing } from '../scripts/ingest/write-listing'
+import { readJobFacts, writeListing } from '../scripts/ingest/write-listing'
 
 // How many postings one user can have fetched from job sites per hour. Cached scores don't count.
 const LIVE_FETCHES_PER_HOUR = 60
 const HOUR_SECONDS = 60 * 60
+const FACTS_TTL_SECONDS = 24 * HOUR_SECONDS
 const UNSUPPORTED_URL_MESSAGE = 'url must be a job page on a supported site'
 
 class LiveFetchLimitError extends Error {}
@@ -71,8 +74,8 @@ externalJobsRouter.get('/lookup', requireAuth, async (req, res) => {
   res.json({ jobId: job.id, saved: job.savedBy.length > 0 })
 })
 
-// Scores a job Angkop doesn't have. The posting is dropped once it is embedded; only the user's
-// score is kept, in the 24h score cache.
+// Scores a job Angkop doesn't have. The posting's text is dropped once it is embedded. Only the user's
+// score and the facts preference fit compares (location, salary, work setup...) are cached, for 24h.
 externalJobsRouter.get('/score', requireAuth, async (req, res) => {
   const ref = readRef(req.query.url)
   if (!ref) {
@@ -82,9 +85,22 @@ externalJobsRouter.get('/score', requireAuth, async (req, res) => {
 
   const userId = res.locals.userId as string
   try {
-    const score = await scoreJobForUser(userId, ref.id, async () => {
-      const listing = await readListing(userId, ref)
-      return (await embed({ text: `${listing.title}. ${listing.description}` })).embedding
+    let listing: NormalizedListing | null = null
+    const factsKey = `external-jobs:facts:${ref.id}`
+    const cachedFacts = await redis.get(factsKey)
+    let facts: JobFacts
+    if (cachedFacts) {
+      facts = JSON.parse(cachedFacts) as JobFacts
+    } else {
+      listing = await readListing(userId, ref)
+      facts = readJobFacts(listing)
+      await redis.set(factsKey, JSON.stringify(facts), 'EX', FACTS_TTL_SECONDS)
+    }
+
+    const score = await scoreJobForUser(userId, { id: ref.id, ...facts }, async () => {
+      const { title, description } = listing ?? (await readListing(userId, ref))
+      const vector = Float64Array.from((await embed({ text: `${title}. ${description}` })).embedding)
+      return new Map([[ref.id, { vector, norm: vectorNorm(vector) }]])
     })
     res.json(score)
   } catch (error) {

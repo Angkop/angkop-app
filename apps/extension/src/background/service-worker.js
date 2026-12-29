@@ -1,5 +1,5 @@
-// Makes every Angkop API call for external job sites. The access token stays in here: content
-// scripts on those sites only ever receive a job id and a score.
+// Makes every Angkop API call, for Angkop's own listing pages and external job sites alike. The
+// access token stays in here: content scripts only ever receive a job id and a score.
 const ANGKOP_API_URL = 'http://localhost:4000'
 const ANGKOP_WEB_ORIGIN = 'http://localhost:3000'
 // chrome.storage.session is kept in memory, cleared when the browser closes, and unreadable from
@@ -104,6 +104,15 @@ async function loadJob(pageUrl) {
   return { status: 'scored', jobId, saved, hybridScore }
 }
 
+// A listing on Angkop itself. The page logs its own view.
+async function loadListing(jobId) {
+  const response = await apiFetch(`/api/match-score/${encodeURIComponent(jobId)}`)
+  if (response.status === 404) return { status: 'unknown-job' }
+  if (!response.ok) throw new Error(`Match score failed with ${response.status}`)
+  const { hybridScore, saved } = await response.json()
+  return { status: 'scored', jobId, saved, hybridScore }
+}
+
 async function recordAction(jobId, action) {
   // saveJob also logs the 'save' interaction, and puts the job on the user's Applications page.
   if (action === 'save') await mutate(SAVE_JOB_MUTATION, { jobId })
@@ -120,6 +129,7 @@ async function handleMessage(message, sender) {
     await storeSession(message.token)
     return { status: 'done' }
   }
+  if (message.type === 'load-listing') return loadListing(message.jobId)
   if (message.type === 'load-job') return loadJob(message.url)
   if (message.type === 'save-external') return saveExternalJob(message.url)
   if (message.type === 'job-action') return recordAction(message.jobId, message.action)

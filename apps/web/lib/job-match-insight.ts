@@ -11,6 +11,14 @@ export const JOB_MATCH_BREAKDOWN_QUERY = gql`
       requiredSkillsCount
       interactionCount
       collaborativeWeight
+      preferenceWeight
+      preferenceFit {
+        score
+        factors {
+          factor
+          score
+        }
+      }
       matchingSkills
       missingSkills
     }
@@ -32,6 +40,12 @@ export const JOB_MATCH_EXPLANATION_QUERY = gql`
 `
 
 export type JobMatchExplanationQueryResult = { jobMatchExplanation: MatchExplanation | null }
+
+// Shown in place of a score that could not be worked out. Neither counts toward the match.
+export const NO_ACTIVITY_SCORE_REASON =
+  "There isn't enough activity from similar job seekers yet, so this doesn't change your score."
+export const NO_PREFERENCE_FIT_REASON =
+  'Nothing to compare yet. Add a location, work setup, job type or salary to your profile. Some postings leave these out.'
 
 export const EXPLAIN_JOB_MATCH_MUTATION = gql`
   mutation ExplainJobMatch($jobId: ID!) {

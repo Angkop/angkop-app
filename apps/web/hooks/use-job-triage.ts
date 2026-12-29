@@ -28,7 +28,9 @@ export function useJobTriage() {
   const apolloClient = useApolloClient()
   const [logInteraction] = useMutation(LOG_INTERACTION_MUTATION)
   const [saveJob] = useMutation(SAVE_JOB_MUTATION)
+  // Saved or dismissed here, so the lists hide them.
   const [handledJobIds, setHandledJobIds] = useState<Set<string>>(new Set())
+  const [justSavedJobIds, setJustSavedJobIds] = useState<Set<string>>(new Set())
   // Apollo's mutation `loading` flag is shared across every call made from that one hook
   // instance, so it can't tell which card is in flight when several jobs render at once —
   // track per-job IDs here instead so one card's save/dismiss doesn't disable every card.
@@ -41,6 +43,7 @@ export function useJobTriage() {
     try {
       await saveJob({ variables: { jobId } })
       setHandledJobIds((prev) => withId(prev, jobId))
+      setJustSavedJobIds((prev) => withId(prev, jobId))
       // Saving changes the saved lists, the skill gap report and which jobs the feed excludes.
       invalidateCachedFields(apolloClient, SAVED_JOB_DERIVED_FIELDS)
       toast.success('Saved to your applications')
@@ -60,7 +63,7 @@ export function useJobTriage() {
     try {
       await logInteraction({ variables: { jobId, eventType: 'dismiss' } })
       setHandledJobIds((prev) => withId(prev, jobId))
-      invalidateCachedFields(apolloClient, ['jobMatches'])
+      invalidateCachedFields(apolloClient, ['jobMatches', 'journey', 'interactionHistory'])
       toast.success('Job dismissed')
       return true
     } catch (dismissError) {
@@ -73,5 +76,5 @@ export function useJobTriage() {
     }
   }
 
-  return { save, dismiss, handledJobIds, savingJobIds, dismissingJobIds }
+  return { save, dismiss, handledJobIds, justSavedJobIds, savingJobIds, dismissingJobIds }
 }

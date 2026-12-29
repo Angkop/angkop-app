@@ -67,8 +67,8 @@ function angkopCreateActionButton(label, doneLabel, action, onDone) {
   return button
 }
 
-// Each handler returns a promise. onApply and onDismiss are optional: Angkop's own listing pages
-// don't pass onApply, and a job Angkop doesn't have can only be saved.
+// Each handler returns a promise. onApply and onDismiss are optional: a job Angkop doesn't have can
+// only be saved.
 function angkopRenderOverlay(hybridScore, handlers, { saved = false, note = '' } = {}) {
   const percent = Math.round(hybridScore * 100)
   let color = '#dc2626'

@@ -8,12 +8,14 @@
     "build": "prisma generate && tsc",
     "start": "node dist/src/index.js",
     "type-check": "tsc --noEmit",
+    "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
     "ingest:jobs": "tsx src/scripts/ingest-jobs.ts",
     "ingest:international": "tsx src/scripts/ingest-jobs.ts --scope=international --international=100",
     "ingest:courses": "tsx src/scripts/ingest-courses.ts",
+    "reembed:profiles": "tsx src/scripts/reembed-profiles.ts",
     "wipe:jobs": "tsx src/scripts/wipe-jobs.ts",
-    "test": "tsx --test src/scripts/ingest/ingest.test.ts src/scripts/ingest/ats.test.ts src/scripts/ingest/write-listing.test.ts src/lib/match-blend.test.ts src/lib/ml-client.test.ts src/lib/ttl-cache.test.ts src/lib/skill-search.test.ts src/lib/cosine.test.ts src/lib/cosmetic-edit.test.ts src/lib/job-embeddings.test.ts src/lib/course-match.test.ts src/lib/external-job-url.test.ts src/lib/external-posting.test.ts src/scripts/courses/catalog-parsers.test.ts"
+    "test": "tsx --test src/scripts/ingest/ingest.test.ts src/scripts/ingest/ats.test.ts src/scripts/ingest/write-listing.test.ts src/lib/match-blend.test.ts src/lib/preference-fit.test.ts src/lib/skill-detection.test.ts src/lib/ml-client.test.ts src/lib/ttl-cache.test.ts src/lib/skill-search.test.ts src/lib/cosine.test.ts src/lib/cosmetic-edit.test.ts src/lib/job-embeddings.test.ts src/lib/course-match.test.ts src/lib/external-job-url.test.ts src/lib/external-posting.test.ts src/scripts/courses/catalog-parsers.test.ts"
   },
   "dependencies": {
     "@angkop/shared": "workspace:*",
@@ -39,9 +41,11 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^20.17.6",
+    "eslint": "^9.39.5",
     "prisma": "^5.22.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.77.0"
   },
   "packageManager": "pnpm@12.7.0"
 }

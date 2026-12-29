@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Briefcase, Columns3, List, SearchX } from 'lucide-react'
 import { useQuery } from '@apollo/client/react'
@@ -59,6 +59,11 @@ function ApplicationsList({
   })
   const total = data?.savedJobs.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  // Removing the last application on the last page leaves that page empty, so step back.
+  useEffect(() => {
+    if (data && !loading && page > pageCount) onPageChange(pageCount)
+  }, [data, loading, page, pageCount, onPageChange])
 
   if (error && !data) {
     return (

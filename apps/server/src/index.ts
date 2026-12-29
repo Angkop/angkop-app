@@ -2,11 +2,11 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import { ApolloServer } from '@apollo/server'
+import { GraphQLError } from 'graphql'
 import { expressMiddleware } from '@as-integrations/express5'
 import { typeDefs } from './graphql/schema'
 import { resolvers, type GraphQLContext } from './graphql/resolvers'
 import { verifySupabaseToken } from './middleware/authenticate'
-import { eventsRouter } from './routes/events'
 import { externalJobsRouter } from './routes/external-jobs'
 import { matchScoreRouter } from './routes/match-score'
 import { jobsRouter } from './routes/jobs'
@@ -22,6 +22,12 @@ const PORT = Number(process.env.PORT ?? 4000)
 // change mid-process. A process restart just re-upserts once more, which is harmless.
 const upsertedUserIds = new Set<string>()
 
+// A 401 rather than Apollo's default 500, so the web app can tell an expired session (refresh it and
+// try again) from a server failure.
+function unauthenticated(message: string): GraphQLError {
+  return new GraphQLError(message, { extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } } })
+}
+
 async function main() {
   const app = express()
   // On Angkop's own listing pages the extension's fetch() calls carry the dashboard's origin. On
@@ -33,7 +39,6 @@ async function main() {
   app.use(express.json())
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }))
-  app.use('/api/events', eventsRouter)
   app.use('/api/match-score', matchScoreRouter)
   app.use('/api/external-jobs', externalJobsRouter)
   app.use('/api/jobs', jobsRouter)
@@ -48,9 +53,11 @@ async function main() {
       context: async ({ req }) => {
         const header = req.headers.authorization
         if (!header?.startsWith('Bearer ')) {
-          throw new Error('Missing bearer token — sign in with Google first')
+          throw unauthenticated('Missing bearer token — sign in with Google first')
         }
-        const { userId, email, name } = await verifySupabaseToken(header.slice('Bearer '.length))
+        const { userId, email, name } = await verifySupabaseToken(header.slice('Bearer '.length)).catch(() => {
+          throw unauthenticated('Invalid or expired session')
+        })
 
         // First request after a real Google sign-in — mirrors the upsert pattern already
         // used in prisma/seed.ts, since User.id has no default and must be supplied.

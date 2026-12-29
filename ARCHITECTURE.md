@@ -52,24 +52,24 @@ Redis has exactly one job: caching computed match scores, per the thesis's docum
 
 `apps/server/src/lib/redis.ts`:
 - `getOrSetMatchScoreComponents(userId, jobIds, computeMissing)` — one Redis hash per user,
-  `match-scores:{userId}`, one field per job holding `"<semantic>,<collaborative>"`. It reads
+  `match-scores:v2:{userId}`, one field per job holding `"<semantic>,<collaborative>"`. It reads
   every job in one pipelined `HMGET`, hands only the misses to `computeMissing()`, and writes
   them back with `HSET`. The hash expires 24h after its first write (`EXPIRE ... NX`).
-- `computeMissing()` (`scoreJobs` in `graphql/resolvers/helpers.ts`) computes the semantic score
+- `computeMissing()` (`scoreJobs` in `lib/score-job.ts`) computes the semantic score
   in Node: every live job's embedding is held in this process's memory (`lib/job-embeddings.ts`,
   doubles, reloaded every 10 minutes, preloaded at boot, newly ingested jobs fetched on demand),
   and `lib/cosine.ts` does the same cosine-and-clamp as the ML service. The ML service is asked
   only for the collaborative half, `POST /collaborative/batch`, with job ids (about 150 kB for
   the whole catalog) instead of every job's 384 numbers (about 17 MB). It answers with the scores
-  of the jobs the model was trained on and a `defaultScore` for the rest.
+  of the jobs the model was trained on; the rest have none and are ranked without it.
 - What is cached is the semantic and collaborative scores, **not** the hybrid. The hybrid is
-  blended on every read from the user's current interaction count with `blendHybridScore`
-  (`@angkop/shared`, the same formula as the ML service's `/recommend`), so a view, save or
-  dismiss changes the next feed's scores without invalidating anything.
+  blended on every read from the user's current interaction count and preference fit
+  (`lib/preference-fit.ts`) with `blendHybridScore` (`@angkop/shared`), so a view, save,
+  dismiss or preference change alters the next feed's scores without invalidating anything.
 - `invalidateMatchScoresForUser(userId)` — a single `DEL` of that user's hash. Called only
-  from the `updateProfile` GraphQL mutation, because skills/skillsText feed the semantic
+  from the `completeOnboarding` GraphQL mutation, because skills/skillsText feed the semantic
   score of every job.
-- Interactions (`logInteraction`, `saveJob`, `POST /api/events`) do not invalidate.
+- Interactions (`logInteraction`, `saveJob`) do not invalidate.
 - The weight constants live in `@angkop/shared` and `ml/app/config.py`;
   `apps/server/src/lib/match-blend.test.ts` fails if the two drift apart.
 
@@ -117,16 +117,17 @@ the whole system (Prisma, in `apps/server`) instead of two that could drift out 
 
 ```
 semantic_score      = cosine_similarity(embed(user_skills_text), embed(job_text))
-collaborative_score = NCF(user_idx, job_idx)   — or 0.5 (neutral) if either id
-                                                  is unseen (cold start)
+collaborative_score = NCF(user_idx, job_idx)   — or none if either id is unseen
+                                                  (cold start), which makes its weight 0
 collaborative_weight = min(0.1 + 0.05 × interaction_count, 0.6)
-hybrid_score         = collaborative_weight × collaborative_score
+base_score           = collaborative_weight × collaborative_score
                         + (1 − collaborative_weight) × semantic_score
+hybrid_score         = 0.8 × base_score + 0.2 × preference_fit   (in the Express API)
 ```
 
 This is a real implementation of the thesis's stated design: collaborative signal gains
-influence as a user accumulates interaction history; a brand-new user/job pair falls back
-to a neutral score instead of a fabricated confident one.
+influence as a user accumulates interaction history; a brand-new user/job pair is
+scored on meaning alone. See `ALGORITHM.md` §5 for preference fit.
 
 ### The NCF model (`app/models/ncf.py`, `scripts/train_ncf.py`)
 
@@ -179,21 +180,18 @@ simultaneously — a second layer of protection against the same problem.
   (`CLAUDE.md`); this is explicitly a stand-in, flagged with a `// SAFE:` comment in
   `src/routes/auth.ts`.
 - **GraphQL** (`/graphql`, requires `Authorization: Bearer <token>`): `me`, `jobMatches`,
-  `skillGaps`, `savedJobs`, `savedCourses` queries; `updateProfile`, `logInteraction`,
+  `skillGaps`, `savedJobs`, `savedCourses` queries; `completeOnboarding`, `logInteraction`,
   `saveJob`, `unsaveJob`, `updateSavedJobStatus`, `setSavedJobInterviewDate`,
   `addSavedJobTag`, `removeSavedJobTag`, `saveCourse`, `unsaveCourse` mutations. This is
   what the dashboard talks to. `saveJob` both upserts the `SavedJob` row and records the
-  same `Interaction('save')` event `logInteraction` would, so the NCF signal isn't lost —
-  only the dashboard's Save button goes through it, though; the extension's Save (via
-  `POST /api/events` below) still only logs an `Interaction`, not a `SavedJob`.
-- **REST**: `POST /api/events` (interaction logging) and `GET /api/match-score/:jobId`
-  (single-job score lookup), both for the extension's overlay. Both sit behind `requireAuth`:
-  the extension reads the signed-in user's Supabase access token from the Angkop page's
-  `localStorage` (`angkop_session_token`) and sends it as `Authorization: Bearer`. The user
+  same `Interaction('save')` event. `logInteraction('apply')` also saves the job as Applied, and
+  moving a saved job past Pending records one `apply`. A missing or expired token answers 401.
+- **REST**: `GET /api/match-score/:jobId` (single-job score lookup) and `/api/external-jobs`, for
+  the extension's overlay. Both sit behind `requireAuth`: the extension's service worker sends the
+  signed-in user's Supabase access token as `Authorization: Bearer`. The user
   always comes from the verified token, never from the request body or query string.
 - **CORS**: permissive (`cors()`, no origin restriction) — a deliberate MVP simplification
-  so `/api/events` can accept requests from whatever origin a job platform's content
-  script runs on, not just the dashboard. Flagged as needing lockdown before any real
+  for the web app and the extension. Flagged as needing lockdown before any real
   deployment.
 
 ---
@@ -214,10 +212,7 @@ columns/relations (`apps/server/prisma/schema.prisma`), not mock data — same a
 `SavedJob`/`SavedCourse`. The Profile page also supports importing a resume (PDF/DOCX)
 to prefill these fields via Gemini — see `RESUME_EXTRACTOR.md` for that flow.
 
-`public/demo/job-listing.html` is a static fixture bundled into the app specifically so
-the extension has something to scrape that's guaranteed to work, independent of whether
-JobStreet/LinkedIn/Indeed's real DOM structure matches the extension's best-effort
-selectors.
+`public/demo/job-listing.html` is the sample employer page the seed jobs link to.
 
 ---
 
@@ -226,20 +221,23 @@ selectors.
 Manifest V3, vanilla JS, no build step. `src/overlay/overlay.js` renders the badge everywhere, in
 a closed shadow root so the page can't read the score.
 
-- **Angkop's own listing pages**: `src/content/content.js` reads the job from the page, logs a
-  `view`, fetches the match score and shows Save/Dismiss. It calls the Express API directly.
+- **Angkop's own listing pages**: `src/content/content.js` watches the URL for
+  `/listings/<id>` and asks the service worker for that job's score. It shows Save, Mark Applied and
+  Dismiss, and logs no view, since the page logs its own.
 - **External job boards** (Greenhouse, Lever, Ashby, Workable): `src/content/external.js` reads
   only the URL. `src/background/service-worker.js` makes every API call: `GET
   /api/external-jobs/lookup` maps the URL to an ingested job's id, then `/api/match-score/:jobId`, and the `saveJob`/`logInteraction`
   mutations for save, view, apply and dismiss. Save here does create a `SavedJob`.
 - **Jobs Angkop doesn't have** (404 from the lookup): `GET /api/external-jobs/score` reads the
   posting from the board's public API with the ingest's own parsers (`lib/external-posting.ts`),
-  embeds it and scores it. No `Job` or `Interaction` is written; only the score is cached (24h).
+  embeds it and scores it. No `Job` or `Interaction` is written; only the score and the job's facts used by preference fit (location, salary, work setup...) are
+  cached (24h).
   Save calls `POST /api/external-jobs`, which reads the posting again and stores it with
   `platform: 'external'` (`lib/job-platforms.ts`), then `saveJob`. External jobs are left out of
   the job catalog and `/listings`; opening one from the dashboard redirects to the original
   posting. If the ingest later finds the same job, it takes over the row (same id) and lists it.
   The ingest's stale check never looks at external jobs, so a closed one stays in Applications.
+  A listed job that expires while someone has it saved becomes `external` for the same reason.
   Requests to one board are a second apart, whole boards (Ashby, Workable) are kept in memory for
   10 minutes, and each user gets 60 fetches an hour.
 - **Session**: `src/content/session-sync.js` runs on Angkop's pages and passes the 1-hour access
@@ -251,8 +249,7 @@ a closed shadow root so the page can't read the score.
 
 ## Real listings pipeline — sourcing job data without a ToS problem
 
-The demo page (`public/demo/job-listing.html`) proves the extension *can* scrape reliably,
-but it's one static fixture with hand-written text. Scraping the real JobStreet/LinkedIn/
+Scraping the real JobStreet/LinkedIn/
 Indeed DOM to get real data would mean depending on selectors that can change without
 notice and, more importantly, operating against those platforms' own Terms of Service —
 which generally prohibit automated scraping outright. Directly calling a job-board API
@@ -261,7 +258,7 @@ extension is supposed to do (read a job listing page in the browser).
 
 The middle path implemented here: ingest real listings from public job-board APIs into our
 own Postgres, then **re-serve them on our own site** (`apps/web/app/listings/[jobId]`) for
-the extension to scrape. Scraping content you serve yourself carries no third-party ToS
+the extension to score. Working on pages you serve yourself carries no third-party ToS
 risk at all — the only remaining obligation is the sources' own terms, which come down to
 "link back to the original posting," satisfied via the `sourceUrl` shown on each listing
 page.
@@ -278,17 +275,13 @@ page.
   `sourceUrl` for attribution. Safe to re-run — upserts on a deterministic id
   (`angkop-headcountlabs-<id>`, `angkop-<ats>-<company>_<jobId>`).
 - `GET /api/jobs`, `GET /api/jobs/:id` (`apps/server/src/routes/jobs.ts`) — unauthenticated
-  on purpose, only return jobs with `sourceName` set (real ingested listings, not the
-  seeded/hand-written demo jobs), since these back a public-facing page rather than the
+  on purpose, only return listed jobs with `sourceName` set, since these back a public-facing page rather than the
   authenticated dashboard.
 - `/listings` and `/listings/[jobId]` (`apps/web/modules/listings-page`,
-  `listing-detail-page`) — server-rendered, so the full HTML (including the
-  `data-angkop-platform`/`.job-title`/`.job-company`/`.job-description`/`.job-skill`
-  scraper contract shared with the static demo page) is present without waiting on
+  `listing-detail-page`) — server-rendered, so the full HTML is present without waiting on
   client-side JS.
-- `apps/extension/manifest.json` matches `http://localhost:3000/listings/*` in addition to
-  `/demo/*` — `content.js` needed no change since it already routes any `localhost` host to
-  the same reliable scraper.
+- `apps/extension/manifest.json` matches every Angkop page, because the web app moves between pages
+  without a full load; `content.js` only acts on `/listings/<id>`.
 
 ---
 
@@ -298,14 +291,12 @@ page.
 Browser (dashboard)
   → GraphQL query jobMatches (JWT in header)
     → Express: fetch jobs + profile + interaction count from Postgres (Prisma)
-    → for each job (max 3 concurrent):
-        → Redis: cache hit? return cached score
-        → cache miss:
-            → ML /recommend (userSkillsText, jobText, interactionCount)
-                → embed both texts (Sentence-BERT, serialized)
-                → NCF lookup (or 0.5 if unseen)
-                → blend into hybrid_score
-            → Redis: cache result, 24h TTL
+    → Redis: read every job's cached semantic and collaborative scores at once
+        → for the misses:
+            → cosine similarity in Node, from the stored job and profile embeddings
+            → ML /collaborative/batch (NCF, only for users and jobs it knows)
+            → Redis: cache both, 24h TTL
+    → blend with interaction count and preference fit into hybrid_score
     → sort by hybrid_score, return to dashboard
   → render color-coded % + label per job
 ```

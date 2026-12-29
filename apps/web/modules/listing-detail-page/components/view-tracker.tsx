@@ -27,9 +27,8 @@ function markViewLogged(jobId: string): void {
   }
 }
 
-// Renders nothing — fires the 'view' interaction once per job per browser tab session, the
-// same passive signal the extension's content script logs on Angkop's own listing pages,
-// so the signal exists for users who browse the dashboard directly instead.
+// Renders nothing — fires the 'view' interaction once per job per browser tab session.
+// The extension doesn't log views on Angkop's own pages, so each is counted once.
 export function ViewTracker({ jobId }: { jobId: string }) {
   const [logInteraction] = useMutation(LOG_INTERACTION_MUTATION)
   const hasFired = useRef(false)

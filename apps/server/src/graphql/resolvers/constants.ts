@@ -1,3 +1,4 @@
+import { JOB_FACTS_SELECT } from '../../lib/preference-fit'
 import { INTERACTION_EVENT_TYPES, type ApplicationStatus, type InteractionEventType } from '@angkop/shared'
 
 export const VALID_EVENT_TYPES: InteractionEventType[] = INTERACTION_EVENT_TYPES
@@ -21,7 +22,9 @@ export const SAVED_JOB_JOB_SELECT = {
   description: true,
   requiredSkills: true,
   url: true,
-  sourceName: true
+  sourceName: true,
+  // What preference fit compares, so a saved job scores the same as in the feed.
+  ...JOB_FACTS_SELECT
 } as const
 // Mirrors apps/web's application-stats-row.tsx IN_PROGRESS_STATUSES — kept here too since
 // savedJobStats computes the same breakdown server-side.

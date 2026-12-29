@@ -52,7 +52,9 @@ export function ProfilePage({
   isEditing: boolean
   onEditStart: () => void
 }) {
-  const { data: appliedJobCountData } = useQuery<AppliedJobCountQueryResult>(APPLIED_JOB_COUNT_QUERY)
+  const { data: appliedJobCountData } = useQuery<AppliedJobCountQueryResult>(APPLIED_JOB_COUNT_QUERY, {
+    fetchPolicy: 'cache-and-network'
+  })
   const [isResumeDialogOpen, setIsResumeDialogOpen] = useState(false)
 
   if (editor.loading) return <ProfileSkeleton />

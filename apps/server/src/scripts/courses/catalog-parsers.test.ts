@@ -118,3 +118,7 @@ test('pickEvenly spreads a capped share across the whole list', () => {
   assert.deepEqual(pickEvenly([1, 2], 5), [1, 2])
   assert.deepEqual(pickEvenly([1, 2], 0), [])
 })
+
+test('an Open Textbook Library page without a page count is an error, not the last page', () => {
+  assert.throws(() => parseOpenTextbookLibraryPage({ data: [], links: {} }))
+})

@@ -22,6 +22,11 @@ const TITLE_PATTERNS: { level: CareerLevel; pattern: RegExp }[] = [
   { level: 'MID_LEVEL', pattern: /\b(mid[- ]level|intermediate)\b/i }
 ]
 
+// Jobs called "manager" that manage accounts, projects or content, not people. The word says nothing
+// about the level, so it is dropped and the rest of the posting decides.
+const NON_MANAGEMENT_TITLES =
+  /\b(?:accounts?|projects?|products?|programs?|programme|community|social media|case|content|campaign|(?:customer |client )?success|(?:client |customer )?relationship|category|partnerships?|delivery)\s+manager\b/gi
+
 const ENTRY_LEVEL_PHRASES =
   /\b(entry[- ]level|fresh graduates?|new grads?|recent graduates?|no (prior )?experience (is )?(necessary|required|needed)|0\s*(?:-|–|to)\s*1 years?)\b/i
 
@@ -46,7 +51,8 @@ function levelForYears(years: number): CareerLevel {
 }
 
 export function detectExperienceLevel(text: string, title = ''): CareerLevel | null {
-  const fromTitle = TITLE_PATTERNS.find(({ pattern }) => pattern.test(title))
+  const titleWords = title.replace(NON_MANAGEMENT_TITLES, ' ')
+  const fromTitle = TITLE_PATTERNS.find(({ pattern }) => pattern.test(titleWords))
   if (fromTitle) return fromTitle.level
 
   if (ENTRY_LEVEL_PHRASES.test(text)) return 'ENTRY_LEVEL'

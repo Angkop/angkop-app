@@ -3,7 +3,7 @@ import type { ApplicationDraft, ApplicationStatus, SavedJob } from '@angkop/shar
 // What every application can do, the same on a board card, a list row and in the sheet.
 export type ApplicationRowHandlers = {
   onStatusChange: (jobId: string, status: ApplicationStatus) => void
-  onInterviewDateChange: (jobId: string, interviewDate: string) => void
+  onInterviewDateChange: (jobId: string, interviewDate: string) => Promise<void>
   onAddTag: (jobId: string, tag: string) => void
   onRemoveTag: (jobId: string, tag: string) => void
   onUnsave: (jobId: string) => Promise<boolean>

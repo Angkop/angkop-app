@@ -27,7 +27,7 @@ import { FileDropzone } from '@/components/common/file-upload/file-dropzone'
 import { FilePreviewList } from '@/components/common/file-upload/file-preview-list'
 import { API_URL } from '@/constants/api'
 import { MANILA_TIMEZONE, MONTH_YEAR_FORMAT } from '@/constants/date'
-import { getStoredToken } from '@/lib/auth'
+import { authedFetch } from '@/lib/authed-fetch'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -46,15 +46,14 @@ type Stage = 'upload' | 'parsing' | 'review' | 'error'
 
 type ParseResult = { parsed: ParsedResumeProfile; cacheHit: boolean }
 
-async function requestParsedResume(file: File): Promise<ParseResult> {
-  const token = getStoredToken()
+async function requestParsedResume(file: File, signal: AbortSignal): Promise<ParseResult> {
   const formData = new FormData()
   formData.append('resume', file)
 
-  const response = await fetch(`${API_URL}/api/resume/parse`, {
+  const response = await authedFetch(`${API_URL}/api/resume/parse`, {
     method: 'POST',
-    headers: token ? { authorization: `Bearer ${token}` } : undefined,
-    body: formData
+    body: formData,
+    signal
   })
 
   if (!response.ok) {
@@ -174,9 +173,12 @@ export function ResumeImportDialog({
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [selectionError, setSelectionError] = useState('')
   const lastFileRef = useRef<File | null>(null)
+  const requestRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     if (!open) {
+      // A resume still being read must not open its results in a dialog reopened for another file.
+      requestRef.current?.abort()
       setStage('upload')
       setParsed(null)
       setIsCacheHit(false)
@@ -189,15 +191,19 @@ export function ResumeImportDialog({
   }, [open])
 
   async function runParse(file: File) {
+    const request = new AbortController()
+    requestRef.current = request
     lastFileRef.current = file
     setFileName(file.name)
     setStage('parsing')
     try {
-      const { parsed: result, cacheHit } = await requestParsedResume(file)
+      const { parsed: result, cacheHit } = await requestParsedResume(file, request.signal)
+      if (request.signal.aborted) return
       setParsed(result)
       setIsCacheHit(cacheHit)
       setStage('review')
     } catch (error) {
+      if (request.signal.aborted) return
       setErrorMessage(error instanceof Error ? error.message : 'Something went wrong')
       setStage('error')
     }

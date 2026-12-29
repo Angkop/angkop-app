@@ -1,6 +1,5 @@
 import {
   EMBEDDING_DIMENSIONS,
-  INTERACTION_WEIGHTS,
   type ApplicationDraftContent,
   type ApplicationStatus,
   type InteractionEventType
@@ -15,6 +14,7 @@ import {
 import { isCosmeticEdit } from '../../lib/cosmetic-edit'
 import { embed } from '../../lib/ml-client'
 import { SAVED_JOB_JOB_SELECT, VALID_EVENT_TYPES } from './constants'
+import { logInteractionForUser, saveJobForUser, updateSavedJobStatusForUser } from './saved-jobs'
 import { buildSkillsText, explainJobMatch, loadProfileForMe, serializeSavedJob } from './helpers'
 import { explainSkillGap } from './skill-gaps'
 import {
@@ -22,6 +22,39 @@ import {
   saveApplicationDraft
 } from './application-drafts'
 import type { CompleteOnboardingInput, GraphQLContext } from './types'
+
+// Skills are an input to the scores, the skill-gap report and the skill matches.
+async function invalidateProfileCaches(userId: string): Promise<void> {
+  await Promise.all([
+    invalidateMatchScoresForUser(userId),
+    invalidateSkillGapsForUser(userId),
+    invalidateSkillMatchesForUser(userId)
+  ])
+}
+
+const EARLIEST_INTERVIEW_YEAR = 2000
+const LATEST_INTERVIEW_YEAR = 2100
+
+function parseInterviewDate(value: string | null): Date | null {
+  if (!value) return null
+  const date = new Date(value)
+  const year = date.getUTCFullYear()
+  // A half-typed year ("0002") is a valid date, so check the range too. NaN fails both comparisons.
+  if (!(year >= EARLIEST_INTERVIEW_YEAR && year <= LATEST_INTERVIEW_YEAR)) {
+    throw new Error('Enter the full interview date, including a four-digit year.')
+  }
+  return date
+}
+
+// The error a stale row would otherwise surface as is Prisma's own, so say what happened.
+async function findSavedJobTagsOrThrow(userId: string, jobId: string): Promise<string[]> {
+  const savedJob = await prisma.savedJob.findFirst({
+    where: { userId, jobId, deleted: false },
+    select: { tags: true }
+  })
+  if (!savedJob) throw new Error('This job is no longer in your applications.')
+  return savedJob.tags
+}
 
 export const mutationResolvers = {
   completeOnboarding: async (
@@ -117,11 +150,17 @@ export const mutationResolvers = {
             VALUES ${Prisma.join(skillValues)}
             ON CONFLICT (name) DO UPDATE SET
               category = COALESCE(EXCLUDED.category, "Skill"."category"),
+              deleted = false,
               "updatedAt" = now()
             RETURNING id, name
           `
         : Promise.resolve([] as { id: number; name: string }[])
     ])
+
+    // Cleared before anything is written as well as after. If this fails nothing has been saved, so
+    // trying again starts over; clearing only afterwards would let a retry find the text already
+    // saved, count as "unchanged" and leave the old scores cached.
+    if (!isUnchanged) await invalidateProfileCaches(context.userId)
 
     const skillIdByName = new Map<string, number>()
     for (const skill of skillRecords) {
@@ -320,10 +359,7 @@ export const mutationResolvers = {
     if (!isUnchanged) {
       // Skills/skillsText feed straight into the semantic score, so cached scores from
       // before this edit are now wrong for every job, not just one.
-      await invalidateMatchScoresForUser(context.userId)
-      // Skills are also one of the two inputs to the skill-gap report and the skill matches.
-      await invalidateSkillGapsForUser(context.userId)
-      await invalidateSkillMatchesForUser(context.userId)
+      await invalidateProfileCaches(context.userId)
 
       // The stored explanations are grounded in the old skillsText snapshot, so they are
       // soft-deleted and the user can ask for a new one.
@@ -337,14 +373,6 @@ export const mutationResolvers = {
       })
     }
 
-    return (await loadProfileForMe(context.userId))!
-  },
-
-  updateAbout: async (_parent: unknown, args: { about: string }, context: GraphQLContext) => {
-    await prisma.userProfile.update({
-      where: { userId: context.userId },
-      data: { about: args.about }
-    })
     return (await loadProfileForMe(context.userId))!
   },
 
@@ -366,49 +394,12 @@ export const mutationResolvers = {
       throw new Error(`eventType must be one of ${VALID_EVENT_TYPES.join(', ')}`)
     }
 
-    const job = await prisma.job.findFirstOrThrow({ where: { id: args.jobId, deleted: false } })
-    await prisma.interaction.create({
-      data: {
-        userId: context.userId,
-        jobId: job.id,
-        eventType: args.eventType,
-        weight: INTERACTION_WEIGHTS[args.eventType as InteractionEventType],
-        platform: job.platform
-      }
-    })
-
-    // No score-cache invalidation: the interaction count changes every job's hybrid score, but
-    // it is read live and applied to the cached semantic/collaborative scores on each read
-    // (see scoreJobs in helpers.ts), so the cached scores stay valid.
-
+    await logInteractionForUser(context.userId, args.jobId, args.eventType as InteractionEventType)
     return true
   },
 
   saveJob: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
-    const job = await prisma.job.findFirstOrThrow({ where: { id: args.jobId, deleted: false } })
-
-    const savedJob = await prisma.savedJob.upsert({
-      where: { userId_jobId: { userId: context.userId, jobId: job.id } },
-      update: { deleted: false },
-      create: { userId: context.userId, jobId: job.id },
-      include: { job: { select: SAVED_JOB_JOB_SELECT } }
-    })
-
-    // Saving also counts as the existing 'save' interaction signal the NCF model trains
-    // on, so this records both instead of making the frontend call two mutations.
-    await prisma.interaction.create({
-      data: {
-        userId: context.userId,
-        jobId: job.id,
-        eventType: 'save',
-        weight: INTERACTION_WEIGHTS.save,
-        platform: job.platform
-      }
-    })
-    // The newly-saved job's required skills are an input to the skill-gap report.
-    await invalidateSkillGapsForUser(context.userId)
-
-    return serializeSavedJob(savedJob)
+    return serializeSavedJob(await saveJobForUser(context.userId, args.jobId))
   },
 
   unsaveJob: async (_parent: unknown, args: { jobId: string }, context: GraphQLContext) => {
@@ -431,12 +422,7 @@ export const mutationResolvers = {
     args: { jobId: string; status: ApplicationStatus },
     context: GraphQLContext
   ) => {
-    const savedJob = await prisma.savedJob.update({
-      where: { userId_jobId: { userId: context.userId, jobId: args.jobId } },
-      data: { status: args.status },
-      include: { job: { select: SAVED_JOB_JOB_SELECT } }
-    })
-    return serializeSavedJob(savedJob)
+    return serializeSavedJob(await updateSavedJobStatusForUser(context.userId, args.jobId, args.status))
   },
 
   setSavedJobInterviewDate: async (
@@ -445,20 +431,18 @@ export const mutationResolvers = {
     context: GraphQLContext
   ) => {
     const savedJob = await prisma.savedJob.update({
-      where: { userId_jobId: { userId: context.userId, jobId: args.jobId } },
-      data: { interviewDate: args.interviewDate ? new Date(args.interviewDate) : null },
+      where: { userId_jobId: { userId: context.userId, jobId: args.jobId }, deleted: false },
+      data: { interviewDate: parseInterviewDate(args.interviewDate) },
       include: { job: { select: SAVED_JOB_JOB_SELECT } }
     })
     return serializeSavedJob(savedJob)
   },
 
   addSavedJobTag: async (_parent: unknown, args: { jobId: string; tag: string }, context: GraphQLContext) => {
-    const existing = await prisma.savedJob.findUniqueOrThrow({
-      where: { userId_jobId: { userId: context.userId, jobId: args.jobId } }
-    })
-    const tags = existing.tags.includes(args.tag) ? existing.tags : [...existing.tags, args.tag]
+    const currentTags = await findSavedJobTagsOrThrow(context.userId, args.jobId)
+    const tags = currentTags.includes(args.tag) ? currentTags : [...currentTags, args.tag]
     const savedJob = await prisma.savedJob.update({
-      where: { userId_jobId: { userId: context.userId, jobId: args.jobId } },
+      where: { userId_jobId: { userId: context.userId, jobId: args.jobId }, deleted: false },
       data: { tags },
       include: { job: { select: SAVED_JOB_JOB_SELECT } }
     })
@@ -466,12 +450,10 @@ export const mutationResolvers = {
   },
 
   removeSavedJobTag: async (_parent: unknown, args: { jobId: string; tag: string }, context: GraphQLContext) => {
-    const existing = await prisma.savedJob.findUniqueOrThrow({
-      where: { userId_jobId: { userId: context.userId, jobId: args.jobId } }
-    })
+    const currentTags = await findSavedJobTagsOrThrow(context.userId, args.jobId)
     const savedJob = await prisma.savedJob.update({
-      where: { userId_jobId: { userId: context.userId, jobId: args.jobId } },
-      data: { tags: existing.tags.filter((tag: string) => tag !== args.tag) },
+      where: { userId_jobId: { userId: context.userId, jobId: args.jobId }, deleted: false },
+      data: { tags: currentTags.filter((tag: string) => tag !== args.tag) },
       include: { job: { select: SAVED_JOB_JOB_SELECT } }
     })
     return serializeSavedJob(savedJob)

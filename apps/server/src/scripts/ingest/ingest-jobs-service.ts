@@ -3,18 +3,18 @@ import type { Redis } from 'ioredis'
 import type { Logger } from 'pino'
 import type { PrismaClient } from '@prisma/client'
 import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
-import { LISTED_PLATFORM } from '../../lib/job-platforms'
+import { EXTERNAL_PLATFORM, LISTED_PLATFORM } from '../../lib/job-platforms'
 import {
   ARBEITNOW_MAX_AGE_DAYS,
   ATS_STALE_MIN_FEED_SIZE,
   DAILY_NEW_JOBS_INTERNATIONAL,
   DAILY_NEW_JOBS_PER_SOURCE,
-  HEADCOUNTLABS_ID_PREFIX,
   HEADCOUNTLABS_LAST_CHECKED_KEY,
   HEADCOUNTLABS_STALE_CHECKS_PER_RUN,
   INGEST_LOCK_KEY,
   INGEST_LOCK_TTL_SECONDS,
   MAX_CONSECUTIVE_FAILURES,
+  MAX_REFRESHED_PER_SOURCE,
   STALE_MIN_FEED_SIZE
 } from './constants'
 import { fetchArbeitnow } from './sources/arbeitnow'
@@ -112,6 +112,12 @@ export type IngestResult = {
 
 type FetchedSource = { source: Source; result: SourceFetchResult | null }
 
+// A source's gone jobs: `hidden` ones nobody tracks, and `unlisted` ones that stay for the users who
+// saved them.
+type StaleJobs = { hidden: string[]; unlisted: string[] }
+
+const NO_STALE_JOBS: StaleJobs = { hidden: [], unlisted: [] }
+
 type IngestDeps = {
   prisma: PrismaClient
   redis: Redis
@@ -206,11 +212,19 @@ export class IngestJobsService {
 
     // Removal first, so the listings we are about to add are never judged against a feed
     // that predates them.
-    const stale = await Promise.all(fetched.map((entry) => this.findStaleJobIds(entry, options)))
-    if (stale.some((ids) => ids === null)) status = 'partial'
-    const staleIds = stale.flatMap((ids) => ids ?? [])
-    await this.removeStaleJobs(staleIds, options.dryRun)
-    stats.staleRemoved = staleIds.length
+    const stale = await Promise.all(
+      fetched.map((entry) =>
+        this.findStaleJobs(entry, options).catch((error: unknown) => {
+          logger.error({ error, source: entry.source.name }, 'Stale check failed, keeping this source as it is')
+          return null
+        })
+      )
+    )
+    if (stale.some((jobs) => jobs === null)) status = 'partial'
+    const hidden = stale.flatMap((jobs) => jobs?.hidden ?? [])
+    const unlisted = stale.flatMap((jobs) => jobs?.unlisted ?? [])
+    await this.removeStaleJobs({ hidden, unlisted }, options.dryRun)
+    stats.staleRemoved = hidden.length + unlisted.length
 
     // Loaded once per run, not per listing: the canonical skill names job seekers have
     // actually entered on their profiles, spanning whatever industries are on the platform.
@@ -288,10 +302,10 @@ export class IngestJobsService {
     }
   }
 
-  // Ids of stored jobs that their source no longer lists, or null if that source's feed
-  // can't be trusted this run. Jobs a user has saved are never returned — they stay visible
-  // so a tracked application doesn't vanish from under the person tracking it.
-  private async findStaleJobIds({ source, result }: FetchedSource, options: IngestOptions): Promise<string[] | null> {
+  // Stored jobs that their source no longer lists, or null if that source's feed can't be trusted
+  // this run. Jobs a user has saved are kept apart, so a tracked application doesn't vanish from
+  // under the person tracking it.
+  private async findStaleJobs({ source, result }: FetchedSource, options: IngestOptions): Promise<StaleJobs | null> {
     const { prisma, logger } = this.deps
     if (result === null) return null
 
@@ -308,7 +322,7 @@ export class IngestJobsService {
         // marking the run partial. Only a feed that lost pages to a failure does that.
         if (result.capped) {
           logger.info({ source: source.name }, 'Feed was cut at our own limit, skipping stale check')
-          return []
+          return NO_STALE_JOBS
         }
         logger.warn({ source: source.name }, 'Feed was only partly read, skipping stale check')
         return null
@@ -332,19 +346,16 @@ export class IngestJobsService {
       const judged = result.coveredIdPrefixes ? filterToCoveredIds(storedIds, result.coveredIdPrefixes) : storedIds
       goneIds = judged.filter((id) => !feedIds.has(id))
     }
-    if (goneIds.length === 0) return []
+    if (goneIds.length === 0) return NO_STALE_JOBS
 
     const saved = await prisma.savedJob.findMany({
       where: { jobId: { in: goneIds }, deleted: false },
       select: { jobId: true }
     })
-    const keep = new Set(saved.map((entry) => entry.jobId))
-    const stale = goneIds.filter((id) => !keep.has(id))
-    logger.info(
-      { source: source.name, stale: stale.length, keptBecauseSaved: keep.size },
-      'Stale jobs found'
-    )
-    return stale
+    const savedIds = new Set(saved.map((entry) => entry.jobId))
+    const hidden = goneIds.filter((id) => !savedIds.has(id))
+    logger.info({ source: source.name, hidden: hidden.length, keptForSavers: savedIds.size }, 'Stale jobs found')
+    return { hidden, unlisted: [...savedIds] }
   }
 
   // Stored jobs of an age-limited source that are now too old. A job still in tonight's feed is
@@ -392,11 +403,21 @@ export class IngestJobsService {
     return withdrawn
   }
 
-  private async removeStaleJobs(jobIds: string[], dryRun: boolean): Promise<void> {
-    if (jobIds.length === 0 || dryRun) return
+  private async removeStaleJobs({ hidden, unlisted }: StaleJobs, dryRun: boolean): Promise<void> {
+    if (dryRun) return
+    if (unlisted.length > 0) {
+      // Off the feed and /listings for everyone, still in the Applications of whoever saved it. If
+      // the source lists it again, writeListing turns the same row back into a listed job.
+      await this.deps.prisma.$executeRaw`
+        UPDATE "Job"
+        SET platform = ${EXTERNAL_PLATFORM}, url = COALESCE("sourceUrl", url), "updatedAt" = now()
+        WHERE id = ANY(${unlisted}) AND deleted = false
+      `
+    }
+    if (hidden.length === 0) return
     // Soft delete, same as everywhere else in this schema. The job's sections stay as they
     // are; every read filters on the job's own `deleted` flag.
-    await this.deps.prisma.job.updateMany({ where: { id: { in: jobIds }, deleted: false }, data: { deleted: true } })
+    await this.deps.prisma.job.updateMany({ where: { id: { in: hidden }, deleted: false }, data: { deleted: true } })
     // Cached match scores for a removed job are left to expire with their 24h hash. They are
     // never read: the feed only scores jobs that are still live, and scanning every user's
     // cache for them would cost far more than the few stale fields they take up.
@@ -422,9 +443,9 @@ export class IngestJobsService {
     // platformJobId) unique key would reject the insert) and not skipped (it would stay hidden).
     const existing = await prisma.job.findMany({
       where: { platform: 'angkop', id: { in: listings.map((listing) => listing.id) } },
-      select: { id: true, deleted: true }
+      select: { id: true, deleted: true, title: true, description: true, location: true, sourceUrl: true }
     })
-    const existingById = new Map(existing.map((job) => [job.id, job.deleted]))
+    const existingById = new Map(existing.map((job) => [job.id, job]))
 
     // Revivals go first and count toward the cap like new listings do, so a source can never
     // bring back more than its nightly share at once (after a wipe, most of its feed would
@@ -434,17 +455,34 @@ export class IngestJobsService {
     const cutoff = source.maxAgeDays === undefined ? null : Date.now() - source.maxAgeDays * DAY_MS
     const isTooOld = (listing: NormalizedListing) =>
       cutoff !== null && listing.postedAt !== undefined && listing.postedAt !== null && listing.postedAt.getTime() < cutoff
-    const toRevive = listings.filter((listing) => existingById.get(listing.id) === true && !isTooOld(listing))
+    const toRevive = listings.filter((listing) => existingById.get(listing.id)?.deleted === true && !isTooOld(listing))
     const fresh = listings.filter((listing) => !existingById.has(listing.id) && !isTooOld(listing))
-    stats.skipped += listings.length - toRevive.length - fresh.length
+    // Live listings their source has edited since. They don't count toward the cap: nothing is added.
+    const edited = listings
+      .filter((listing) => {
+        const stored = existingById.get(listing.id)
+        return (
+          stored !== undefined &&
+          !stored.deleted &&
+          (stored.title !== listing.title ||
+            stored.description !== listing.description ||
+            stored.location !== listing.location ||
+            stored.sourceUrl !== listing.sourceUrl)
+        )
+      })
+      .slice(0, MAX_REFRESHED_PER_SOURCE)
+    stats.skipped += listings.length - toRevive.length - fresh.length - edited.length
 
     let written = 0
     let revived = 0
+    let refreshed = 0
     let consecutiveFailures = 0
     let sourceStatus: IngestResult['status'] = 'ok'
 
-    for (const listing of [...toRevive, ...fresh]) {
-      if (written >= cap) break
+    const editedIds = new Set(edited.map((listing) => listing.id))
+    for (const listing of [...edited, ...toRevive, ...fresh]) {
+      const isEdit = editedIds.has(listing.id)
+      if (!isEdit && written >= cap) break
       if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
         logger.error({ source: source.name }, 'Too many failures in a row, stopping this source')
         sourceStatus = 'partial'
@@ -458,6 +496,12 @@ export class IngestJobsService {
             url: `${this.deps.webUrl}/listings/${listing.id}`
           })
         }
+        consecutiveFailures = 0
+        if (isEdit) {
+          stats.updated++
+          refreshed++
+          continue
+        }
         if (isRevival) {
           stats.updated++
           revived++
@@ -465,7 +509,6 @@ export class IngestJobsService {
           stats.created++
         }
         written++
-        consecutiveFailures = 0
       } catch (error) {
         stats.failed++
         consecutiveFailures++
@@ -474,7 +517,7 @@ export class IngestJobsService {
     }
 
     logger.info(
-      { source: source.name, written, revived, target: cap, candidates: toRevive.length + fresh.length },
+      { source: source.name, written, revived, refreshed, target: cap, candidates: toRevive.length + fresh.length },
       'Source ingested'
     )
     return { status: sourceStatus, written }

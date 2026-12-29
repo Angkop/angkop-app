@@ -57,6 +57,7 @@ export type AtsSourceConfig = {
   // Philippine job, returning that job's description HTML.
   detail?: {
     url: (slug: string, jobId: string) => string
+    // Null when the body is not the shape this ATS normally sends, like parsePage.
     parse: (body: unknown) => string | null
   }
 }
@@ -216,7 +217,9 @@ export async function fetchAtsSource(config: AtsSourceConfig): Promise<SourceFet
     for (const posting of postings) {
       if (posting.descriptionHtml || !posting.locations.some(isPhilippineLocation)) continue
       try {
-        posting.descriptionHtml = detail.parse(await politeGet(detail.url(company.slug, posting.jobId), 'json')) ?? ''
+        const html = detail.parse(await politeGet(detail.url(company.slug, posting.jobId), 'json'))
+        if (html === null) return `detail for ${posting.jobId}: unexpected response shape`
+        posting.descriptionHtml = html
       } catch (error) {
         return `detail for ${posting.jobId}: ${error instanceof Error ? error.message : 'request failed'}`
       }

@@ -2,6 +2,7 @@ import type { EmbedRequest, EmbedResponse } from '@angkop/shared'
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { detectExperienceLevel } from '../../lib/experience-detection'
 import type { JobPlatform } from '../../lib/job-platforms'
+import type { JobFacts } from '../../lib/preference-fit'
 import { detectSkillsFromTaxonomy } from '../../lib/skill-detection'
 import { joinSections } from './description-sections'
 import { detectEmploymentType, detectWorkSetup, parseSalary } from './listing-facts'
@@ -33,6 +34,24 @@ function withSkillFallback(requiredSkills: string[], fullText: string, skillName
   return [...requiredSkills, ...detected].slice(0, MAX_REQUIRED_SKILLS)
 }
 
+// The facts a listing is stored with. The source's own structured values win; the posting's wording
+// only fills what the source left empty.
+export function readJobFacts(listing: NormalizedListing): JobFacts {
+  const fullText = joinSections(listing.descriptionSections)
+  const parsedSalary =
+    listing.salaryMin === null && listing.salaryMax === null ? parseSalary(fullText) : null
+  return {
+    location: listing.location,
+    salaryMin: parsedSalary ? parsedSalary.min : listing.salaryMin,
+    salaryMax: parsedSalary ? parsedSalary.max : listing.salaryMax,
+    salaryCurrency: parsedSalary ? parsedSalary.currency : listing.salaryCurrency,
+    salaryPeriod: parsedSalary ? parsedSalary.period : listing.salaryPeriod,
+    workSetup: listing.workSetup ?? detectWorkSetup(listing.title, fullText),
+    employmentType: listing.employmentType ?? detectEmploymentType(listing.title, fullText),
+    experienceLevel: detectExperienceLevel(fullText, listing.title)
+  }
+}
+
 // Embeds the listing first, then writes the job and its sections in one transaction, so a
 // failed embedding or write never leaves a job without sections or a half-written one.
 //
@@ -51,28 +70,17 @@ export async function writeListing(
     detectLanguage(listing.description)
   ])
 
-  // The source's own structured values win; the posting's wording only fills what the
-  // source left empty.
-  const parsedSalary =
-    listing.salaryMin === null && listing.salaryMax === null ? parseSalary(fullText) : null
   const fields = {
     title: listing.title,
     company: listing.company,
     description: listing.description,
     detectedLanguage,
     requiredSkills: withSkillFallback(listing.requiredSkills, fullText, skillNames),
-    experienceLevel: detectExperienceLevel(fullText, listing.title),
     platform: target.platform,
     url: target.url,
     sourceName: listing.sourceName,
     sourceUrl: listing.sourceUrl,
-    location: listing.location,
-    salaryMin: parsedSalary ? parsedSalary.min : listing.salaryMin,
-    salaryMax: parsedSalary ? parsedSalary.max : listing.salaryMax,
-    salaryCurrency: parsedSalary ? parsedSalary.currency : listing.salaryCurrency,
-    salaryPeriod: parsedSalary ? parsedSalary.period : listing.salaryPeriod,
-    workSetup: listing.workSetup ?? detectWorkSetup(listing.title, fullText),
-    employmentType: listing.employmentType ?? detectEmploymentType(listing.title, fullText),
+    ...readJobFacts(listing),
     embedding,
     deleted: false
   }

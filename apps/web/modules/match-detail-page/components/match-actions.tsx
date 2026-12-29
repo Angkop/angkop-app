@@ -31,7 +31,7 @@ export function MatchActions({
   const { data } = useQuery<SavedJobIdsQueryResult>(SAVED_JOB_IDS_QUERY)
   const [isConfirmingDismiss, setIsConfirmingDismiss] = useState(false)
 
-  const isSaved = Boolean(data?.savedJobIds.includes(jobId)) || triage.handledJobIds.has(jobId)
+  const isSaved = Boolean(data?.savedJobIds.includes(jobId)) || triage.justSavedJobIds.has(jobId)
   const isSaving = triage.savingJobIds.has(jobId)
   const isDismissing = triage.dismissingJobIds.has(jobId)
 
@@ -43,7 +43,7 @@ export function MatchActions({
 
   return (
     <div className="space-y-2">
-      <ApplyLink sourceUrl={sourceUrl} sourceName={sourceName} className="w-full" />
+      <ApplyLink jobId={jobId} sourceUrl={sourceUrl} sourceName={sourceName} className="w-full" />
 
       {isSaved ? (
         <NavLink

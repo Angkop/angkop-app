@@ -146,8 +146,8 @@ export type HeadcountLabsCheck = {
 // as possible by asking for the id alone). Their changes feed has no country filter, so it
 // would mean reading every country's expiries; this reads only the postings we hold.
 //
-// Anything but a clear 200 or 410 leaves the posting alone: a 429 or a server error stops
-// the pass (the rest are retried on a later night), and an unexpected status skips just that
+// Anything but a clear 200 or 410 leaves the posting alone: a 429, a server error or a dropped
+// connection stops the pass (the rest are retried on a later night), and an unexpected status skips just that
 // one. A flaky API can therefore never turn into a mass soft-delete.
 export async function checkHeadcountLabsJobs(ids: string[]): Promise<HeadcountLabsCheck> {
   const apiKey = process.env.HEADCOUNTLABS_API_KEY
@@ -159,9 +159,15 @@ export async function checkHeadcountLabsJobs(ids: string[]): Promise<HeadcountLa
   for (const [index, id] of ids.entries()) {
     if (index > 0) await sleep(HEADCOUNTLABS_REQUEST_INTERVAL_MS)
     const sourceId = id.slice(HEADCOUNTLABS_ID_PREFIX.length)
-    const response = await fetchWithTimeout(`${API_URL}/${encodeURIComponent(sourceId)}?fields=job_id`, {
-      headers: { Authorization: `Bearer ${apiKey}`, 'User-Agent': USER_AGENT }
-    })
+    let response: Response
+    try {
+      response = await fetchWithTimeout(`${API_URL}/${encodeURIComponent(sourceId)}?fields=job_id`, {
+        headers: { Authorization: `Bearer ${apiKey}`, 'User-Agent': USER_AGENT }
+      })
+    } catch (error) {
+      logger.warn({ error, id }, 'Headcount Labs job check could not connect, stopping early')
+      break
+    }
 
     if (response.status === 410) {
       checked.push(id)

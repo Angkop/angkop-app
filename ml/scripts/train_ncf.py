@@ -34,7 +34,17 @@ def normalize_weight(weight: float) -> float:
     return max(0.0, min(1.0, (weight + 2) / 7))
 
 
+SEED_FILES = ("users.json", "jobs.json", "interactions.json")
+
+
 def main() -> None:
+    missing = [name for name in SEED_FILES if not (SEED_DIR / name).exists()]
+    if missing:
+        sys.exit(
+            f"Cannot train: {', '.join(missing)} not found in {SEED_DIR}. "
+            "users.json is a list of {id}, interactions.json a list of {userId, jobId, weight}."
+        )
+
     users = json.loads((SEED_DIR / "users.json").read_text())
     jobs = json.loads((SEED_DIR / "jobs.json").read_text())
     interactions = json.loads((SEED_DIR / "interactions.json").read_text())

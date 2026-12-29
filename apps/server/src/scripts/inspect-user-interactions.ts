@@ -4,22 +4,11 @@
 // Run: npx tsx src/scripts/inspect-user-interactions.ts              (every user)
 //      npx tsx src/scripts/inspect-user-interactions.ts <email-or-userId>   (one user)
 import 'dotenv/config'
+import { blendHybridScore } from '@angkop/shared'
 import { PrismaClient } from '@prisma/client'
 import { logger } from '../lib/logger'
 
 const prisma = new PrismaClient()
-
-// Mirrors ml/app/config.py's COLLABORATIVE_WEIGHT_* + recommendations.py's
-// _collaborative_weight — duplicated here only to show what the live service would compute
-// for this interaction count, not to make scoring decisions.
-const COLLABORATIVE_WEIGHT_FLOOR = 0.1
-const COLLABORATIVE_WEIGHT_CEILING = 0.6
-const COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION = 0.05
-
-function collaborativeWeightFor(interactionCount: number): number {
-  const weight = COLLABORATIVE_WEIGHT_FLOOR + COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION * interactionCount
-  return Math.min(weight, COLLABORATIVE_WEIGHT_CEILING)
-}
 
 async function inspectUser(userId: string, label: string) {
   const interactions = await prisma.interaction.findMany({
@@ -38,11 +27,11 @@ async function inspectUser(userId: string, label: string) {
   }
 
   const interactionCount = interactions.length
-  const collaborativeWeight = collaborativeWeightFor(interactionCount)
+  const collaborativeWeight = blendHybridScore(0, 0, interactionCount).collaborativeWeight
 
   logger.info(
     { interactionCount, totalPoints, countsByEventType, pointsByEventType, collaborativeWeight },
-    `${label} — interaction summary (collaborativeWeight is what the hybrid score blend would use right now)`
+    `${label} — interaction summary (collaborativeWeight applies to jobs the collaborative model knows, before preference fit)`
   )
 
   if (interactions.length === 0) {

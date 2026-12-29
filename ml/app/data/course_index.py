@@ -5,6 +5,8 @@ so the ~100 searches/day quota is only ever spent once per distinct skill, not o
 request."""
 
 from collections import OrderedDict
+from html import unescape
+from urllib.parse import quote
 
 import httpx
 
@@ -94,11 +96,12 @@ def _search_youtube(skill: str) -> list[dict[str, str]] | None:
     items = response.json().get("items", [])
     courses = [
         {
-            "title": item["snippet"]["title"],
-            "provider": item["snippet"]["channelTitle"],
+            # YouTube sends titles HTML-escaped ("Q&amp;A").
+            "title": unescape(item["snippet"]["title"]),
+            "provider": unescape(item["snippet"]["channelTitle"]),
             "url": f"https://www.youtube.com/watch?v={item['id']['videoId']}",
             "thumbnail": item["snippet"]["thumbnails"]["medium"]["url"],
-            "description": item["snippet"]["description"],
+            "description": unescape(item["snippet"]["description"]),
         }
         for item in items
         if item.get("id", {}).get("videoId")
@@ -111,7 +114,7 @@ def _fallback_search_link(skill: str) -> list[dict[str, str]]:
         {
             "title": f"Search courses for \"{skill}\"",
             "provider": "Coursera",
-            "url": f"https://www.coursera.org/search?query={skill.replace(' ', '%20')}",
+            "url": f"https://www.coursera.org/search?query={quote(skill)}",
         }
     ]
 
@@ -125,6 +128,9 @@ def courses_for_skill(skill: str) -> list[dict[str, str]]:
         _youtube_cache.move_to_end(key)
         return _youtube_cache[key]
 
-    courses = _search_youtube(key) or _fallback_search_link(skill)
+    courses = _search_youtube(key)
+    # Not cached, so a skill gets real courses again once YouTube recovers or the quota resets.
+    if courses is None:
+        return _fallback_search_link(skill)
     _cache_courses(key, courses)
     return courses

@@ -78,3 +78,32 @@ test('experience level ignores incidental seniority words', () => {
   assert.equal(detectExperienceLevel('', 'Senior Engineering Manager'), 'MANAGER')
   assert.equal(detectExperienceLevel('At least 1 year of customer service experience', 'Agent'), 'ENTRY_LEVEL')
 })
+
+test('pay is told apart from allowances, daily rates and other dollars', () => {
+  assert.equal(parseSalary('Rice allowance of ₱2,000 monthly'), null)
+  assert.equal(parseSalary('Salary of ₱30,000 plus allowances')?.min, 30000)
+  assert.deepEqual(parseSalary('Salary: ₱25-30k'), { min: 25000, max: 30000, currency: 'PHP', period: 'MONTHLY' })
+  assert.deepEqual(parseSalary('₱695 per day'), { min: 695, max: null, currency: 'PHP', period: 'DAILY' })
+  assert.equal(parseSalary('HK$20,000 per month')?.currency, 'HKD')
+})
+
+test('hybrid cloud is a technology, and an account manager is not a manager of people', () => {
+  assert.equal(detectWorkSetup('Engineer', 'Experience with hybrid cloud'), null)
+  assert.equal(detectExperienceLevel('Fresh graduates are welcome', 'Account Manager'), 'ENTRY_LEVEL')
+})
+
+test('benefits with an amount are not the salary', () => {
+  assert.equal(parseSalary('Medical Reimbursement-Php 750 per month; Php 9,000 per annum. Wedding Gift'), null)
+  assert.equal(parseSalary('Health and wellness benefit of 7500PHP per year'), null)
+  assert.equal(parseSalary('Paid leave. Life insurance of up to Php100,000. Paid Annual Physical Exam'), null)
+  assert.equal(parseSalary('$2,000 USD annual Co-working Travel perk'), null)
+  assert.equal(parseSalary('Paid leave. Eyeglasses worth Php 3,000 upon regularization'), null)
+})
+
+test('a labelled salary counts whatever is listed around it', () => {
+  const monthly = { max: null, currency: 'PHP', period: 'MONTHLY' }
+  assert.deepEqual(parseSalary('Salary: Php 35,000 HMO Allowance'), { min: 35000, ...monthly })
+  assert.deepEqual(parseSalary('Salary- PhP 30,000 (increase based on annual appraisals)'), { min: 30000, ...monthly })
+  assert.equal(parseSalary('Compensation: $1,100 - $1,300 USD')?.max, 1300)
+  assert.deepEqual(parseSalary('Monthly flat salary - 109,867 PHP. 43 days off per year'), { min: 109867, ...monthly })
+})

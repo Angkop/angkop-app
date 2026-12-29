@@ -37,9 +37,5 @@ COLLABORATIVE_WEIGHT_FLOOR = 0.1
 COLLABORATIVE_WEIGHT_CEILING = 0.6
 COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION = 0.05
 
-# A user/job pair the NCF model has never seen (cold start) gets a neutral collaborative
-# score rather than a fabricated confident one.
-COLD_START_COLLABORATIVE_SCORE = 0.5
-
 # Below this per-skill cosine similarity, a job's required skill is considered a gap.
 SKILL_GAP_SIMILARITY_THRESHOLD = 0.5

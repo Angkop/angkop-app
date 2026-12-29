@@ -14,7 +14,8 @@ implementation in `ml/app/` — nothing is aspirational.
 
 ## 1. The big picture
 
-A match score is not one model — it's two independent signals blended together:
+A match score is not one model — it's two independent signals blended together, then adjusted
+by how well the job fits the user's stated preferences (§5):
 
 ```
 ┌─────────────────────┐       ┌──────────────────────────┐
@@ -189,20 +190,20 @@ job_id  ──┴──> [MLP item embedding (dim=8)] ──┘          │
 
 ```python
 if loaded is None or user_id not in user_index or job_id not in item_index:
-    return COLD_START_COLLABORATIVE_SCORE  # = 0.5, a neutral score
+    return {}  # no collaborative score
 ```
 
 A user or job the model has never seen (new signup, newly ingested job, or weights not
-yet trained/deployed) gets a **neutral 0.5** rather than a confident but fabricated
-number. This is expected behavior, not a bug — it's the system acknowledging "no
-behavioral data yet."
+yet trained/deployed) gets **no collaborative score**, and the semantic score stands alone.
+It used to get a neutral 0.5, which capped an active user's best possible match at 70% because
+that made-up number carried up to 60% of the weight.
 
 **Inputs / Outputs**
 
 | | Name | Type | Notes |
 |---|---|---|---|
 | Input | `user_id`, `job_id` | `str`, `str` | looked up against `id_mappings.json`'s `userIndex`/`itemIndex` |
-| Output | `predict_collaborative_score(user_id, job_id)` | `float` ∈ [0, 1] | `0.5` if either id is unmapped (cold start) |
+| Output | `predict_known_collaborative_scores(user_id, job_ids)` | `dict[str, float]`, values ∈ [0, 1] | leaves out unmapped ids (cold start) |
 | Model forward | `NeuMF.forward(user_idx, item_idx)` | `torch.Tensor` (int ids) → `torch.Tensor` (float, 0–1) | internal to the loaded model, after id → index lookup |
 
 **Visualization idea:** a small network diagram with the two branches lighting up as
@@ -240,10 +241,36 @@ Concretely:
 | 5 | 0.35 | 0.65 |
 | 10+ | 0.60 (ceiling reached) | 0.40 |
 
-This is a **linear ramp that saturates at a ceiling** — a simple, explainable way to
+If there is no collaborative score, its weight is 0 whatever the interaction count.
+
+### Preference fit
+
+**File:** `apps/server/src/lib/preference-fit.ts`, blended by `blendHybridScore` in `@angkop/shared`
+
+```
+base_score   = w × collaborative_score + (1 − w) × semantic_score      # w = min(0.1 + 0.05 × interactions, 0.6)
+hybrid_score = 0.8 × base_score + 0.2 × preference_fit
+```
+
+`preference_fit` is the plain average of these factors, each 0 to 1. A factor is skipped when
+the profile or the job leaves it blank, and with none left the base score is used as is.
+
+| Factor | Profile | Job | Scoring |
+|---|---|---|---|
+| Location | preferred locations, else own location | `location` | 1 same place, 0.7 if willing to relocate, else 0; skipped for remote jobs |
+| Work setup | work setup, open to remote | `workSetup` | 1 same, 0.5 one step away (hybrid), else 0 |
+| Job type | preferred job types | `employmentType` | 1 or 0 |
+| Salary | minimum and maximum | pay, converted to monthly pesos | 0.75 at the minimum up to 1 at the maximum, falling to 0 at half the minimum; other currencies skipped |
+| Career level | career level | `experienceLevel` | 1, 0.6, 0.25, then 0 by levels apart |
+
+A job is never hidden because of preferences: the feed's cut-off uses the better of the score
+with and without them.
+
+The ramp above is a **linear ramp that saturates at a ceiling** — a simple, explainable way to
 solve the cold-start problem without a separate model.
 
-**Inputs / Outputs — `POST /recommend`** (the endpoint that ties §2–§5 together)
+**Inputs / Outputs — `POST /recommend`** (the base score only; the live app
+uses `/collaborative/batch` and blends in the Express API)
 
 ```python
 class RecommendRequest(BaseModel):
@@ -255,7 +282,7 @@ class RecommendRequest(BaseModel):
 
 class RecommendResponse(BaseModel):
     semanticScore: float          # §3 output
-    collaborativeScore: float     # §4 output
+    collaborativeScore: float | None   # §4 output, None on a cold start
     hybridScore: float            # this section's output
     collaborativeWeight: float    # the w actually used, so the client can show it
 ```
@@ -395,7 +422,8 @@ class MatchInsightRequest(BaseModel):
     jobRequiredSkills: list[str]
     userSkillsText: str
     semanticScore: float        # passed through from §3, treated as ground truth
-    collaborativeScore: float   # passed through from §4, treated as ground truth
+    collaborativeScore: float | None  # passed through from §4, treated as ground truth
+    preferenceScore: float | None     # preference fit from §5
     hybridScore: float          # passed through from §5, treated as ground truth
 
 class MatchInsightResult(BaseModel):
@@ -441,9 +469,10 @@ layer adds on top of the math.
          ├──> Sentence-BERT embed both ──> cosine similarity ──> semantic_score
          │
          ├──> (user_id, job_id) ──> NeuMF forward pass ──> collaborative_score
-         │                          (or 0.5 if either id is unseen — cold start)
+         │                          (none if either id is unseen — cold start)
          │
-         ├──> blend by collaborative_weight(interaction_count) ──> hybrid_score
+         ├──> blend by collaborative_weight(interaction_count),
+         │      then 20% preference fit ──> hybrid_score
          │
          ├──> [separately] per-required-skill embedding comparison ──> skill gaps
          │                                                              + course links
@@ -457,7 +486,7 @@ that wraps each FastAPI route:
 
 ```ts
 export function embed(req): Promise<EmbedResponse>              // POST /embed
-export function recommend(req): Promise<RecommendResponse>      // POST /recommend
+export function collaborativeBatch(req): Promise<CollaborativeBatchResponse> // POST /collaborative/batch
 export function skillGap(req): Promise<SkillGapResponse>        // POST /skill-gap
 export function matchInsight(req): Promise<MatchInsightResponse>// POST /insight/explain
 ```
@@ -469,22 +498,21 @@ and Redis, and passes whatever text/ids each route needs (see `ml/README.md`).
 
 ```ts
 const MATCH_SCORE_TTL_SECONDS = 60 * 60 * 24   // 24h
-const key = `match-scores:${userId}`           // one hash per user, one field per jobId
+const key = `match-scores:v2:${userId}`           // one hash per user, one field per jobId
 // cache miss -> semantic score in Node (in-memory job embeddings + cosine) and collaborative score
 //   from the ML service's /collaborative/batch -> cache { semanticScore, collaborativeScore } under the field
-// every read -> blendHybridScore(semanticScore, collaborativeScore, currentInteractionCount)
+// every read -> blendHybridScore(semanticScore, collaborativeScore, currentInteractionCount, preferenceFit)
 ```
 
 Only the two ingredients, `semanticScore` and `collaborativeScore`, are cached per
 `(userId, jobId)`. The hybrid and its `collaborativeWeight` are blended on every read from the
-user's current interaction count, so a logged interaction never needs to invalidate anything.
+user's current interaction count and preferences, so a logged interaction or a changed preference never needs to invalidate anything.
 The cache is explicitly invalidated — not just left to expire — when the one remaining real
 input changes: on profile completion/edit (`skillsText` changed → `semanticScore` would change).
 
 **GraphQL resolvers** (`apps/server/src/graphql/resolvers/`) call this orchestration
-layer: `jobMatches` fans `recommend()` out over a user's job feed (3-way concurrency,
-since the ML service serializes inference internally); `jobMatchInsight` checks the
-persisted `MatchInsight` row first, otherwise calls `recommend()` then `matchInsight()`
+layer: `jobMatches` scores the whole feed with `scoreJobs` (`lib/score-job.ts`);
+`explainJobMatch` checks the persisted `MatchInsight` row first, otherwise calls `matchInsight()`
 (with retry on 429/5xx) and upserts the result; `skillGaps` calls `skillGap()` and
 persists each gap to `SkillGapRecord` before paginating.
 
@@ -498,7 +526,7 @@ persists each gap to `SkillGapRecord` before paginating.
 | `COLLABORATIVE_WEIGHT_FLOOR` | 0.10 | Min weight for collaborative score (new users) |
 | `COLLABORATIVE_WEIGHT_CEILING` | 0.60 | Max weight for collaborative score |
 | `COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION` | 0.05 | Weight gained per logged interaction |
-| `COLD_START_COLLABORATIVE_SCORE` | 0.50 | Neutral fallback for unseen user/job |
+| `PREFERENCE_FIT_WEIGHT` | 0.20 | Share of the final score from preference fit (`@angkop/shared`) |
 | `SKILL_GAP_SIMILARITY_THRESHOLD` | 0.50 | Below this cosine similarity, a skill counts as a gap |
 | NCF embedding dim | 8 | Per He et al. (2017) NeuMF, GMF + MLP branches |
 | NCF MLP layers | (16, 8) | Hidden layer sizes |
@@ -518,12 +546,9 @@ To keep this doc honest for a visualization meant to represent the *real* system
   anywhere in the repo; it's referenced only as a forward-looking comment. What *is*
   built and does call Gemini: the **Resume Parser** (`POST /resume/parse`) and the
   **Match Insight generator** (`POST /insight/explain`, documented in §7).
-- **`UserProfile.embedding` and `Job.embedding`** (Prisma `Float[]` columns) — present
-  in the schema but not part of the live scoring path. `Job.embedding` is written at
-  ingest time but never read back; `UserProfile.embedding` is always set to `[]` and
-  never populated. The real `/recommend` flow (§5) re-embeds `userSkillsText` and
-  `jobText` fresh on every call rather than reading either stored vector — don't show
-  these columns as part of the active pipeline.
+- **`POST /recommend` and `POST /recommend/batch`** exist in the ML service but the app doesn't call
+  them. The live path reads the stored `UserProfile.embedding` and `Job.embedding`, computes the
+  cosine similarity in the Express API and asks the ML service only for `/collaborative/batch`.
 
 ## 11. Notes for building the visualization
 

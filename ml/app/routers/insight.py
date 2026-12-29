@@ -18,7 +18,10 @@ class MatchInsightRequest(BaseModel):
     missingSkills: list[str]
     userSkillsText: str
     semanticScore: float
-    collaborativeScore: float
+    # None when there is no behavioral score for this user and job.
+    collaborativeScore: float | None = None
+    # None when the profile's preferences and the job have nothing in common to compare.
+    preferenceScore: float | None = None
     hybridScore: float
 
 
@@ -37,6 +40,7 @@ def explain_match(request: MatchInsightRequest) -> MatchInsightResult:
         user_skills_text=request.userSkillsText,
         semantic_score=request.semanticScore,
         collaborative_score=request.collaborativeScore,
+        preference_score=request.preferenceScore,
         hybrid_score=request.hybridScore,
     )
 
