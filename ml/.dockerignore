@@ -1,0 +1,8 @@
+# Only what the image needs. Everything else stays out, so a secret or the NCF weights can't end
+# up in it by accident.
+*
+!requirements.txt
+!constraints.txt
+!app
+**/__pycache__
+**/.DS_Store

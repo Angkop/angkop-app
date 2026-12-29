@@ -1,11 +1,16 @@
 --index-url https://download.pytorch.org/whl/cpu
 --extra-index-url https://pypi.org/simple
 
-fastapi
-uvicorn[standard]
-sentence-transformers
-torch
-numpy
-python-dotenv
-httpx
-google-genai
+# Pinned, because a different version could change the embeddings and with them every match score.
+# constraints.txt pins what these packages install in turn. After an upgrade, compare /embed output
+# with the old version before deploying.
+-c constraints.txt
+
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+sentence-transformers==6.1.0
+torch==2.14.0
+numpy==2.5.3
+python-dotenv==1.2.3
+httpx==0.28.1
+google-genai==2.28.0
