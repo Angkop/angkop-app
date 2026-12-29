@@ -134,6 +134,6 @@ from research but wasn't pursued here).
       (`apps/extension`) — no hosting needed
 - [ ] (Optional) Chrome Web Store listing, $5 one-time dev fee — only if needed beyond the
       thesis defense
-- [ ] Point the extension at production: `manifest.json`, `src/background/service-worker.js` and
-      `src/content/external.js` still use `http://localhost:3000` and `http://localhost:4000`.
+- [x] Point the extension at production: `pnpm build:extension` makes a separate copy that uses
+      the live dashboard and API (see `COMMANDS.md`). `apps/extension` itself stays on localhost.
       Sign-in already works: it reuses the web app's session (`src/content/session-sync.js`)

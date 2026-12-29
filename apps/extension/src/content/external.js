@@ -16,7 +16,7 @@ const JOB_PATHS = {
 const URL_CHECK_INTERVAL_MS = 1000
 // A live score can take a few seconds. Quicker answers skip the loading message.
 const LOADING_MESSAGE_DELAY_MS = 800
-const ANGKOP_WEB_URL = 'http://localhost:3000'
+const ANGKOP_WEB_URL = globalThis.ANGKOP_CONFIG.webUrl
 
 window.angkopIsExternalSite = true
 

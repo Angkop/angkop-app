@@ -104,6 +104,21 @@ npx prisma migrate reset    # ⚠️  wipes and recreates the entire database
 npx prisma migrate deploy   # ⚠️  runs pending migrations against the real DB
 ```
 
+## Browser extension
+
+| Version | Folder for "Load unpacked" | Calls |
+|---|---|---|
+| Local, shown as "Angkop (Local)" | `apps/extension` | localhost:3000 and localhost:4000 |
+| Production, shown as "Angkop Job Match" | `apps/extension/dist/angkop` | the live dashboard and API |
+
+```bash
+pnpm build:extension    # writes the production folder above and the ZIP for the Chrome Web Store
+```
+
+Load either one from `chrome://extensions` (Developer mode → Load unpacked). Keep only one turned on:
+on the external job sites both would show a score. Edit `apps/extension` only, never `dist`, and raise
+`version` in `apps/extension/manifest.json` before each store upload.
+
 ## URLs (local)
 
 | Service | URL |

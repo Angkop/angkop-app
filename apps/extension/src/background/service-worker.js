@@ -1,11 +1,12 @@
 // Makes every Angkop API call, for Angkop's own listing pages and external job sites alike. The
 // access token stays in here: content scripts only ever receive a job id and a score.
-const ANGKOP_API_URL = 'http://localhost:4000'
-const ANGKOP_WEB_ORIGIN = 'http://localhost:3000'
+importScripts('/src/config.js')
+
+const { apiUrl: ANGKOP_API_URL, webUrl: ANGKOP_WEB_ORIGIN, readAttempts: READ_ATTEMPTS } = globalThis.ANGKOP_CONFIG
 // chrome.storage.session is kept in memory, cleared when the browser closes, and unreadable from
 // content scripts.
 const TOKEN_KEY = 'accessToken'
-const FETCH_TIMEOUT_MS = 8000
+const FETCH_TIMEOUT_MS = globalThis.ANGKOP_CONFIG.requestTimeoutMs
 // Scoring a job Angkop doesn't have means the server reads it from the job site's API first.
 const LIVE_SCORE_TIMEOUT_MS = 25000
 // Treat a token this close to expiry as stale, so it doesn't lapse mid-request.
@@ -43,6 +44,18 @@ async function apiFetch(path, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
   return response
 }
 
+// Tries again only when the server didn't answer in time, which is what a sleeping one looks like.
+// For reads only: repeating a write could log the same action twice.
+async function apiRead(path, timeoutMs) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await apiFetch(path, {}, timeoutMs)
+    } catch (error) {
+      if (error.name !== 'TimeoutError' || attempt >= READ_ATTEMPTS) throw error
+    }
+  }
+}
+
 async function mutate(query, variables) {
   const response = await apiFetch('/graphql', {
     method: 'POST',
@@ -56,7 +69,7 @@ async function mutate(query, variables) {
 // A job Angkop doesn't have: scored on the spot. It is stored only if the user saves it, so until
 // then there is no job id to apply to, dismiss or log a view against.
 async function loadLiveScore(query) {
-  const response = await apiFetch(`/api/external-jobs/score?${query}`, {}, LIVE_SCORE_TIMEOUT_MS)
+  const response = await apiRead(`/api/external-jobs/score?${query}`, LIVE_SCORE_TIMEOUT_MS)
   if (response.status === 404) return { status: 'unknown-job' }
   if (response.status === 429) return { status: 'limit-reached' }
   if (!response.ok) throw new Error(`Live score failed with ${response.status}`)
@@ -87,13 +100,13 @@ async function saveExternalJob(pageUrl) {
 
 async function loadJob(pageUrl) {
   const query = `url=${encodeURIComponent(withoutQuery(pageUrl))}`
-  const lookup = await apiFetch(`/api/external-jobs/lookup?${query}`)
+  const lookup = await apiRead(`/api/external-jobs/lookup?${query}`)
   if (lookup.status === 404) return loadLiveScore(query)
   if (!lookup.ok) throw new Error(`Job lookup failed with ${lookup.status}`)
   const { jobId, saved } = await lookup.json()
 
   const [score] = await Promise.all([
-    apiFetch(`/api/match-score/${encodeURIComponent(jobId)}`),
+    apiRead(`/api/match-score/${encodeURIComponent(jobId)}`),
     // A view that fails to log shouldn't cost the user their score.
     mutate(LOG_INTERACTION_MUTATION, { jobId, eventType: 'view' }).catch((error) =>
       console.warn('[Angkop] Could not log the view', error)
@@ -106,7 +119,7 @@ async function loadJob(pageUrl) {
 
 // A listing on Angkop itself. The page logs its own view.
 async function loadListing(jobId) {
-  const response = await apiFetch(`/api/match-score/${encodeURIComponent(jobId)}`)
+  const response = await apiRead(`/api/match-score/${encodeURIComponent(jobId)}`)
   if (response.status === 404) return { status: 'unknown-job' }
   if (!response.ok) throw new Error(`Match score failed with ${response.status}`)
   const { hybridScore, saved } = await response.json()

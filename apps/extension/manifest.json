@@ -1,11 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Angkop Job Match Overlay",
+  "name": "Angkop (Local)",
   "version": "0.3.0",
-  "description": "Shows real-time Angkop match scores on supported job listing pages (local MVP build).",
+  "description": "Shows real-time Angkop match scores on supported job listing pages (local development build).",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": ["storage"],
   "host_permissions": [
-    "http://localhost:3000/*",
     "http://localhost:4000/*"
   ],
   "background": {
@@ -25,7 +29,7 @@
         "https://jobs.ashbyhq.com/*",
         "https://apply.workable.com/*"
       ],
-      "js": ["src/overlay/overlay.js", "src/content/external.js"],
+      "js": ["src/config.js", "src/overlay/overlay.js", "src/content/external.js"],
       "run_at": "document_idle"
     }
   ],

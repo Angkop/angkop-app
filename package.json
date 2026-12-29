@@ -5,6 +5,7 @@
     "dev": "turbo dev",
     "dev:all": "bash scripts/dev.sh",
     "build": "turbo build",
+    "build:extension": "node scripts/build-extension.mjs",
     "lint": "turbo lint",
     "type-check": "turbo type-check"
   },
