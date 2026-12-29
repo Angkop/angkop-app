@@ -18,6 +18,7 @@ import { BOARD_COLUMNS, type BoardColumn as BoardColumnConfig } from '../../cons
 import type { ApplicationRowPending } from '../../types'
 import { BoardCardContent } from './board-card'
 import { BoardColumn } from './board-column'
+import { OutcomeDialog } from './outcome-dialog'
 
 const COLUMNS_BY_ID = new Map<string | number, BoardColumnConfig>(BOARD_COLUMNS.map((column) => [column.id, column]))
 
@@ -67,6 +68,7 @@ export function ApplicationsBoard({
   onStatusChange: (jobId: string, status: ApplicationStatus) => void
 }) {
   const [dragged, setDragged] = useState<SavedJob | null>(null)
+  const [awaitingOutcome, setAwaitingOutcome] = useState<SavedJob | null>(null)
 
   // A small move before a drag starts, so a tap or click on the grip isn't read as a drag.
   const sensors = useSensors(
@@ -86,7 +88,8 @@ export function ApplicationsBoard({
     if (!savedJob || !column) return
     // Already in this stage: keep its detailed status (Ongoing interview stays Ongoing).
     if (column.statuses.includes(savedJob.status)) return
-    onStatusChange(savedJob.job.id, column.dropStatus)
+    if (column.dropStatus) onStatusChange(savedJob.job.id, column.dropStatus)
+    else setAwaitingOutcome(savedJob)
   }
 
   const draggedColumnId = dragged ? BOARD_COLUMNS.find((column) => column.statuses.includes(dragged.status))?.id : null
@@ -126,6 +129,15 @@ export function ApplicationsBoard({
           </div>
         ) : null}
       </DragOverlay>
+
+      <OutcomeDialog
+        savedJob={awaitingOutcome}
+        onChoose={(status) => {
+          if (awaitingOutcome) onStatusChange(awaitingOutcome.job.id, status)
+          setAwaitingOutcome(null)
+        }}
+        onCancel={() => setAwaitingOutcome(null)}
+      />
     </DndContext>
   )
 }

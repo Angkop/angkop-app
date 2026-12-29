@@ -97,6 +97,14 @@ const FIRST_EVENT_MILESTONES: Record<InteractionEventType, JourneyMilestoneKind>
   dismiss: 'FIRST_DISMISS'
 }
 
+const MANILA_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' })
+
+// Interview dates are stored as UTC midnight of the chosen day, so today is too: the day it is in
+// the Philippines, whatever timezone the server runs in.
+function startOfTodayInManila(): Date {
+  return new Date(MANILA_DATE.format(new Date()))
+}
+
 const VALID_EVENT_TYPE_SET = new Set<string>(VALID_EVENT_TYPES)
 
 function isInteractionEventType(value: string): value is InteractionEventType {
@@ -121,8 +129,11 @@ export const queryResolvers = {
     // Saved and dismissed jobs are already excluded here (see computeScoredJobs).
     const allMatches = await computeScoredJobs(context.userId)
     // Below MINIMUM the match is too weak to be worth showing at all — excluded from the
-    // browse list entirely, not just styled differently like the STRONG/PARTIAL labels.
-    const visibleMatches = allMatches.filter((match) => match.hybridScore >= MATCH_SCORE_THRESHOLDS.MINIMUM)
+    // browse list entirely, not just styled differently like the STRONG/PARTIAL labels. Judged
+    // without preferences: a job in the wrong place ranks lower, but it is never hidden for it.
+    const visibleMatches = allMatches.filter(
+      (match) => Math.max(match.hybridScore, match.scoreWithoutPreferences) >= MATCH_SCORE_THRESHOLDS.MINIMUM
+    )
     const strongMatchCount = visibleMatches.filter(
       (match) => match.hybridScore >= MATCH_SCORE_THRESHOLDS.STRONG
     ).length
@@ -262,7 +273,7 @@ export const queryResolvers = {
 
     const scoresByJobId = await computeHybridScoresByJobId(
       context.userId,
-      savedJobs.map((savedJob) => savedJob.jobId),
+      savedJobs.map((savedJob) => savedJob.job),
       interactionCount
     )
 
@@ -276,13 +287,11 @@ export const queryResolvers = {
   savedJobsUpNext: async (_parent: unknown, args: { limit?: number | null }, context: GraphQLContext) => {
     const take = Math.min(Math.max(1, args.limit ?? DEFAULT_UP_NEXT_LIMIT), MAX_UP_NEXT_LIMIT)
     const baseWhere = { userId: context.userId, deleted: false, job: { deleted: false } }
-    const startOfToday = new Date()
-    startOfToday.setHours(0, 0, 0, 0)
     const staleBefore = new Date(Date.now() - STALE_SAVED_JOB_DAYS * 24 * 60 * 60 * 1000)
 
     const [upcoming, stale] = await Promise.all([
       prisma.savedJob.findMany({
-        where: { ...baseWhere, interviewDate: { gte: startOfToday } },
+        where: { ...baseWhere, interviewDate: { gte: startOfTodayInManila() } },
         include: { job: { select: SAVED_JOB_JOB_SELECT } },
         orderBy: [{ interviewDate: 'asc' }, { id: 'asc' }],
         take
@@ -308,7 +317,7 @@ export const queryResolvers = {
     })
     if (!savedJob) return null
     const interactionCount = await prisma.interaction.count({ where: { userId: context.userId, deleted: false } })
-    const scoresByJobId = await computeHybridScoresByJobId(context.userId, [savedJob.jobId], interactionCount)
+    const scoresByJobId = await computeHybridScoresByJobId(context.userId, [savedJob.job], interactionCount)
     return serializeSavedJob(savedJob, scoresByJobId.get(savedJob.jobId) ?? 0)
   },
 
@@ -325,7 +334,7 @@ export const queryResolvers = {
     // other queries. total, inProgress and successful are all sums of the per-status counts.
     const [statusGroups, upcomingInterviews] = await Promise.all([
       prisma.savedJob.groupBy({ by: ['status'], where: baseWhere, _count: { _all: true } }),
-      prisma.savedJob.count({ where: { ...baseWhere, interviewDate: { not: null } } })
+      prisma.savedJob.count({ where: { ...baseWhere, interviewDate: { gte: startOfTodayInManila() } } })
     ])
     const countsByStatus = new Map<string, number>(statusGroups.map((group) => [group.status, group._count._all]))
     const statusCounts = APPLICATION_STATUS_ORDER.map((status) => ({

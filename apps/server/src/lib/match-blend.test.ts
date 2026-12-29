@@ -6,6 +6,7 @@ import {
   COLLABORATIVE_WEIGHT_CEILING,
   COLLABORATIVE_WEIGHT_FLOOR,
   COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION,
+  PREFERENCE_FIT_WEIGHT,
   blendHybridScore
 } from '@angkop/shared'
 
@@ -47,4 +48,20 @@ test('the ingredients pass through untouched', () => {
   const blended = blendHybridScore(0.62, 0.41, 3)
   assert.equal(blended.semanticScore, 0.62)
   assert.equal(blended.collaborativeScore, 0.41)
+})
+
+test('without a collaborative score, being active never lowers the match', () => {
+  for (const interactionCount of [0, 10, 500]) {
+    const blended = blendHybridScore(0.9, null, interactionCount)
+    assert.equal(blended.hybridScore, 0.9)
+    assert.equal(blended.collaborativeWeight, 0)
+    assert.equal(blended.collaborativeScore, null)
+  }
+})
+
+test('preference fit takes its share, and no fit takes none', () => {
+  const blended = blendHybridScore(0.8, null, 0, 0.5)
+  assert.ok(Math.abs(blended.hybridScore - ((1 - PREFERENCE_FIT_WEIGHT) * 0.8 + PREFERENCE_FIT_WEIGHT * 0.5)) < 1e-12)
+  assert.equal(blended.preferenceWeight, PREFERENCE_FIT_WEIGHT)
+  assert.equal(blendHybridScore(0.8, null, 0, null).preferenceWeight, 0)
 })

@@ -31,7 +31,7 @@ export function SkillGapsSummary({
         {
           label: 'Courses found',
           value: courseCount,
-          caption: 'Free courses and open textbooks'
+          caption: 'Courses and open textbooks'
         },
         {
           label: 'Skills added',

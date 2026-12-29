@@ -86,6 +86,9 @@ export function ApplicationSheet({
   getPending: (jobId: string) => ApplicationRowPending
 }) {
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
+  const [hasUnsavedDraft, setHasUnsavedDraft] = useState(false)
+  // Where the user was going when unsaved cover letter edits stopped them.
+  const [blockedMove, setBlockedMove] = useState<'close' | 'details' | null>(null)
   const { data, loading, error, refetch } = useQuery<SavedJobQueryResult>(SAVED_JOB_QUERY, {
     variables: { jobId },
     skip: !jobId,
@@ -94,8 +97,25 @@ export function ApplicationSheet({
   const savedJob = data?.savedJob ?? null
   const pending = jobId ? getPending(jobId) : null
 
+  function requestClose() {
+    if (hasUnsavedDraft) setBlockedMove('close')
+    else onClose()
+  }
+
+  function requestTab(next: SheetTab) {
+    if (next === 'details' && hasUnsavedDraft) setBlockedMove('details')
+    else onTabChange(next)
+  }
+
+  function discardDraftEdits() {
+    setHasUnsavedDraft(false)
+    setBlockedMove(null)
+    if (blockedMove === 'close') onClose()
+    else onTabChange('details')
+  }
+
   return (
-    <Sheet open={Boolean(jobId)} onOpenChange={(open) => !open && onClose()}>
+    <Sheet open={Boolean(jobId)} onOpenChange={(open) => !open && requestClose()}>
       <SheetContent className='sm:max-w-xl'>
         {loading && !data ? (
           <>
@@ -170,7 +190,7 @@ export function ApplicationSheet({
 
             <Tabs
               value={tab}
-              onValueChange={(next) => onTabChange(next === 'cover-letter' ? 'cover-letter' : 'details')}
+              onValueChange={(next) => requestTab(next === 'cover-letter' ? 'cover-letter' : 'details')}
               className='flex min-h-0 flex-1 flex-col'
             >
               <div className='border-b border-border px-5 py-2'>
@@ -204,11 +224,20 @@ export function ApplicationSheet({
                 </TabsContent>
 
                 <TabsContent value='cover-letter' className='mt-0'>
-                  <ApplicationDraftPanel savedJob={savedJob} />
+                  <ApplicationDraftPanel savedJob={savedJob} onDirtyChange={setHasUnsavedDraft} />
                 </TabsContent>
               </SheetBody>
             </Tabs>
 
+            <ConfirmDialog
+              open={blockedMove !== null}
+              onOpenChange={(open) => !open && setBlockedMove(null)}
+              title='Discard your edits?'
+              description={`Your changes to the cover letter for "${savedJob.job.title}" are not saved.`}
+              confirmLabel='Discard Edits'
+              cancelLabel='Keep Editing'
+              onConfirm={discardDraftEdits}
+            />
 
             <ConfirmDialog
               open={confirmRemoveOpen}

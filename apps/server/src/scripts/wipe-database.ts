@@ -20,7 +20,7 @@ const prisma = new PrismaClient()
 const DRY_RUN = process.env.DRY_RUN !== 'false'
 
 // Every key prefix the app writes (lib/redis.ts, lib/resume-quota.ts, scripts/ingest, scripts/courses).
-const REDIS_KEY_PATTERNS = ['match-score:*', 'match-scores:*', 'skill-gaps:*', 'skill-match:*', 'resume:*', 'ingest:*']
+const REDIS_KEY_PATTERNS = ['match-score:*', 'match-scores:*', 'skill-gaps:*', 'skill-match:*', 'cache-version:*', 'external-jobs:*', 'resume:*', 'ingest:*']
 
 async function scanKeys(pattern: string): Promise<string[]> {
   const found: string[] = []

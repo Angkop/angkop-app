@@ -1,10 +1,16 @@
-import { EMBEDDING_DIMENSIONS, blendHybridScore, type JobMatch, type JobMatchBreakdown, type MatchExplanation, type RecommendResponse } from '@angkop/shared'
+import {
+  SKILL_LEVEL_LABELS,
+  type JobMatch,
+  type JobMatchBreakdown,
+  type MatchExplanation,
+  type SkillLevel
+} from '@angkop/shared'
 import { prisma } from '../../lib/prisma'
-import { semanticScore, vectorNorm } from '../../lib/cosine'
 import { getJobCatalog } from '../../lib/job-catalog'
-import { getJobEmbeddings } from '../../lib/job-embeddings'
-import { getOrSetMatchScoreComponents, getOrSetSkillMatches, type MatchScoreComponents } from '../../lib/redis'
-import { MlServiceError, collaborativeBatch, matchInsight as requestMatchInsight, skillMatch } from '../../lib/ml-client'
+import { JOB_FACTS_SELECT } from '../../lib/preference-fit'
+import { scoreJobs, type ScorableJob } from '../../lib/score-job'
+import { getOrSetSkillMatches } from '../../lib/redis'
+import { MlServiceError, matchInsight as requestMatchInsight, skillMatch } from '../../lib/ml-client'
 import { logger } from '../../lib/logger'
 import type {
   CertificationInput,
@@ -15,15 +21,6 @@ import type {
   UserPreferenceInput,
   WorkExperienceInput
 } from './types'
-
-// A user who hasn't completed onboarding yet has no UserProfile row (and therefore no
-// stored embedding) - score them against a neutral zero vector rather than special-casing
-// "no profile" through every caller below.
-const ZERO_EMBEDDING: number[] = new Array(EMBEDDING_DIMENSIONS).fill(0)
-
-function resolveUserEmbedding(profile: { embedding: number[] } | null): number[] {
-  return profile && profile.embedding.length > 0 ? profile.embedding : ZERO_EMBEDDING
-}
 
 export function serializeSavedJob(savedJob: SavedJobWithJob, hybridScore = 0) {
   return {
@@ -38,35 +35,54 @@ export function serializeSavedJob(savedJob: SavedJobWithJob, hybridScore = 0) {
   }
 }
 
+// "React (Advanced, 3 years)", or just the name when nothing else is filled in.
+function describeSkill(skill: { name: string; level?: SkillLevel | null; years?: number | null }): string {
+  const details: string[] = []
+  if (skill.level) details.push(SKILL_LEVEL_LABELS[skill.level])
+  if (skill.years) details.push(`${skill.years} ${skill.years === 1 ? 'year' : 'years'}`)
+  return details.length > 0 ? `${skill.name} (${details.join(', ')})` : skill.name
+}
+
+// The text a profile is embedded from. Sentence-BERT reads only about the first 200 words, so what
+// describes the job the user wants comes first and the long free text comes later.
 export function buildSkillsText(input: {
   headline?: string | null
   about?: string | null
   careerLevel?: string | null
-  skills: { name: string }[]
-  education: EducationInput[]
-  experience: WorkExperienceInput[]
-  certifications: CertificationInput[]
-  projects: ProjectInput[]
-  languages: LanguageInput[]
-  preferences: UserPreferenceInput
+  skills: { name: string; level?: SkillLevel | null; years?: number | null }[]
+  education: Pick<EducationInput, 'school' | 'degree' | 'fieldOfStudy'>[]
+  experience: Pick<WorkExperienceInput, 'title' | 'company' | 'description'>[]
+  certifications: Pick<CertificationInput, 'name' | 'issuer'>[]
+  projects: Pick<ProjectInput, 'name' | 'description' | 'technologies'>[]
+  languages: Pick<LanguageInput, 'language'>[]
+  preferences: Pick<UserPreferenceInput, 'desiredRoles' | 'preferredIndustries'>
 }): string {
   const parts: string[] = []
   if (input.headline) parts.push(input.headline)
-  if (input.about) parts.push(input.about)
+  if (input.preferences.desiredRoles.length > 0) {
+    parts.push(`Looking for: ${input.preferences.desiredRoles.join(', ')}`)
+  }
+  if (input.preferences.preferredIndustries.length > 0) {
+    parts.push(`Interested in: ${input.preferences.preferredIndustries.join(', ')}`)
+  }
   if (input.careerLevel) parts.push(input.careerLevel.replace(/_/g, ' ').toLowerCase())
-  if (input.skills.length > 0) parts.push(`Skills: ${input.skills.map((skill) => skill.name).join(', ')}`)
+  if (input.skills.length > 0) parts.push(`Skills: ${input.skills.map(describeSkill).join(', ')}`)
+  if (input.about) parts.push(input.about)
   for (const experience of input.experience) {
     parts.push(
       `${experience.title} at ${experience.company}` +
         (experience.description ? ` — ${experience.description}` : '')
     )
   }
+  for (const project of input.projects) {
+    parts.push(
+      `${project.name}: ${project.description}` +
+        (project.technologies.length > 0 ? ` (${project.technologies.join(', ')})` : '')
+    )
+  }
   for (const education of input.education) {
     const degreeField = [education.degree, education.fieldOfStudy].filter(Boolean).join(' in ')
     parts.push(degreeField ? `${degreeField} from ${education.school}` : education.school)
-  }
-  for (const project of input.projects) {
-    parts.push(`${project.name}: ${project.description}`)
   }
   for (const certification of input.certifications) {
     parts.push(`${certification.name} (${certification.issuer})`)
@@ -74,19 +90,13 @@ export function buildSkillsText(input: {
   if (input.languages.length > 0) {
     parts.push(`Languages: ${input.languages.map((language) => language.language).join(', ')}`)
   }
-  if (input.preferences.desiredRoles.length > 0) {
-    parts.push(`Looking for: ${input.preferences.desiredRoles.join(', ')}`)
-  }
-  if (input.preferences.preferredIndustries.length > 0) {
-    parts.push(`Interested in: ${input.preferences.preferredIndustries.join(', ')}`)
-  }
   return parts.join('. ')
 }
 
 export async function loadProfileForMe(userId: string) {
   const [profile, userSkills] = await Promise.all([
-    prisma.userProfile.findUnique({
-      where: { userId },
+    prisma.userProfile.findFirst({
+      where: { userId, deleted: false },
       include: {
         education: { where: { deleted: false } },
         experience: { where: { deleted: false } },
@@ -151,56 +161,6 @@ export async function loadProfileForMe(userId: string) {
   }
 }
 
-// Scores the given jobs against the user's stored embedding in one batched ML request - both
-// embeddings are precomputed (Job.embedding at ingestion, UserProfile.embedding on profile
-// save), so this is cosine-similarity + NCF lookup, not live Sentence-BERT inference, and
-// the cache misses go out as a single /recommend/batch call instead of one request per job.
-//
-// Takes ids, not job rows: the 384-float embeddings (~9 MB across the whole catalog) and the
-// profile are only read from Postgres inside the cache-miss callback, so a fully cached feed
-// never pays to load them.
-//
-// What is cached is the semantic and collaborative scores, not the hybrid. The hybrid is blended
-// here on every call from the user's current interaction count, so a view, save or dismiss
-// changes the next feed's scores without invalidating anything. The caller passes the count in
-// (a COUNT it runs alongside the queries it already makes) rather than this function issuing its
-// own, which would add a database round trip to every cached feed load.
-async function scoreJobs(
-  userId: string,
-  jobIds: string[],
-  interactionCount: number
-): Promise<Map<string, RecommendResponse>> {
-  if (jobIds.length === 0) return new Map()
-
-  const components = await getOrSetMatchScoreComponents(userId, jobIds, async (missingJobIds) => {
-    // The semantic half is computed here from embeddings held in memory; the ML service is only
-    // asked for the collaborative half, with ids instead of every job's 384 numbers.
-    const [embeddings, profile, collaborative] = await Promise.all([
-      getJobEmbeddings(missingJobIds),
-      prisma.userProfile.findUnique({ where: { userId }, select: { embedding: true } }),
-      collaborativeBatch({ userId, jobIds: missingJobIds })
-    ])
-
-    const userVector = Float64Array.from(resolveUserEmbedding(profile))
-    const userNorm = vectorNorm(userVector)
-    const trainedScores = new Map(Object.entries(collaborative.scores))
-    const computed = new Map<string, MatchScoreComponents>()
-    for (const [jobId, { vector, norm }] of embeddings) {
-      computed.set(jobId, {
-        semanticScore: semanticScore(userVector, userNorm, vector, norm),
-        collaborativeScore: trainedScores.get(jobId) ?? collaborative.defaultScore
-      })
-    }
-    return computed
-  })
-
-  const scores = new Map<string, RecommendResponse>()
-  for (const [jobId, { semanticScore, collaborativeScore }] of components) {
-    scores.set(jobId, blendHybridScore(semanticScore, collaborativeScore, interactionCount))
-  }
-  return scores
-}
-
 // The fields jobMatches needs to rank, filter (search/skill) and paginate every job - the
 // description and embedding stay out of it, and the page's full rows are loaded afterwards
 // by hydrateJobMatches.
@@ -210,8 +170,9 @@ export type ScoredJob = {
   company: string
   requiredSkills: string[]
   semanticScore: number
-  collaborativeScore: number
+  collaborativeScore: number | null
   hybridScore: number
+  scoreWithoutPreferences: number
 }
 
 // Every non-hidden job with its score, best match first. Saved and dismissed jobs are
@@ -237,11 +198,7 @@ export async function computeScoredJobs(userId: string): Promise<ScoredJob[]> {
   ])
   const visibleJobs = jobs.filter((job) => !hiddenJobIds.has(job.id))
 
-  const scoresByJobId = await scoreJobs(
-    userId,
-    visibleJobs.map((job) => job.id),
-    interactionCount
-  )
+  const scoresByJobId = await scoreJobs(userId, visibleJobs, interactionCount)
 
   const scoredJobs: ScoredJob[] = []
   for (const job of visibleJobs) {
@@ -254,7 +211,8 @@ export async function computeScoredJobs(userId: string): Promise<ScoredJob[]> {
       requiredSkills: job.requiredSkills,
       semanticScore: scores.semanticScore,
       collaborativeScore: scores.collaborativeScore,
-      hybridScore: scores.hybridScore
+      hybridScore: scores.hybridScore,
+      scoreWithoutPreferences: scores.scoreWithoutPreferences
     })
   }
 
@@ -325,12 +283,10 @@ export async function hydrateJobMatches(userId: string, scoredJobs: ScoredJob[])
 // and passes the user's interaction count (see scoreJobs for why it isn't fetched in here).
 export async function computeHybridScoresByJobId(
   userId: string,
-  jobIds: string[],
+  jobs: ScorableJob[],
   interactionCount: number
 ): Promise<Map<string, number>> {
-  if (jobIds.length === 0) return new Map()
-
-  const scoresByJobId = await scoreJobs(userId, jobIds, interactionCount)
+  const scoresByJobId = await scoreJobs(userId, jobs, interactionCount)
 
   return new Map(Array.from(scoresByJobId, ([jobId, scores]) => [jobId, scores.hybridScore]))
 }
@@ -339,12 +295,12 @@ export async function computeHybridScoresByJobId(
 // same path as the matches list, with the live interaction count, so the two agree.
 export async function getJobMatchBreakdown(userId: string, jobId: string): Promise<JobMatchBreakdown> {
   const [job, interactionCount] = await Promise.all([
-    prisma.job.findFirstOrThrow({ where: { id: jobId, deleted: false }, select: { id: true, requiredSkills: true } }),
+    prisma.job.findFirstOrThrow({ where: { id: jobId, deleted: false }, select: { id: true, requiredSkills: true, ...JOB_FACTS_SELECT } }),
     prisma.interaction.count({ where: { userId, deleted: false } })
   ])
 
   const [scoresByJobId, skillMatches] = await Promise.all([
-    scoreJobs(userId, [job.id], interactionCount),
+    scoreJobs(userId, [job], interactionCount),
     loadSkillMatches(userId, [job])
   ])
   const scores = scoresByJobId.get(job.id)
@@ -356,6 +312,8 @@ export async function getJobMatchBreakdown(userId: string, jobId: string): Promi
     collaborativeScore: scores.collaborativeScore,
     hybridScore: scores.hybridScore,
     collaborativeWeight: scores.collaborativeWeight,
+    preferenceWeight: scores.preferenceWeight,
+    preferenceFit: scores.preferenceFit,
     interactionCount,
     requiredSkillsCount: job.requiredSkills.length,
     matchingSkills: skills.matchingSkills,
@@ -416,6 +374,7 @@ async function generateMatchExplanation(userId: string, jobId: string): Promise<
     userSkillsText: profile?.skillsText ?? '',
     semanticScore: breakdown.semanticScore,
     collaborativeScore: breakdown.collaborativeScore,
+    preferenceScore: breakdown.preferenceFit?.score ?? null,
     hybridScore: breakdown.hybridScore
   }))
   const text = {
@@ -423,7 +382,18 @@ async function generateMatchExplanation(userId: string, jobId: string): Promise<
     activityReason: insight.activityReason,
     explanation: insight.explanation
   }
-  const row = { ...breakdown, ...text }
+  const row = {
+    semanticScore: breakdown.semanticScore,
+    // The column is required. A job without a collaborative score has a collaborativeWeight of 0.
+    collaborativeScore: breakdown.collaborativeScore ?? 0,
+    hybridScore: breakdown.hybridScore,
+    requiredSkillsCount: breakdown.requiredSkillsCount,
+    interactionCount: breakdown.interactionCount,
+    collaborativeWeight: breakdown.collaborativeWeight,
+    matchingSkills: breakdown.matchingSkills,
+    missingSkills: breakdown.missingSkills,
+    ...text
+  }
 
   await prisma.matchInsight
     .upsert({

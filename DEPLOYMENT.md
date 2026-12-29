@@ -134,7 +134,6 @@ from research but wasn't pursued here).
       (`apps/extension`) — no hosting needed
 - [ ] (Optional) Chrome Web Store listing, $5 one-time dev fee — only if needed beyond the
       thesis defense
-- [ ] Note for whenever this resumes: `apps/extension/manifest.json` and `content.js` are
-      still hardcoded to `http://localhost:4000` — will need pointing at the real Render API
-      (and the extension's own auth story, Chrome Identity API, is still unbuilt — see the
-      "explicitly out of scope" note in the Google OAuth plan)
+- [ ] Point the extension at production: `manifest.json`, `src/background/service-worker.js` and
+      `src/content/external.js` still use `http://localhost:3000` and `http://localhost:4000`.
+      Sign-in already works: it reuses the web app's session (`src/content/session-sync.js`)

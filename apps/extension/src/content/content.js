@@ -1,113 +1,103 @@
-const ANGKOP_API_URL = 'http://localhost:4000'
-// The content script only runs on Angkop's own pages, so it shares their localStorage. The web
-// app's AuthSyncProvider keeps the signed-in user's Supabase access token under this key.
-const SESSION_TOKEN_KEY = 'angkop_session_token'
-// On page load Supabase may still be refreshing an expired token, so wait briefly for a fresh one.
-const TOKEN_WAIT_MS = 5000
-const TOKEN_POLL_MS = 250
-// The Express API call plus the ML-backed match-score computation behind it can
-// occasionally run long - without a bound, a stuck request leaves the overlay waiting
-// forever instead of failing fast.
-const FETCH_TIMEOUT_MS = 8000
+// Runs on Angkop's own pages and adds the match score to a job's page. Like external.js it only
+// works out which job is open; the service worker makes the API calls.
+//
+// Views are not logged here: the listing page logs its own, and doing both would count them twice.
+const LISTING_PATH = /^\/listings\/([^/]+)\/?$/
+// The web app moves between pages without loading a new one, so the URL is watched.
+const LISTING_CHECK_INTERVAL_MS = 1000
+// On page load Supabase may still be refreshing an expired token, and session-sync.js hands it over
+// only after that, so "signed out" is believed only once this long has passed.
+const SESSION_WAIT_MS = 5000
+const SESSION_RETRY_MS = 500
+const LISTING_LOADING_DELAY_MS = 800
+const WEB_TOKEN_KEY = 'angkop_session_token'
 
-function scrapeDemoPlatform() {
-  const listing = document.querySelector('[data-angkop-platform]')
-  if (!listing) return null
-  return {
-    platform: listing.getAttribute('data-angkop-platform'),
-    platformJobId: listing.getAttribute('data-angkop-platform-job-id'),
-    title: listing.querySelector('.job-title')?.textContent?.trim() ?? document.title,
-    company: listing.querySelector('.job-company')?.textContent?.trim() ?? 'Unknown Company',
-    description: listing.querySelector('.job-description')?.textContent?.trim() ?? '',
-    requiredSkills: Array.from(listing.querySelectorAll('.job-skill')).map((el) => el.textContent.trim()),
-    url: window.location.href
-  }
+let currentListingId = null
+let isShowingSignedOut = false
+
+function readListingId() {
+  const match = LISTING_PATH.exec(window.location.pathname)
+  return match ? decodeURIComponent(match[1]) : null
 }
 
-async function fetchWithTimeout(url, options = {}) {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-  try {
-    return await fetch(url, { ...options, signal: controller.signal })
-  } finally {
-    clearTimeout(timeout)
-  }
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-class SignedOutError extends Error {}
-
-function readFreshToken() {
-  const token = window.localStorage.getItem(SESSION_TOKEN_KEY)
-  if (!token) return null
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-    // Treat a token within 10s of expiry as stale, so it doesn't lapse mid-request.
-    return payload.exp * 1000 > Date.now() + 10000 ? token : null
-  } catch {
-    return null
-  }
-}
-
-async function waitForToken() {
-  const deadline = Date.now() + TOKEN_WAIT_MS
+async function requestListingScore(jobId) {
+  const deadline = Date.now() + SESSION_WAIT_MS
   for (;;) {
-    const token = readFreshToken()
-    if (token) return token
-    if (Date.now() >= deadline) throw new SignedOutError('No signed-in session')
-    await new Promise((resolve) => setTimeout(resolve, TOKEN_POLL_MS))
+    const result = await chrome.runtime.sendMessage({ type: 'load-listing', jobId })
+    const mayStillSignIn = window.localStorage.getItem(WEB_TOKEN_KEY) !== null && Date.now() < deadline
+    if (result.status !== 'signed-out' || !mayStillSignIn || jobId !== currentListingId) return result
+    await wait(SESSION_RETRY_MS)
   }
 }
 
-// The user is identified only by the Bearer token; the API ignores any userId in the request.
-async function authorizedFetch(url, options = {}) {
-  const token = await waitForToken()
-  const response = await fetchWithTimeout(url, {
-    ...options,
-    headers: { ...(options.headers ?? {}), Authorization: `Bearer ${token}` }
+async function actOnListing(jobId, action) {
+  const result = await chrome.runtime.sendMessage({ type: 'job-action', jobId, action })
+  if (result.status !== 'done') throw new Error(`Could not record ${action}`)
+}
+
+async function showListingScore(jobId) {
+  const loadingTimer = setTimeout(() => {
+    if (jobId === currentListingId) {
+      window.angkopRenderMessageOverlay('Checking how well this job matches your profile.')
+    }
+  }, LISTING_LOADING_DELAY_MS)
+  let result
+  try {
+    result = await requestListingScore(jobId)
+  } finally {
+    clearTimeout(loadingTimer)
+  }
+  // The user moved to another page while this one was loading.
+  if (jobId !== currentListingId) return
+
+  isShowingSignedOut = result.status === 'signed-out'
+  if (result.status === 'scored') {
+    window.angkopRenderOverlay(result.hybridScore, {
+      onSave: () => actOnListing(jobId, 'save'),
+      onApply: () => actOnListing(jobId, 'apply'),
+      onDismiss: () => actOnListing(jobId, 'dismiss')
+    }, { saved: result.saved })
+  } else if (isShowingSignedOut) {
+    window.angkopRenderSignedOutOverlay()
+  } else if (result.status === 'unknown-job') {
+    window.angkopRemoveOverlay()
+  } else {
+    window.angkopRenderMessageOverlay('Angkop could not load your match score. Reload the page to try again.')
+  }
+}
+
+function loadListingScore(jobId) {
+  showListingScore(jobId).catch((error) => {
+    console.error('[Angkop]', error)
+    if (jobId !== currentListingId) return
+    window.angkopRenderMessageOverlay('Angkop could not start. Reload the extension, then reload this page.')
   })
-  if (response.status === 401) throw new SignedOutError('Session rejected')
-  return response
 }
 
-async function logEvent(job, eventType) {
-  const response = await authorizedFetch(`${ANGKOP_API_URL}/api/events`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ eventType, job })
-  })
-  if (!response.ok) throw new Error(`Failed to log ${eventType} event`)
-  return response.json()
-}
-
-async function fetchMatchScore(jobId) {
-  const response = await authorizedFetch(`${ANGKOP_API_URL}/api/match-score/${jobId}`)
-  if (!response.ok) throw new Error('Failed to fetch match score')
-  return response.json()
-}
-
-async function main() {
-  const job = scrapeDemoPlatform()
-  if (!job) {
-    console.warn('[Angkop] Could not find a supported job listing on this page.')
+function checkListing() {
+  // Set once the extension is reloaded or removed: this page's copy can't reach it any more.
+  if (!chrome.runtime?.id) {
+    clearInterval(listingTimer)
     return
   }
-
-  try {
-    const { jobId } = await logEvent(job, 'view')
-    const score = await fetchMatchScore(jobId)
-    window.angkopRenderOverlay(score.hybridScore, {
-      onSave: () => logEvent(job, 'save'),
-      onDismiss: () => logEvent(job, 'dismiss')
-    })
-  } catch (error) {
-    if (error instanceof SignedOutError) {
-      window.angkopRenderSignedOutOverlay()
-    } else if (error.name === 'AbortError') {
-      console.error(`[Angkop] Request timed out after ${FETCH_TIMEOUT_MS}ms — is the Express API running on :4000?`)
-    } else {
-      console.error('[Angkop] Failed to compute match score — is the Express API running on :4000?', error)
+  const jobId = readListingId()
+  if (jobId === currentListingId) {
+    // Signed in from this tab or another one since the card asked for it.
+    if (jobId && isShowingSignedOut && window.localStorage.getItem(WEB_TOKEN_KEY)) {
+      isShowingSignedOut = false
+      loadListingScore(jobId)
     }
+    return
   }
+  currentListingId = jobId
+  isShowingSignedOut = false
+  window.angkopRemoveOverlay()
+  if (jobId) loadListingScore(jobId)
 }
 
-main()
+const listingTimer = setInterval(checkListing, LISTING_CHECK_INTERVAL_MS)
+checkListing()

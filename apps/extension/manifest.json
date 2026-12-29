@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Angkop Job Match Overlay",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shows real-time Angkop match scores on supported job listing pages (local MVP build).",
   "permissions": ["storage"],
   "host_permissions": [
@@ -13,16 +13,8 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "http://localhost:3000/demo/*",
-        "http://localhost:3000/listings/*"
-      ],
-      "js": ["src/overlay/overlay.js", "src/content/content.js"],
-      "run_at": "document_idle"
-    },
-    {
       "matches": ["http://localhost:3000/*"],
-      "js": ["src/content/session-sync.js"],
+      "js": ["src/content/session-sync.js", "src/overlay/overlay.js", "src/content/content.js"],
       "run_at": "document_idle"
     },
     {

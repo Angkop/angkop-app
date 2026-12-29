@@ -16,7 +16,7 @@ export function useUrlFilters({ searchKey = 'q' }: { searchKey?: string } = {}) 
   // what lets the list show a loading state meanwhile.
   const [isPending, startTransition] = useTransition()
 
-  const page = Number(searchParams.get('page')) || 1
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page'))) || 1)
   const appliedSearch = searchParams.get(searchKey) ?? ''
 
   const [draftSearch, setDraftSearch] = useState(appliedSearch)

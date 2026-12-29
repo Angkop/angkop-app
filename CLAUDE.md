@@ -24,13 +24,13 @@ Angkop operates as **two coordinated services** plus a browser extension:
 
 ### 1. Browser Extension (Data Capture Layer)
 - Built with **Manifest V3** (content scripts + background service worker)
-- On **Angkop's own job listing pages**, reads the job posting text from listings Angkop has already ingested and hosts itself
+- On **Angkop's own job listing pages**, reads the listing's id from the URL; the job is one Angkop has already ingested and hosts itself
 - On **four vetted external job boards** (Greenhouse, Lever, Ashby, Workable), reads **only the page's URL**, never its content. The server maps that URL to a job Angkop already ingested. A job Angkop doesn't have is read on demand from that board's public API, scored and dropped. Only if the user presses Save is it stored, as a `Job` with `platform: 'external'`: it shows in the Applications of users who saved it, and never in the matches feed or on `/listings`. Any query that lists jobs to everyone must leave that platform out. Sites and vetting: `plans/support-external-sites.md`
 - Runs on no other site, and never scrapes any page
 - Injects a match-score overlay directly onto those pages
 - Logs weighted implicit feedback events:
   - Application > Save > View > Dismissal
-- Sends behavior events (and, on Angkop's own pages, the read job data) to the Express API
+- Sends behavior events to the Express API (views on Angkop's own pages are logged by the page itself)
 
 ### 2. Data Sourcing Layer (Job Ingestion)
 - A scheduled ingestion process pulls job postings from **public job-listing APIs** — mostly **Philippine postings** (Headcount Labs, and employers' public ATS careers-board feeds such as Greenhouse, Lever and Workable), plus a small number of **international postings** (RemoteOK, Arbeitnow) — sources explicitly built for external reuse
@@ -48,7 +48,7 @@ Angkop operates as **two coordinated services** plus a browser extension:
 - **Python + FastAPI**
 - Hosts four sub-components:
   - **Embedding Generator**: loads `all-MiniLM-L6-v2` (Sentence-BERT), outputs 384-dimensional vectors
-  - **Hybrid Ranking Engine**: combines Sentence-BERT cosine similarity score + NCF collaborative score
+  - **Hybrid Ranking Engine**: combines Sentence-BERT cosine similarity score + NCF collaborative score (the Express API then blends in preference fit)
   - **Skill Gap Analyzer**: vector subtraction (job embedding − user embedding), maps missing dimensions to course recommendations
   - **Application Draft Generator**: calls the Gemini API with the job description + user profile to draft a cover letter
 
@@ -102,9 +102,12 @@ Any additional public API considered for the ingestion process is evaluated agai
 
 ### Hybrid Ranking
 ```
-hybrid_score = combine(semantic_score, collaborative_score)
+base_score   = w × collaborative_score + (1 − w) × semantic_score      # w = min(0.1 + 0.05 × interactions, 0.6)
+hybrid_score = 0.8 × base_score + 0.2 × preference_fit
 ```
-The weighting blends both signals, with collaborative signal gaining weight as interaction history grows.
+- The collaborative signal gains weight as interaction history grows. When the NCF model has never seen the user or the job, `w` is 0 and the semantic score stands alone.
+- `preference_fit` averages how well the job's location, work setup, job type, salary and career level match the profile, using only the factors both sides state (`apps/server/src/lib/preference-fit.ts`). With nothing to compare, `hybrid_score = base_score`. It lowers a job's rank but never hides it.
+- One formula, one place: `blendHybridScore` in `@angkop/shared`, called by `apps/server/src/lib/score-job.ts`.
 
 ### Skill Gap Detection
 ```
@@ -121,11 +124,11 @@ Comparing each required skill's own embedding against the user's skill embedding
 
 ## Real-Time Match Score Flow
 
-1. Browser extension reads job posting text from Angkop's own listing pages, or only the URL on a vetted external job board, which the Express API maps to an ingested job (or, if there is none, to a posting it reads from the board's public API)
+1. Browser extension reads the page's URL, on Angkop's own listing pages or a vetted external job board, and the Express API maps it to an ingested job (or, if there is none, to a posting it reads from the board's public API)
 2. Express API checks Redis cache for `(user_id, job_id)` pair
-3. Cache miss → FastAPI embeds job text + user skills text
-4. FastAPI computes cosine similarity + NCF score → returns hybrid score
-5. Express API caches result in Redis (24h TTL), stores embedding in PostgreSQL
+3. Cache miss → Express API computes cosine similarity from the stored job and profile embeddings, and FastAPI returns the NCF score if it knows the user and job
+4. Express API caches those two scores in Redis (24h TTL)
+5. Express API blends them with preference fit into the hybrid score, on every read
 6. Browser extension displays score as overlay on the page
 
 ---
@@ -149,7 +152,7 @@ Comparing each required skill's own embedding against the user's skill embedding
 
 ## Job Data Sources
 
-Angkop never scrapes or accesses third-party job platforms directly. All job listings come from **public job-listing APIs**, vetted against the Data Source Vetting Criteria above, ingested into Angkop's own database, and served through Angkop's own listing pages. The browser extension reads job text only from those pages; on the vetted external job boards it reads only the page's URL.
+Angkop never scrapes or accesses third-party job platforms directly. All job listings come from **public job-listing APIs**, vetted against the Data Source Vetting Criteria above, ingested into Angkop's own database, and served through Angkop's own listing pages. The browser extension reads only page URLs, on those pages and on the vetted external job boards.
 
 Angkop lists **mostly Philippine jobs**, plus a small share of international ones. Every PH source is either Philippine-only or filtered to roles located in the Philippines before anything is stored; the international sources share a small nightly cap.
 
@@ -181,7 +184,7 @@ All are credited on the Skill Gap page. Checked and not used: Coursera's catalog
 
 **In scope:**
 - Philippine job listings, plus a small capped share of international listings
-- Hybrid semantic + collaborative recommendation
+- Hybrid semantic + collaborative recommendation, adjusted by the user's job preferences
 - Browser extension with match-score overlay on Angkop's own listing pages and on vetted external job boards (URL only)
 - Job ingestion from vetted, public job-listing APIs
 - Web dashboard (desktop + mobile browser)

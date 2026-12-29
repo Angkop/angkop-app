@@ -12,7 +12,8 @@ import {
   COURSES_NEXT_PAGE_KEY_PREFIX,
   COURSES_PASS_STARTED_KEY_PREFIX,
   LAST_SEEN_BATCH_SIZE,
-  MAX_CONSECUTIVE_FAILURES
+  MAX_CONSECUTIVE_FAILURES,
+  MAX_REMOVED_SHARE_PER_PASS
 } from './constants'
 import type { CatalogCourse, CourseSource, FullCatalogSource, PagedCatalogSource } from './types'
 
@@ -215,6 +216,8 @@ export class IngestCoursesService {
         status = 'partial'
         break
       }
+      // The cap cut this page short, so the next run reads it again instead of skipping the rest.
+      if (pageCourses.length < result.courses.length) break
       page++
       if (page > result.totalPages) {
         passComplete = true
@@ -226,11 +229,21 @@ export class IngestCoursesService {
 
     if (passComplete) {
       if (passStartedAt && status === 'ok') {
-        const removed = await prisma.course.updateMany({
-          where: { provider: source.provider, deleted: false, lastSeenAt: { lt: passStartedAt } },
-          data: { deleted: true }
-        })
-        stats.removed += removed.count
+        const unseen = { provider: source.provider, deleted: false, lastSeenAt: { lt: passStartedAt } }
+        const [unseenCount, liveCount] = await Promise.all([
+          prisma.course.count({ where: unseen }),
+          prisma.course.count({ where: { provider: source.provider, deleted: false } })
+        ])
+        if (unseenCount > liveCount * MAX_REMOVED_SHARE_PER_PASS) {
+          logger.error(
+            { provider: source.provider, unseen: unseenCount, live: liveCount },
+            'Too many courses missing from this pass, skipping removal'
+          )
+          status = 'partial'
+        } else {
+          const removed = await prisma.course.updateMany({ where: unseen, data: { deleted: true } })
+          stats.removed += removed.count
+        }
       }
       await redis.set(nextPageKey, '1')
     } else {

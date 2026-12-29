@@ -47,9 +47,11 @@ export function parseBambooHrBoard(slug: string, body: unknown): AtsPosting[] | 
   return postings
 }
 
+// Null when the document isn't the shape BambooHR normally sends; '' for a job with no description.
 export function parseBambooHrDetail(body: unknown): string | null {
   if (!isRecord(body) || !isRecord(body.result) || !isRecord(body.result.jobOpening)) return null
-  return stringOrNull(body.result.jobOpening.description)
+  if (!('description' in body.result.jobOpening)) return null
+  return stringOrNull(body.result.jobOpening.description) ?? ''
 }
 
 export function fetchBambooHr(): Promise<SourceFetchResult> {

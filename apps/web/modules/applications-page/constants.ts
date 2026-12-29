@@ -25,8 +25,9 @@ export type BoardColumn = {
   hint: string
   // Every status that lands a card in this column.
   statuses: ApplicationStatus[]
-  // What a card dropped here becomes. A card already in one of `statuses` keeps its status.
-  dropStatus: ApplicationStatus
+  // What a card dropped here becomes, or null to ask the user. A card already in one of `statuses`
+  // keeps its status.
+  dropStatus: ApplicationStatus | null
   // Tailwind background for the column's dot: a token, never a hex value.
   dotClassName: string
 }
@@ -63,7 +64,7 @@ export const BOARD_COLUMNS: BoardColumn[] = [
     label: 'Outcome',
     hint: 'Closed',
     statuses: ['SUCCESSFUL', 'UNSUCCESSFUL'],
-    dropStatus: 'SUCCESSFUL',
+    dropStatus: null,
     dotClassName: 'bg-match-strong'
   }
 ]

@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@apollo/client/react'
+import { PREFERENCE_FACTOR_LABELS, type PreferenceFit } from '@angkop/shared'
 import { CheckCircle2, GraduationCap } from 'lucide-react'
 import { Heading } from '@/components/common/typography'
 import { ErrorMessage } from '@/components/error-message'
@@ -9,10 +10,31 @@ import { MatchScoreBadge, variantForScore } from '@/components/match-score-badge
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMatchExplanation } from '@/hooks/use-match-explanation'
-import { JOB_MATCH_BREAKDOWN_QUERY, type JobMatchBreakdownQueryResult } from '@/lib/job-match-insight'
+import {
+  JOB_MATCH_BREAKDOWN_QUERY,
+  NO_ACTIVITY_SCORE_REASON,
+  NO_PREFERENCE_FIT_REASON,
+  type JobMatchBreakdownQueryResult
+} from '@/lib/job-match-insight'
 import { cn } from '@/lib/utils'
 
-function ScoreMeter({ label, score, reason }: { label: string; score: number; reason?: string }) {
+function describeFactors({ factors }: PreferenceFit): string {
+  return factors.map(({ factor, score }) => `${PREFERENCE_FACTOR_LABELS[factor]} ${Math.round(score * 100)}%`).join(' · ')
+}
+
+// `score` is null when there was nothing to score; `reason` then says why.
+function ScoreMeter({ label, score, reason }: { label: string; score: number | null; reason?: string }) {
+  if (score === null) {
+    return (
+      <div className='space-y-1.5'>
+        <div className='flex items-center justify-between text-xs'>
+          <span className='font-medium text-foreground'>{label}</span>
+          <span className='text-muted-foreground'>No score yet</span>
+        </div>
+        {reason ? <p className='text-xs leading-relaxed text-muted-foreground'>{reason}</p> : null}
+      </div>
+    )
+  }
   const percent = Math.round(score * 100)
   const variant = variantForScore(score)
   return (
@@ -82,7 +104,12 @@ export function ApplicationMatch({ jobId }: { jobId: string }) {
           <ScoreMeter
             label='Interest from similar job seekers'
             score={breakdown.collaborativeScore}
-            reason={insight?.activityReason}
+            reason={breakdown.collaborativeScore === null ? NO_ACTIVITY_SCORE_REASON : insight?.activityReason}
+          />
+          <ScoreMeter
+            label='Preference fit'
+            score={breakdown.preferenceFit?.score ?? null}
+            reason={breakdown.preferenceFit ? describeFactors(breakdown.preferenceFit) : NO_PREFERENCE_FIT_REASON}
           />
 
           <div className='grid gap-4 sm:grid-cols-2'>

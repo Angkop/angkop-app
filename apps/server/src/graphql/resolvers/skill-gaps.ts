@@ -70,11 +70,10 @@ export function getSkillGapReport(userId: string): Promise<SkillGapResponse> {
       )
     }
 
-    if (savedJobs[0] && computed.missingSkills.length > 0) {
+    if (computed.missingSkills.length > 0) {
       // One create() per missing skill in parallel used to mean N round trips to
       // Postgres on every cache-miss recompute - createMany sends every row in a
       // single statement regardless of how many missing skills come back.
-      const jobId = savedJobs[0].job.id
       const data: {
         userId: string
         jobId: string
@@ -83,13 +82,10 @@ export function getSkillGapReport(userId: string): Promise<SkillGapResponse> {
         courses: Course[]
       }[] = []
       for (const gap of computed.missingSkills) {
-        data.push({
-          userId,
-          jobId,
-          skill: gap.skill,
-          confidence: gap.confidence,
-          courses: gap.courses
-        })
+        // One row per saved job that needs the skill, so removing one job keeps the others' history.
+        for (const job of gap.jobs) {
+          data.push({ userId, jobId: job.id, skill: gap.skill, confidence: gap.confidence, courses: gap.courses })
+        }
       }
       // skipDuplicates backed by SkillGapRecord's @@unique([userId, jobId, skill]) -
       // a recompute after a cache miss shouldn't pile up repeat rows for a skill that

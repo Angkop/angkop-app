@@ -1,6 +1,6 @@
 // Environment reset — wipes every row in every table except Job and JobDescriptionSection
 // (re-ingesting real listings costs real API calls, no reason to pay that again), plus the
-// Redis match-score and resume caches, so the app starts from a blank slate otherwise (same
+// Redis match-score, skill-gap and resume caches, so the app starts from a blank slate otherwise (same
 // Google account can sign in again, etc.).
 //
 // Run: tsx src/scripts/reset-all-data.ts        (dry run — counts only, deletes nothing)
@@ -18,7 +18,15 @@ import { redis } from '../lib/redis'
 const prisma = new PrismaClient()
 const DRY_RUN = process.env.DRY_RUN !== 'false'
 
-const REDIS_KEY_PATTERNS = ['match-score:*', 'match-scores:*', 'resume:*']
+const REDIS_KEY_PATTERNS = [
+  'match-score:*',
+  'match-scores:*',
+  'skill-gaps:*',
+  'skill-match:*',
+  'cache-version:*',
+  'external-jobs:*',
+  'resume:*'
+]
 
 async function countRedisKeys(pattern: string): Promise<number> {
   let count = 0
@@ -68,6 +76,8 @@ async function main() {
     { name: 'interaction', delegate: prisma.interaction },
     { name: 'skillGapRecord', delegate: prisma.skillGapRecord },
     { name: 'matchInsight', delegate: prisma.matchInsight },
+    { name: 'skillGapInsight', delegate: prisma.skillGapInsight },
+    { name: 'applicationDraft', delegate: prisma.applicationDraft },
     { name: 'savedJob', delegate: prisma.savedJob },
     { name: 'savedCourse', delegate: prisma.savedCourse },
     { name: 'userSkill', delegate: prisma.userSkill },

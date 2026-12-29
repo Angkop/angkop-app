@@ -25,7 +25,7 @@ export function ListingActions({
 
   return (
     <div className="space-y-2">
-      <ApplyLink sourceUrl={sourceUrl} sourceName={sourceName} className="w-full" />
+      <ApplyLink jobId={jobId} sourceUrl={sourceUrl} sourceName={sourceName} className="w-full" />
 
       {isSaved ? (
         <NavLink

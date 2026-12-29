@@ -51,7 +51,7 @@ export function BoardColumn({
   const [pageSize, setPageSize] = useState(COLUMN_PAGE_SIZE)
   const { setNodeRef, isOver } = useDroppable({ id: column.id, data: { column } })
 
-  const { data, loading, error, refetch } = useQuery<SavedJobsQueryResult>(SAVED_JOBS_QUERY, {
+  const { data: latest, previousData, loading, error, refetch } = useQuery<SavedJobsQueryResult>(SAVED_JOBS_QUERY, {
     variables: {
       page: 1,
       pageSize,
@@ -64,6 +64,8 @@ export function BoardColumn({
     fetchPolicy: 'cache-and-network'
   })
 
+  // Show More and a new search keep the current cards on screen until the next ones arrive.
+  const data = latest ?? previousData
   const items = data?.savedJobs.items ?? []
   const total = data?.savedJobs.total ?? 0
   const canShowMore = items.length < total && pageSize < MAX_COLUMN_PAGE_SIZE

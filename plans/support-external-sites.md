@@ -6,7 +6,7 @@
 
 The extension reads only the page's URL. The server turns that URL into the id the nightly ingest stores the job under, and scores Angkop's own copy. No page content is read, stored or republished.
 
-A job Angkop doesn't have is read on demand from the site's public API (the same endpoints and parsers as the nightly ingest), embedded, scored and dropped. No interaction is logged and nothing is stored.
+A job Angkop doesn't have is read on demand from the site's public API (the same endpoints and parsers as the nightly ingest), embedded, scored and dropped. No interaction is logged and nothing is stored in the database; the user's score and the job's structured facts (location, salary, work setup and similar, never its text) are cached for 24 hours.
 
 If the user presses Save, the posting is stored as a `Job` with `platform: 'external'` and linked to that user. It stays out of the matches feed and `/listings`. This means Angkop can hold jobs from employers outside `ats-companies.ts` and outside the Philippines, but only ones a user chose to save.
 

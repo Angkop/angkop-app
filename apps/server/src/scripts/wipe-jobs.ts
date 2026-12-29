@@ -19,8 +19,8 @@ import { redis } from '../lib/redis'
 const prisma = new PrismaClient()
 const DRY_RUN = process.env.DRY_RUN !== 'false'
 
-// The per-user match-score caches; same patterns reset-all-data.ts clears.
-const REDIS_KEY_PATTERNS = ['match-score:*', 'match-scores:*']
+// The per-user caches computed from jobs.
+const REDIS_KEY_PATTERNS = ['match-score:*', 'match-scores:*', 'skill-gaps:*', 'skill-match:*']
 
 async function scanKeys(pattern: string): Promise<string[]> {
   const found: string[] = []
@@ -48,7 +48,7 @@ async function main() {
       liveJobs,
       bySource: Object.fromEntries(bySource.map((row) => [row.sourceName ?? '(none)', row._count])),
       savedOrTrackedJobsHidden: savedJobs,
-      matchScoreCacheKeys: cacheKeys.length
+      cacheKeys: cacheKeys.length
     },
     'Jobs that would be soft-deleted'
   )
@@ -62,7 +62,7 @@ async function main() {
   if (cacheKeys.length > 0) await redis.del(...cacheKeys)
 
   logger.info(
-    { jobsSoftDeleted: result.count, matchScoreCacheKeysCleared: cacheKeys.length },
+    { jobsSoftDeleted: result.count, cacheKeysCleared: cacheKeys.length },
     'Wipe complete — run `pnpm ingest:jobs --full` to refill from the Philippine sources'
   )
 }

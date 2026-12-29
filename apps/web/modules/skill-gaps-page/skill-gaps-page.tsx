@@ -75,6 +75,11 @@ export function SkillGapsPage() {
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const selectedJob = jobId ? jobs.find((job) => job.id === jobId) : undefined
 
+  // Adding the last skill on the last page leaves that page empty, so step back to the new last one.
+  useEffect(() => {
+    if (data && !loading && page > pageCount) setPage(pageCount)
+  }, [data, loading, page, pageCount])
+
   function changeSort(next: SkillGapSort) {
     setSort(next)
     setPage(1)
@@ -89,7 +94,7 @@ export function SkillGapsPage() {
     <div>
       <PageHeader
         title='Skill Gap Report'
-        description="The skills your saved jobs ask for that your profile doesn't list yet, ranked, with free courses to learn each one."
+        description="The skills your saved jobs ask for that your profile doesn't list yet, ranked, with courses to learn each one."
       />
 
       {isInitialLoad ? (

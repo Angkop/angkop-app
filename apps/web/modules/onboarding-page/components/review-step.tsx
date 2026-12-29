@@ -1,66 +1,52 @@
 import { useFormContext } from 'react-hook-form'
-import { CAREER_LEVEL_LABELS } from '@angkop/shared'
+import { CAREER_LEVEL_LABELS, EMPLOYMENT_TYPE_LABELS, WORK_SETUP_LABELS } from '@angkop/shared'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { ErrorMessage } from '@/components/error-message'
-import type { ProfileFormValues } from '@/lib/profile-form'
+import { buildCompleteOnboardingInput, type ProfileFormValues } from '@/lib/profile-form'
+import { formatSalaryRange } from '@/modules/profile-page/utils'
 import { StepSection } from './step-section'
+
+function listSection(value: string, label: string, items: string[]) {
+  return { value, label: `${label} (${items.length})`, summary: items.join(', ') || 'None added' }
+}
 
 export function ReviewStep({ email, saveError }: { email: string; saveError?: { message: string } }) {
   const { watch } = useFormContext<ProfileFormValues>()
-  const { headline, careerLevel, location, skills, education, experience, certifications, projects, preferences, resumeFileName } =
-    watch()
+  // What will be saved: rows missing a required field are left out here just like they are on save.
+  const { headline, careerLevel, location, skills, education, experience, certifications, projects, languages, preferences, resumeFileName } =
+    buildCompleteOnboardingInput(watch())
+
+  const preferenceSummary = [
+    preferences.preferredLocations.length > 0 ? preferences.preferredLocations.join(', ') : null,
+    preferences.preferredJobTypes.map((type) => EMPLOYMENT_TYPE_LABELS[type]).join(', '),
+    preferences.workSetup ? WORK_SETUP_LABELS[preferences.workSetup] : null,
+    formatSalaryRange(preferences.minimumSalary, preferences.maximumSalary),
+    preferences.preferredIndustries.join(', '),
+    preferences.willingToRelocate ? 'Willing to relocate' : null,
+    preferences.willingToRemote ? 'Open to remote work' : null
+  ].filter(Boolean)
 
   const sections = [
     {
       value: 'headline',
       label: 'Headline & career level',
-      summary: [headline || 'Not set', careerLevel ? CAREER_LEVEL_LABELS[careerLevel] : null, location || null]
+      summary: [headline || 'Not set', careerLevel ? CAREER_LEVEL_LABELS[careerLevel] : null, location]
         .filter(Boolean)
         .join(' · ')
     },
-    {
-      value: 'skills',
-      label: `Skills (${skills.filter((skill) => skill.name.trim()).length})`,
-      summary:
-        skills.some((skill) => skill.name.trim())
-          ? skills
-              .filter((skill) => skill.name.trim())
-              .map((skill) => skill.name)
-              .join(', ')
-          : 'None added'
-    },
-    {
-      value: 'education',
-      label: `Education (${education.filter((e) => e.school).length})`,
-      summary:
-        education.filter((e) => e.school).length > 0
-          ? education
-              .filter((e) => e.school)
-              .map((e) => e.school)
-              .join(', ')
-          : 'None added'
-    },
-    {
-      value: 'experience',
-      label: `Experience (${experience.length})`,
-      summary: experience.length > 0 ? experience.map((e) => `${e.title} at ${e.company}`).join(', ') : 'None added'
-    },
-    {
-      value: 'certifications',
-      label: `Certifications (${certifications.length})`,
-      summary: certifications.length > 0 ? certifications.map((c) => c.name).join(', ') : 'None added'
-    },
-    {
-      value: 'projects',
-      label: `Projects (${projects.length})`,
-      summary: projects.length > 0 ? projects.map((p) => p.name).join(', ') : 'None added'
-    },
+    listSection('skills', 'Skills', skills.map((skill) => skill.name)),
+    listSection('education', 'Education', education.map((entry) => entry.school)),
+    listSection('experience', 'Experience', experience.map((entry) => `${entry.title} at ${entry.company}`)),
+    listSection('certifications', 'Certifications', certifications.map((entry) => entry.name)),
+    listSection('projects', 'Projects', projects.map((entry) => entry.name)),
+    listSection('languages', 'Languages', languages.map((entry) => entry.language)),
+    listSection('desired-roles', 'Desired roles', preferences.desiredRoles),
     {
       value: 'preferences',
-      label: `Desired roles (${preferences.desiredRoles.length})`,
-      summary: preferences.desiredRoles.length > 0 ? preferences.desiredRoles.join(', ') : 'None added'
+      label: 'Job preferences',
+      summary: preferenceSummary.join(' · ') || 'None added'
     },
     {
       value: 'resume',

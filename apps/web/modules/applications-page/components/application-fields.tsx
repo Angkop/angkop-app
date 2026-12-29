@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Eye, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import type { SavedJob } from '@angkop/shared'
@@ -56,6 +56,16 @@ export function ApplicationStatusField({
   )
 }
 
+// Typing a date passes through other valid ones ("0002" on the way to "2026"), so a change is saved
+// once typing pauses or the field is left, and only when the year is complete.
+const INTERVIEW_DATE_SAVE_DELAY_MS = 1000
+const EARLIEST_INTERVIEW_DATE = '2000-01-01'
+const LATEST_INTERVIEW_DATE = '2100-12-31'
+
+function isCompleteInterviewDate(value: string): boolean {
+  return value === '' || (value >= EARLIEST_INTERVIEW_DATE && value <= LATEST_INTERVIEW_DATE)
+}
+
 export function ApplicationInterviewDateField({
   savedJob,
   handlers,
@@ -67,6 +77,40 @@ export function ApplicationInterviewDateField({
   pending: ApplicationRowPending
   hideLabel?: boolean
 }) {
+  const saved = savedJob.interviewDate ? savedJob.interviewDate.slice(0, 10) : ''
+  // What is in the field while it differs from what is saved.
+  const [draft, setDraft] = useState<string | null>(null)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  function cancelScheduledSave() {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = null
+  }
+
+  async function save(next: string) {
+    cancelScheduledSave()
+    if (!isCompleteInterviewDate(next)) return
+    if (next !== saved) await handlers.onInterviewDateChange(savedJob.job.id, next)
+    // Back to the saved value, unless it was edited again while this was saving.
+    setDraft((current) => (current === next ? null : current))
+  }
+
+  function handleChange(next: string, isHalfTyped: boolean) {
+    cancelScheduledSave()
+    setDraft(next)
+    // A half-typed date reads as empty, which would otherwise clear the saved one.
+    if (!isHalfTyped) saveTimerRef.current = setTimeout(() => void save(next), INTERVIEW_DATE_SAVE_DELAY_MS)
+  }
+
+  function handleBlur() {
+    if (draft === null) return
+    if (saveTimerRef.current && isCompleteInterviewDate(draft)) void save(draft)
+    else if (!pending.interviewDate) {
+      cancelScheduledSave()
+      setDraft(null)
+    }
+  }
+
   return (
     <FormField
       id={`interview-date-${savedJob.id}${hideLabel ? '-table' : ''}`}
@@ -77,9 +121,12 @@ export function ApplicationInterviewDateField({
       {(controlProps) => (
         <DateInput
           {...controlProps}
-          value={savedJob.interviewDate ? savedJob.interviewDate.slice(0, 10) : ''}
-          disabled={pending.interviewDate}
-          onChange={(event) => handlers.onInterviewDateChange(savedJob.job.id, event.target.value)}
+          value={draft ?? saved}
+          min={EARLIEST_INTERVIEW_DATE}
+          max={LATEST_INTERVIEW_DATE}
+          aria-busy={pending.interviewDate}
+          onChange={(event) => handleChange(event.target.value, event.target.validity.badInput)}
+          onBlur={handleBlur}
           className='h-9 px-3 py-2'
         />
       )}

@@ -32,7 +32,9 @@ export function detectEmploymentType(title: string, text: string): EmploymentTyp
   return DESCRIPTION_EMPLOYMENT_PATTERNS.find(({ pattern }) => pattern.test(text))?.type ?? null
 }
 
-const HYBRID_PATTERN = /\bhybrid\b/i
+// Not "hybrid cloud" or "hybrid mobile apps", which describe the technology and not where people work.
+const HYBRID_PATTERN =
+  /\bhybrid\b(?![-\s]+(?:(?:and|or|\/)\s+)?(?:multi[- ]?)?(?:clouds?|apps?|applications?|mobile|infrastructures?|integrations?|architectures?|networks?|kubernetes|identity|deployments?|frameworks?|vehicles?|cars?|it)\b)/i
 const REMOTE_PATTERN = /\b(fully |100% |completely )?remote\b|work(ing)? from (home|anywhere)|\bwfh\b/i
 const ONSITE_PATTERN = /\bon[- ]?site\b|in[- ]office|in the office|office[- ]based/i
 
@@ -66,6 +68,7 @@ const CURRENCY_MARKERS: { currency: string; marker: string }[] = [
   { currency: 'EUR', marker: '€|eur' },
   { currency: 'GBP', marker: '£|gbp' },
   { currency: 'SGD', marker: 'sgd|s\\$' },
+  { currency: 'HKD', marker: 'hkd|hk\\$' },
   { currency: 'AUD', marker: 'aud|a\\$' },
   { currency: 'CAD', marker: 'cad|c\\$' }
 ]
@@ -75,7 +78,8 @@ const RANGE_SEPARATOR = '\\s?(?:-|–|—|to)\\s?'
 
 // "₱30,000 - ₱45,000" / "$80k to $100k"
 const PREFIXED_SALARY = new RegExp(
-  `(${MARKER_PATTERN})\\s?${AMOUNT}(?:${RANGE_SEPARATOR}(?:${MARKER_PATTERN})?\\s?${AMOUNT})?`,
+  // Not inside a longer code: the "$" of "NZ$" is not US dollars.
+  `(?<![a-z])(${MARKER_PATTERN})\\s?${AMOUNT}(?:${RANGE_SEPARATOR}(?:${MARKER_PATTERN})?\\s?${AMOUNT})?`,
   'gi'
 )
 // "30,000 - 45,000 PHP"
@@ -87,6 +91,21 @@ const SUFFIXED_SALARY = new RegExp(
 const SALARY_CONTEXT =
   /\b(salary|compensation|pay|paid|rate|wage|stipend|remuneration|earn|per (hour|day|month|year|annum)|monthly|annual(ly)?|hourly|daily|base|ote|range|offer(ing)?)\b|\/(hr|hour|mo|month|yr|year|day)\b/i
 const NOT_A_SALARY_CONTEXT = /\b(funding|raised|series [a-e]|revenue|valuation|arr|investment|investors?)\b/i
+// Extras that are paid on top of the salary. Checked right next to the amount only, so "₱30,000 plus
+// allowances" still counts as the salary.
+const EXTRA_PAY = '(?:allowances?|bonus(?:es)?|incentives?|reimbursements?|subsid(?:y|ies)|vouchers?|commissions?|referral|budget)'
+const EXTRA_PAY_AFTER = new RegExp(
+  `^\\s*(?:(?:per|a|\\/)\\s*(?:day|month|mo|year)\\s+)?(?:(?!plus\\b|and\\b|with\\b|or\\b)[a-z-]+\\s+){0,3}?${EXTRA_PAY}\\b`,
+  'i'
+)
+const EXTRA_PAY_BEFORE = new RegExp(
+  `\\b(?:${EXTRA_PAY}|insurance|coverage)\\s*(?:\\([^)]*\\)\\s*)?(?::|-|–|—|of|worth|is)?\\s*(?:up to|amounting to|worth|of)?\\s*$|\\bbenefits?\\s+(?:of|worth)\\s*(?:up to\\s*)?$`,
+  'i'
+)
+// "Reimbursement - Php 750 per month; Php 9,000 per annum": the second amount restates the first.
+const RESTATES_PREVIOUS = /^\s*(?:(?:per|a|\/)\s*(?:day|week|month|mo|year|yr|annum)|monthly|yearly|annually)?\s*(?:[;,/(]|or)\s*$/i
+// "Salary: Php 35,000 HMO Allowance": the label settles it, whatever benefit is listed next.
+const SALARY_LABEL_BEFORE = /\b(?:salary|basic pay|base pay|monthly rate)(?:\s+(?:range|offer|package))?\s*(?:is|of|:|-|–|—)?\s*$/i
 const MAGNITUDE_SUFFIX = /^\s?(million|billion|m\b|bn\b|mm\b)/i
 const CONTEXT_WINDOW = 100
 const TAIL_LENGTH = 30
@@ -101,11 +120,14 @@ const PERIOD_PATTERNS: { period: SalaryPeriod; pattern: RegExp }[] = [
 ]
 
 // Right after the amount wins ("₱30,000 per month"); otherwise whichever frequency phrase
-// sits closest to it in the surrounding text, since a posting can mention several.
-function detectPeriod(tail: string, before: string, after: string): SalaryPeriod | null {
-  const fromTail = PERIOD_PATTERNS.find(({ pattern }) => new RegExp(pattern.source, 'i').test(tail))
-  if (fromTail) return fromTail.period
+// sits closest to it in the surrounding text, since a posting can mention several (closestPeriod).
+function periodRightAfter(tail: string): SalaryPeriod | null {
+  // Only up to a bracket or the end of the sentence: "109,867 PHP. 43 days off per year" is not yearly pay.
+  const sentence = tail.split(/\(|[.;](?:\s|$)/)[0]
+  return PERIOD_PATTERNS.find(({ pattern }) => new RegExp(pattern.source, 'i').test(sentence))?.period ?? null
+}
 
+function closestPeriod(before: string, after: string): SalaryPeriod | null {
   let closest: { period: SalaryPeriod; distance: number } | null = null
   for (const { period, pattern } of PERIOD_PATTERNS) {
     for (const match of before.matchAll(pattern)) {
@@ -118,6 +140,16 @@ function detectPeriod(tail: string, before: string, after: string): SalaryPeriod
     }
   }
   return closest?.period ?? null
+}
+
+// The least that is believable as pay for each period; anything lower is some other amount.
+const MINIMUM_PAY: Record<SalaryPeriod, number> = { HOURLY: 3, DAILY: 30, MONTHLY: 1_000, YEARLY: 5_000 }
+const MINIMUM_YEARLY_PAY_PHP = 60_000
+// With no frequency anywhere, a small amount is far more often a perk ("eyeglasses worth Php 3,000").
+const MINIMUM_PAY_WITHOUT_PERIOD = 5_000
+
+function minimumPay(currency: string, period: SalaryPeriod): number {
+  return currency === 'PHP' && period === 'YEARLY' ? MINIMUM_YEARLY_PAY_PHP : MINIMUM_PAY[period]
 }
 
 // When a posting never says how often the amount is paid, the figure itself sometimes does:
@@ -171,6 +203,7 @@ export function parseSalary(text: string): ParsedSalary | null {
   }
   candidates.sort((a, b) => a.index - b.index)
 
+  let extraPayEnd: number | null = null
   for (const candidate of candidates) {
     const currency = currencyForMarker(candidate.marker)
     if (!currency) continue
@@ -182,14 +215,36 @@ export function parseSalary(text: string): ParsedSalary | null {
     const tail = text.slice(end, end + TAIL_LENGTH)
     if (MAGNITUDE_SUFFIX.test(tail) || NOT_A_SALARY_CONTEXT.test(window) || !SALARY_CONTEXT.test(window)) continue
 
-    const first = toAmount(candidate.first, candidate.firstK)
+    const restatesExtraPay = extraPayEnd !== null && RESTATES_PREVIOUS.test(text.slice(extraPayEnd, candidate.index))
+    const isExtraPay =
+      restatesExtraPay ||
+      EXTRA_PAY_BEFORE.test(before) ||
+      (EXTRA_PAY_AFTER.test(tail) && !SALARY_LABEL_BEFORE.test(before))
+    if (isExtraPay) {
+      extraPayEnd = end
+      continue
+    }
+
+    // "₱25-30k": the k covers both ends.
+    const sharesThousands =
+      candidate.secondK !== undefined && candidate.second !== undefined && Number(candidate.first) < Number(candidate.second)
+    const first = toAmount(candidate.first, candidate.firstK ?? (sharesThousands ? candidate.secondK : undefined))
     const second = candidate.second ? toAmount(candidate.second, candidate.secondK) : null
     const min = second === null ? first : Math.min(first, second)
     const max = second === null ? null : Math.max(first, second)
 
-    const period = detectPeriod(tail, before, after) ?? inferPeriod(currency, max ?? min)
-    const floor = period === 'HOURLY' ? 3 : 1_000
-    if (min < floor) continue
+    let period = periodRightAfter(tail)
+    if (!period) {
+      // A frequency elsewhere in the text may be about something else ("annual appraisals"), so it
+      // only counts when the amount is believable for it.
+      const sameSentence = before.split(/[.;]\s/).at(-1) ?? ''
+      const nearby = closestPeriod(sameSentence, '') ?? closestPeriod(before, after)
+      period = nearby && min >= minimumPay(currency, nearby) ? nearby : inferPeriod(currency, max ?? min)
+    }
+    // A range or a salary label already says it is pay, so a small one still counts.
+    const isClearlyPay = max !== null || SALARY_LABEL_BEFORE.test(before)
+    const minimumWithoutPeriod = isClearlyPay ? 1_000 : MINIMUM_PAY_WITHOUT_PERIOD
+    if (min < (period ? minimumPay(currency, period) : minimumWithoutPeriod)) continue
 
     return { min, max: max ?? null, currency, period }
   }

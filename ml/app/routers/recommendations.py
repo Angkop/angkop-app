@@ -2,17 +2,12 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.config import (
-    COLD_START_COLLABORATIVE_SCORE,
     COLLABORATIVE_WEIGHT_CEILING,
     COLLABORATIVE_WEIGHT_FLOOR,
     COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION,
 )
 from app.services.embedder import cosine_similarity
-from app.services.ncf_service import (
-    predict_collaborative_score,
-    predict_collaborative_scores_batch,
-    predict_known_collaborative_scores,
-)
+from app.services.ncf_service import predict_known_collaborative_scores
 
 router = APIRouter()
 
@@ -27,7 +22,8 @@ class RecommendRequest(BaseModel):
 
 class RecommendResponse(BaseModel):
     semanticScore: float
-    collaborativeScore: float
+    # None when the model has never seen this user or this job.
+    collaborativeScore: float | None
     hybridScore: float
     # How much weight the collaborative score actually carries in the hybrid blend for
     # this user — exposed so the client can show it as a concrete number (e.g. in the
@@ -61,8 +57,8 @@ class CollaborativeBatchRequest(BaseModel):
 
 
 class CollaborativeBatchResponse(BaseModel):
-    # What any job missing from `scores` gets: the model has never seen it (or this user).
-    defaultScore: float
+    # Only the jobs the model knows, and only if it knows this user. Anything missing has no
+    # collaborative score and is ranked without one.
     scores: dict[str, float]
 
 
@@ -72,11 +68,15 @@ def _collaborative_weight(interaction_count: int) -> float:
 
 
 def _hybrid(
-    user_embedding: list[float], job_embedding: list[float], collaborative_score: float, interaction_count: int
+    user_embedding: list[float], job_embedding: list[float], collaborative_score: float | None, interaction_count: int
 ) -> tuple[float, float, float]:
     # Sentence-BERT cosine similarity is typically in [0, 1] for related text but can dip
     # slightly negative for unrelated text — clamp so the score is always a clean percentage.
     semantic_score = max(0.0, cosine_similarity(user_embedding, job_embedding))
+    # No collaborative score: the semantic score stands alone, instead of being pulled toward a
+    # made-up neutral value that weighs more the more someone uses the app.
+    if collaborative_score is None:
+        return semantic_score, 0.0, semantic_score
     collaborative_weight = _collaborative_weight(interaction_count)
     hybrid_score = collaborative_weight * collaborative_score + (1 - collaborative_weight) * semantic_score
     return semantic_score, collaborative_weight, hybrid_score
@@ -84,7 +84,7 @@ def _hybrid(
 
 @router.post("/recommend", response_model=RecommendResponse)
 def recommend(request: RecommendRequest) -> RecommendResponse:
-    collaborative_score = predict_collaborative_score(request.userId, request.jobId)
+    collaborative_score = predict_known_collaborative_scores(request.userId, [request.jobId]).get(request.jobId)
     semantic_score, collaborative_weight, hybrid_score = _hybrid(
         request.userEmbedding, request.jobEmbedding, collaborative_score, request.userInteractionCount
     )
@@ -104,10 +104,11 @@ def recommend(request: RecommendRequest) -> RecommendResponse:
 @router.post("/recommend/batch", response_model=RecommendBatchResponse)
 def recommend_batch(request: RecommendBatchRequest) -> RecommendBatchResponse:
     job_ids = [job.jobId for job in request.jobs]
-    collaborative_scores = predict_collaborative_scores_batch(request.userId, job_ids)
+    collaborative_scores = predict_known_collaborative_scores(request.userId, job_ids)
 
     results = []
-    for job, collaborative_score in zip(request.jobs, collaborative_scores):
+    for job in request.jobs:
+        collaborative_score = collaborative_scores.get(job.jobId)
         semantic_score, collaborative_weight, hybrid_score = _hybrid(
             request.userEmbedding, job.jobEmbedding, collaborative_score, request.userInteractionCount
         )
@@ -126,11 +127,9 @@ def recommend_batch(request: RecommendBatchRequest) -> RecommendBatchResponse:
 # Only the collaborative half of the score. The server already holds every job's embedding in
 # memory and computes the semantic score itself, so it sends job ids here (a few kB) instead of
 # every job's 384 numbers (about 17 MB for the whole catalog) - which matters most when this
-# service is reached through a tunnel. Only the jobs the model knows come back; the rest get
-# `defaultScore`.
+# service is reached through a tunnel. Only the jobs the model knows come back.
 @router.post("/collaborative/batch", response_model=CollaborativeBatchResponse)
 def collaborative_batch(request: CollaborativeBatchRequest) -> CollaborativeBatchResponse:
     return CollaborativeBatchResponse(
-        defaultScore=COLD_START_COLLABORATIVE_SCORE,
         scores=predict_known_collaborative_scores(request.userId, request.jobIds),
     )

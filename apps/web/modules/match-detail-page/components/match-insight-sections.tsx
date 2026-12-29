@@ -1,8 +1,8 @@
 'use client'
 
 import { useQuery } from '@apollo/client/react'
-import { BarChart3, Users } from 'lucide-react'
-import type { JobMatchBreakdown, MatchExplanation } from '@angkop/shared'
+import { BarChart3, SlidersHorizontal, Users } from 'lucide-react'
+import { PREFERENCE_FACTOR_LABELS, type JobMatchBreakdown, type MatchExplanation } from '@angkop/shared'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { ErrorMessage } from '@/components/error-message'
@@ -13,9 +13,15 @@ import { MatchExplanationPanel } from '@/components/match-explanation-panel'
 import { useMatchExplanation } from '@/hooks/use-match-explanation'
 import {
   JOB_MATCH_BREAKDOWN_QUERY,
+  NO_ACTIVITY_SCORE_REASON,
+  NO_PREFERENCE_FIT_REASON,
   type JobMatchBreakdownQueryResult
 } from '@/lib/job-match-insight'
 import { Heading, Text } from '@/components/common/typography'
+
+function formatPercent(share: number): string {
+  return `${Math.round(share * 100)}%`
+}
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -38,7 +44,8 @@ function ReasonAccordionItem({
   icon: typeof BarChart3
   label: string
   reason?: string
-  score: number
+  // Null when there was nothing to score.
+  score: number | null
   metrics: { label: string; value: string }[]
 }) {
   return (
@@ -48,9 +55,13 @@ function ReasonAccordionItem({
           <Icon className="size-4 shrink-0 text-primary" />
           {label}
         </span>
-        <Badge variant={variantForScore(score)} className="font-display tabular-nums">
-          {Math.round(score * 100)}%
-        </Badge>
+        {score === null ? (
+          <Badge variant="outline">No score yet</Badge>
+        ) : (
+          <Badge variant={variantForScore(score)} className="font-display tabular-nums">
+            {formatPercent(score)}
+          </Badge>
+        )}
       </AccordionTrigger>
       <AccordionContent>
         {reason ? <p className="text-xs leading-relaxed text-muted-foreground">{reason}</p> : null}
@@ -94,14 +105,32 @@ function BreakdownBody({
             value="activity"
             icon={Users}
             label="Interest from similar seekers"
-            reason={insight?.activityReason}
+            reason={breakdown.collaborativeScore === null ? NO_ACTIVITY_SCORE_REASON : insight?.activityReason}
             score={breakdown.collaborativeScore}
             metrics={[
               {
                 label: 'Your activity logged',
                 value: `${breakdown.interactionCount} action${breakdown.interactionCount === 1 ? '' : 's'}`
               },
-              { label: 'Weight in overall score', value: `${Math.round(breakdown.collaborativeWeight * 100)}%` }
+              { label: 'Weight in overall score', value: formatPercent(breakdown.collaborativeWeight) }
+            ]}
+          />
+          <ReasonAccordionItem
+            value="preferences"
+            icon={SlidersHorizontal}
+            label="Preference fit"
+            reason={
+              breakdown.preferenceFit
+                ? 'How this job compares with the preferences on your profile.'
+                : NO_PREFERENCE_FIT_REASON
+            }
+            score={breakdown.preferenceFit?.score ?? null}
+            metrics={[
+              ...(breakdown.preferenceFit?.factors ?? []).map(({ factor, score }) => ({
+                label: PREFERENCE_FACTOR_LABELS[factor],
+                value: formatPercent(score)
+              })),
+              { label: 'Weight in overall score', value: formatPercent(breakdown.preferenceWeight) }
             ]}
           />
         </Accordion>

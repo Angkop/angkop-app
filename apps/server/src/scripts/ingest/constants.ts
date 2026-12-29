@@ -5,6 +5,10 @@ import type { EmploymentType, WorkSetup } from '@prisma/client'
 // `--full` lifts it for backfills.
 export const DAILY_NEW_JOBS_PER_SOURCE = 20
 
+// The most live listings per source re-written in one run because their source edited them. Each
+// needs a new embedding, so a source that rewords its whole feed is caught up over several nights.
+export const MAX_REFRESHED_PER_SOURCE = 50
+
 // International sources (RemoteOK, Arbeitnow) share one cap per nightly run instead of one each,
 // split evenly between them. `--international=N` replaces it for a one-off run
 // (`pnpm ingest:international` uses 100).

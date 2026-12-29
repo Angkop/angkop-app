@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -48,15 +48,33 @@ function DraftSkeleton() {
   )
 }
 
-function DraftForm({ draft, savedJob }: { draft: ApplicationDraft; savedJob: SavedJob }) {
+function DraftForm({
+  draft,
+  savedJob,
+  onDirtyChange
+}: {
+  draft: ApplicationDraft
+  savedJob: SavedJob
+  onDirtyChange: (isDirty: boolean) => void
+}) {
   const apolloClient = useApolloClient()
   const [confirmRegenerateOpen, setConfirmRegenerateOpen] = useState(false)
 
   const form = useForm<DraftFormValues>({
     resolver: zodResolver(draftFormSchema),
-    defaultValues: toFormValues(draft)
+    defaultValues: toFormValues(draft),
+    // Follows a newer draft from the server, but never over edits that aren't saved yet.
+    values: toFormValues(draft),
+    resetOptions: { keepDirtyValues: true }
   })
-  const { formState, handleSubmit, reset, getValues } = form
+  const { formState, handleSubmit, reset, getValues, setValue } = form
+  const { isDirty } = formState
+
+  // The sheet asks before closing over unsaved edits.
+  useEffect(() => {
+    onDirtyChange(isDirty)
+    return () => onDirtyChange(false)
+  }, [isDirty, onDirtyChange])
 
   const [saveDraft, saveState] = useMutation<SaveResult>(SAVE_APPLICATION_DRAFT_MUTATION)
   const [generateDraft, generateState] = useMutation<GenerateResult>(GENERATE_APPLICATION_DRAFT_MUTATION)
@@ -72,8 +90,11 @@ function DraftForm({ draft, savedJob }: { draft: ApplicationDraft; savedJob: Sav
       const result = await saveDraft({ variables: { jobId, input: values } })
       const saved = result.data?.saveApplicationDraft
       if (saved) {
-        writeDraft(saved)
+        const current = getValues('coverLetter')
         reset(toFormValues(saved))
+        // Typed while the save was running: still there, still unsaved.
+        if (current !== values.coverLetter) setValue('coverLetter', current, { shouldDirty: true })
+        writeDraft(saved)
       }
       toast.success('Draft saved')
     } catch (error) {
@@ -86,8 +107,8 @@ function DraftForm({ draft, savedJob }: { draft: ApplicationDraft; savedJob: Sav
       const result = await generateDraft({ variables: { jobId } })
       const next = result.data?.generateApplicationDraft
       if (next) {
-        writeDraft(next)
         reset(toFormValues(next))
+        writeDraft(next)
       }
       setConfirmRegenerateOpen(false)
       toast.success('New draft written. Review it before using it.')
@@ -135,7 +156,7 @@ function DraftForm({ draft, savedJob }: { draft: ApplicationDraft; savedJob: Sav
             <Copy className='size-4' aria-hidden='true' />
             Copy Cover Letter
           </Button>
-          <Button type='submit' variant='outline' isLoading={saveState.loading} disabled={!formState.isDirty}>
+          <Button type='submit' variant='outline' isLoading={saveState.loading} disabled={!isDirty}>
             Save Draft
           </Button>
           {/* The less frequent actions share one menu, so the row keeps one clear primary action. */}
@@ -174,7 +195,14 @@ function DraftForm({ draft, savedJob }: { draft: ApplicationDraft; savedJob: Sav
 
 // The "Cover Letter" tab of the sheet. Gemini writes the first draft only when asked, and the user
 // edits it, then copies or downloads it to apply themselves.
-export function ApplicationDraftPanel({ savedJob }: { savedJob: SavedJob }) {
+export function ApplicationDraftPanel({
+  savedJob,
+  onDirtyChange
+}: {
+  savedJob: SavedJob
+  // Tells the sheet whether the letter has edits that aren't saved.
+  onDirtyChange: (isDirty: boolean) => void
+}) {
   const apolloClient = useApolloClient()
   const jobId = savedJob.job.id
   const draftQuery = useQuery<ApplicationDraftQueryResult>(APPLICATION_DRAFT_QUERY, {
@@ -230,8 +258,5 @@ export function ApplicationDraftPanel({ savedJob }: { savedJob: SavedJob }) {
     )
   }
 
-  // Keyed by the draft's last save, so a regenerated draft starts a fresh form.
-  return (
-    <DraftForm key={draft.updatedAt} draft={draft} savedJob={savedJob} />
-  )
+  return <DraftForm key={jobId} draft={draft} savedJob={savedJob} onDirtyChange={onDirtyChange} />
 }

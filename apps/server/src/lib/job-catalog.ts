@@ -1,8 +1,9 @@
 import { EXTERNAL_PLATFORM } from './job-platforms'
+import { JOB_FACTS_SELECT, type JobFacts } from './preference-fit'
 import { prisma } from './prisma'
 import { createTtlCache } from './ttl-cache'
 
-export type CatalogJob = {
+export type CatalogJob = JobFacts & {
   id: string
   title: string
   company: string
@@ -23,7 +24,7 @@ export const getJobCatalog: () => Promise<readonly CatalogJob[]> = createTtlCach
     prisma.job.findMany({
       // Jobs saved from external sites belong to the users who saved them, not to the feed.
       where: { deleted: false, platform: { not: EXTERNAL_PLATFORM } },
-      select: { id: true, title: true, company: true, requiredSkills: true },
+      select: { id: true, title: true, company: true, requiredSkills: true, ...JOB_FACTS_SELECT },
       // Without a tiebreaker, equal scores come back in whatever order Postgres returns them,
       // so a job could appear on two pages (or none) as the user pages through.
       orderBy: { id: 'asc' }

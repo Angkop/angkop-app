@@ -1,4 +1,4 @@
-export type Platform = 'demo' | 'jobstreet' | 'indeed' | 'linkedin' | 'kalibrr' | 'philjobnet' | 'glassdoor'
+export type Platform = 'angkop' | 'external' | 'demo' | 'jobstreet' | 'indeed' | 'linkedin' | 'kalibrr' | 'philjobnet' | 'glassdoor'
 
 export type InteractionEventType = 'view' | 'save' | 'apply' | 'dismiss'
 
@@ -232,7 +232,8 @@ export type Job = {
 export type JobMatch = {
   job: Job
   semanticScore: number
-  collaborativeScore: number
+  // Null when the collaborative model has never seen this user or this job.
+  collaborativeScore: number | null
   hybridScore: number
   // How many of the job's required skills aren't listed on the user's profile
   missingSkillCount: number
@@ -368,22 +369,15 @@ export type EmbedResponse = {
 // user who hasn't completed onboarding yet (no stored UserProfile.embedding).
 export const EMBEDDING_DIMENSIONS = 384
 
-// Embeddings in, not raw text — the job's embedding is already computed once at ingestion
-// (Job.embedding) and the user's once per profile save (UserProfile.embedding), so scoring
-// a job is plain cosine-similarity math instead of a live Sentence-BERT inference call.
-export type RecommendRequest = {
-  userId: string
-  jobId: string
-  userEmbedding: number[]
-  jobEmbedding: number[]
-  userInteractionCount: number
-}
-
-export type RecommendResponse = {
+// The numbers behind one match, as blendHybridScore returns them.
+export type BlendedScore = {
   semanticScore: number
-  collaborativeScore: number
+  // Null when the collaborative model has never seen this user or this job.
+  collaborativeScore: number | null
   hybridScore: number
+  // Each score's actual share of hybridScore. 0 when that score is null.
   collaborativeWeight: number
+  preferenceWeight: number
 }
 
 // Just the collaborative half of the score. The server computes the semantic half itself from the
@@ -394,9 +388,8 @@ export type CollaborativeBatchRequest = {
 }
 
 export type CollaborativeBatchResponse = {
-  // The score for any job missing from `scores`: the model has never seen it (or this user).
-  defaultScore: number
-  // Only the jobs the model was trained on.
+  // Only the jobs the model was trained on, and only if it knows this user. A job missing from here
+  // has no collaborative score, so it is ranked without one.
   scores: Record<string, number>
 }
 
@@ -407,36 +400,51 @@ export const COLLABORATIVE_WEIGHT_FLOOR = 0.1
 export const COLLABORATIVE_WEIGHT_CEILING = 0.6
 export const COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION = 0.05
 
-// Same arithmetic, in the same order, as _hybrid in ml/app/routers/recommendations.py, so the
-// result is bit-identical to what the ML service would have returned for the same inputs.
+// How much of the final score the preference fit carries, when there is anything to compare.
+export const PREFERENCE_FIT_WEIGHT = 0.2
+
+// Blends the scores that exist. A null collaborative score (a user or job the model has never
+// seen) leaves the semantic score on its own instead of pulling it toward a made-up neutral value;
+// a null preference fit leaves the rest untouched. Without a preference fit this is the same
+// arithmetic, in the same order, as _hybrid in ml/app/routers/recommendations.py.
 export function blendHybridScore(
   semanticScore: number,
-  collaborativeScore: number,
-  interactionCount: number
-): RecommendResponse {
-  const collaborativeWeight = Math.min(
-    COLLABORATIVE_WEIGHT_FLOOR + COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION * interactionCount,
-    COLLABORATIVE_WEIGHT_CEILING
-  )
-  const hybridScore = collaborativeWeight * collaborativeScore + (1 - collaborativeWeight) * semanticScore
-  return { semanticScore, collaborativeScore, hybridScore, collaborativeWeight }
+  collaborativeScore: number | null,
+  interactionCount: number,
+  preferenceFit: number | null = null
+): BlendedScore {
+  const collaborativeShare =
+    collaborativeScore === null
+      ? 0
+      : Math.min(
+          COLLABORATIVE_WEIGHT_FLOOR + COLLABORATIVE_WEIGHT_STEP_PER_INTERACTION * interactionCount,
+          COLLABORATIVE_WEIGHT_CEILING
+        )
+  const baseScore = collaborativeShare * (collaborativeScore ?? 0) + (1 - collaborativeShare) * semanticScore
+  const preferenceWeight = preferenceFit === null ? 0 : PREFERENCE_FIT_WEIGHT
+  return {
+    semanticScore,
+    collaborativeScore,
+    hybridScore: preferenceFit === null ? baseScore : preferenceWeight * preferenceFit + (1 - preferenceWeight) * baseScore,
+    collaborativeWeight: collaborativeShare * (1 - preferenceWeight),
+    preferenceWeight
+  }
 }
 
-// Scores many jobs against one user embedding in a single request instead of one HTTP
-// round-trip per job - what the job feed calls for every uncached job.
-export type RecommendBatchRequest = {
-  userId: string
-  userEmbedding: number[]
-  userInteractionCount: number
-  jobs: { jobId: string; jobEmbedding: number[] }[]
+export type PreferenceFactor = 'LOCATION' | 'WORK_SETUP' | 'JOB_TYPE' | 'SALARY' | 'CAREER_LEVEL'
+
+export const PREFERENCE_FACTOR_LABELS: Record<PreferenceFactor, string> = {
+  LOCATION: 'Location',
+  WORK_SETUP: 'Work setup',
+  JOB_TYPE: 'Job type',
+  SALARY: 'Salary',
+  CAREER_LEVEL: 'Career level'
 }
 
-export type RecommendBatchResult = RecommendResponse & {
-  jobId: string
-}
-
-export type RecommendBatchResponse = {
-  results: RecommendBatchResult[]
+// How well a job's own facts fit what the user asked for. Holds only the factors both sides state.
+export type PreferenceFit = {
+  score: number
+  factors: { factor: PreferenceFactor; score: number }[]
 }
 
 export type SkillGapRequest = {
@@ -463,7 +471,8 @@ export type MatchInsightRequest = {
   missingSkills: string[]
   userSkillsText: string
   semanticScore: number
-  collaborativeScore: number
+  collaborativeScore: number | null
+  preferenceScore: number | null
   hybridScore: number
 }
 
@@ -506,14 +515,13 @@ export type SkillMatchResponse = {
   missingSkills: string[]
 }
 
-export type JobMatchBreakdown = SkillMatchResponse & {
-  semanticScore: number
-  collaborativeScore: number
-  hybridScore: number
-  requiredSkillsCount: number
-  interactionCount: number
-  collaborativeWeight: number
-}
+export type JobMatchBreakdown = SkillMatchResponse &
+  BlendedScore & {
+    requiredSkillsCount: number
+    interactionCount: number
+    // Null when the profile and the job have no stated fact in common to compare.
+    preferenceFit: PreferenceFit | null
+  }
 
 export type ResumeParseRequest = {
   resumeText: string

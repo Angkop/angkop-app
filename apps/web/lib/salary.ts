@@ -30,5 +30,7 @@ export function formatSalaryRange(listing: SalaryFields, { compact = false }: { 
   if (salaryMin !== null && salaryMax !== null) {
     return `${formatter.format(salaryMin)} - ${formatter.format(salaryMax)}${suffix}`
   }
-  return `${formatter.format(salaryMin ?? salaryMax ?? 0)}${suffix}`
+  // A posting with a single amount is stored as the minimum, so only a lone maximum is a limit.
+  if (salaryMin !== null) return `${formatter.format(salaryMin)}${suffix}`
+  return `Up to ${formatter.format(salaryMax ?? 0)}${suffix}`
 }

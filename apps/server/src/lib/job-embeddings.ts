@@ -16,8 +16,8 @@ type EmbeddingRow = { id: string; embedding: number[] }
 const JOB_EMBEDDINGS_TTL_MS = 10 * 60 * 1000
 
 function toJobEmbedding(row: EmbeddingRow): JobEmbedding | null {
-  // A job whose embedding has not been filled in yet (events.ts creates one empty and backfills
-  // it) has nothing to compare against; it is left out and so is not scored, instead of failing
+  // A job whose embedding has not been filled in yet (the seed data starts
+  // without one) has nothing to compare against; it is left out and so is not scored, instead of failing
   // the whole feed on a length mismatch.
   if (row.embedding.length !== EMBEDDING_DIMENSIONS) return null
   const vector = Float64Array.from(row.embedding)

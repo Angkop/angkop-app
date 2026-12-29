@@ -55,5 +55,9 @@ export const COURSES_PASS_STARTED_KEY_PREFIX = 'ingest:courses:pass-started:'
 // Stop a catalog after this many failures in a row: the ML service or database is down.
 export const MAX_CONSECUTIVE_FAILURES = 5
 
+// A paged catalog's finished pass may remove at most this share of its stored courses. More than that
+// looks like a broken catalog rather than books that were really withdrawn.
+export const MAX_REMOVED_SHARE_PER_PASS = 0.2
+
 // Unchanged courses only get their lastSeenAt bumped, in batches of this many.
 export const LAST_SEEN_BATCH_SIZE = 1000

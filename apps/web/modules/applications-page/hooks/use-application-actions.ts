@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { useApolloClient, useMutation } from '@apollo/client/react'
 import { toast } from 'sonner'
 import { APPLICATION_STATUS_LABELS, type ApplicationStatus } from '@angkop/shared'
+import { APPLICATION_STATUS_DERIVED_FIELDS, SAVED_JOB_DERIVED_FIELDS } from '@/constants/job-cache'
 import { invalidateCachedFields } from '@/lib/job-cache'
 import { BOARD_REFETCH_QUERIES } from '../constants'
 import {
@@ -21,6 +22,9 @@ const EMPTY_PENDING_STATE: ApplicationRowPending = {
   removingTag: null,
   unsave: false
 }
+
+// Refetched by refreshBoard, so they are already current.
+const BOARD_FIELDS = new Set(['savedJobs', 'savedJobStats', 'savedJobsUpNext'])
 
 function errorDescription(error: unknown): string | undefined {
   return error instanceof Error ? error.message : undefined
@@ -65,6 +69,7 @@ export function useApplicationActions({ onOpen }: { onOpen: (jobId: string) => v
     setPendingField(jobId, 'status', true)
     try {
       await updateStatus({ variables: { jobId, status } })
+      invalidateCachedFields(apolloClient, APPLICATION_STATUS_DERIVED_FIELDS)
       // A new status can move the card to another column, so every column reads again.
       await refreshBoard()
       toast.success(`Status updated to ${APPLICATION_STATUS_LABELS[status]}`)
@@ -118,7 +123,7 @@ export function useApplicationActions({ onOpen }: { onOpen: (jobId: string) => v
       await unsaveJob({ variables: { jobId } })
       await refreshBoard()
       // Everything else that reads the saved set is stale too.
-      invalidateCachedFields(apolloClient, ['jobMatches', 'savedJobIds', 'savedJobCount', 'skillGaps'])
+      invalidateCachedFields(apolloClient, SAVED_JOB_DERIVED_FIELDS.filter((field) => !BOARD_FIELDS.has(field)))
       toast.success('Removed from your applications')
       return true
     } catch (error) {

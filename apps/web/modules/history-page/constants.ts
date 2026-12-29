@@ -21,7 +21,7 @@ export const MILESTONE_COPY: Record<JourneyMilestoneKind, { title: string; descr
   },
   FIRST_VIEW: { title: 'Viewed your first job', description: 'You opened a listing to read it.', icon: Eye },
   FIRST_SAVE: { title: 'Saved your first job', description: 'It started your application tracker.', icon: Bookmark },
-  FIRST_APPLY: { title: 'Sent your first application', description: 'Recorded by the browser extension.', icon: Send },
+  FIRST_APPLY: { title: 'Sent your first application', description: 'You marked a job as applied.', icon: Send },
   FIRST_DISMISS: {
     title: 'Dismissed your first job',
     description: 'Dismissals teach your matches what to skip.',

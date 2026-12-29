@@ -19,29 +19,51 @@ const MATCH_SCORE_FIELDS_PER_COMMAND = 1000
 // (see blendHybridScore in @angkop/shared).
 export type MatchScoreComponents = {
   semanticScore: number
-  collaborativeScore: number
+  // Null when the collaborative model has never seen this user or this job.
+  collaborativeScore: number | null
+}
+
+const CACHE_VERSION_TTL_SECONDS = 60 * 60 * 48
+
+// Counts a user's cache invalidations. A computation that started before one would otherwise write
+// its outdated result back afterwards, where it would stay for up to 24h.
+function cacheVersionKey(userId: string): string {
+  return `cache-version:${userId}`
+}
+
+async function invalidateForUser(userId: string, key: string): Promise<void> {
+  const versionKey = cacheVersionKey(userId)
+  await redis.multi().incr(versionKey).expire(versionKey, CACHE_VERSION_TTL_SECONDS).del(key).exec()
+}
+
+// Called right after a write, with the version read before computing. If an invalidation came in
+// between, what was written is dropped again.
+async function dropIfOutdated(userId: string, key: string, versionBefore: string | null): Promise<void> {
+  const versionNow = await redis.get(cacheVersionKey(userId))
+  if (versionNow !== versionBefore) await redis.del(key)
 }
 
 // One hash per user, one field per job, instead of one key per (user, job). Invalidating a
 // user is a single DEL rather than a SCAN across every key in Redis, and the key count stays
 // at "users" instead of "users x jobs".
 function matchScoresCacheKey(userId: string): string {
-  return `match-scores:${userId}`
+  // v2: an unknown collaborative score is stored as unknown, not as a neutral 0.5.
+  return `match-scores:v2:${userId}`
 }
 
-// "<semantic>,<collaborative>" - number-to-string round-trips exactly in JS, so a cached score
-// reads back bit-identical to what was computed.
+// "<semantic>,<collaborative>", the second part empty when there is no score. Number-to-string
+// round-trips exactly in JS, so a cached score reads back bit-identical to what was computed.
 function serializeComponents(components: MatchScoreComponents): string {
-  return `${components.semanticScore},${components.collaborativeScore}`
+  return `${components.semanticScore},${components.collaborativeScore ?? ''}`
 }
 
 function parseComponents(value: string): MatchScoreComponents | null {
   const [semantic, collaborative] = value.split(',')
   const semanticScore = Number(semantic)
+  if (collaborative === undefined || !Number.isFinite(semanticScore)) return null
+  if (collaborative === '') return { semanticScore, collaborativeScore: null }
   const collaborativeScore = Number(collaborative)
-  if (collaborative === undefined || !Number.isFinite(semanticScore) || !Number.isFinite(collaborativeScore)) {
-    return null
-  }
+  if (!Number.isFinite(collaborativeScore)) return null
   return { semanticScore, collaborativeScore }
 }
 
@@ -62,7 +84,7 @@ function matchScoreInFlightKey(userId: string, jobId: string): string {
 // would otherwise both pay for their own ML call for that job. Keyed by (userId, jobId)
 // rather than by batch, since two concurrent callers rarely ask for the exact same job
 // list - only the overlapping jobs should be shared, not the whole request.
-const inFlightMatchScores = new Map<string, Promise<MatchScoreComponents>>()
+const inFlightMatchScores = new Map<string, Promise<MatchScoreComponents | undefined>>()
 
 // Looks up every job's cached components for this user in one pipelined HMGET, then hands only
 // the cache misses to `computeMissing` so the caller can score them in a single batched ML
@@ -82,9 +104,11 @@ export async function getOrSetMatchScoreComponents(
   for (const jobIdChunk of jobIdChunks) {
     readPipeline.hmget(key, ...jobIdChunk)
   }
+  readPipeline.get(cacheVersionKey(userId))
   const replies = await readPipeline.exec()
   if (!replies) throw new Error('Redis returned no reply for the match score read')
 
+  const versionBefore = replies[jobIdChunks.length][1] as string | null
   const results = new Map<string, MatchScoreComponents>()
   const missingJobIds: string[] = []
   jobIdChunks.forEach((jobIdChunk, chunkIndex) => {
@@ -112,7 +136,8 @@ export async function getOrSetMatchScoreComponents(
     if (existing) {
       waiters.push(
         existing.then((components) => {
-          results.set(jobId, components)
+          // Undefined for a job that can't be scored yet (no embedding).
+          if (components) results.set(jobId, components)
         })
       )
     } else {
@@ -122,24 +147,27 @@ export async function getOrSetMatchScoreComponents(
 
   if (toCompute.length > 0) {
     const batchPromise = computeMissing(toCompute)
+    const ownPromises = new Map<string, Promise<MatchScoreComponents | undefined>>()
 
     for (const jobId of toCompute) {
-      const perJobPromise = batchPromise.then((computed) => computed.get(jobId)!)
+      const perJobPromise = batchPromise.then((computed) => computed.get(jobId))
       // Suppresses a Node "unhandled rejection" warning on this specific promise object if
       // no concurrent caller ever awaits it - the real rejection still propagates below via
       // the direct `await batchPromise`, and to any waiter's own `.then()` chain above.
       perJobPromise.catch(() => {})
-      inFlightMatchScores.set(matchScoreInFlightKey(userId, jobId), perJobPromise)
+      const inFlightKey = matchScoreInFlightKey(userId, jobId)
+      ownPromises.set(inFlightKey, perJobPromise)
+      inFlightMatchScores.set(inFlightKey, perJobPromise)
     }
 
     try {
       const computed = await batchPromise
-      const writePipeline = redis.pipeline()
       const fields: [string, string][] = []
       for (const [jobId, components] of computed) {
         results.set(jobId, components)
         fields.push([jobId, serializeComponents(components)])
       }
+      const writePipeline = redis.pipeline()
       for (const fieldChunk of chunk(fields, MATCH_SCORE_FIELDS_PER_COMMAND)) {
         writePipeline.hset(key, Object.fromEntries(fieldChunk))
       }
@@ -147,10 +175,14 @@ export async function getOrSetMatchScoreComponents(
       // would push the expiry out again and a profile's scores could outlive the 24h bound
       // indefinitely (e.g. across a model retrain).
       writePipeline.expire(key, MATCH_SCORE_TTL_SECONDS, 'NX')
-      await writePipeline.exec()
+      if (fields.length > 0) {
+        await writePipeline.exec()
+        await dropIfOutdated(userId, key, versionBefore)
+      }
     } finally {
-      for (const jobId of toCompute) {
-        inFlightMatchScores.delete(matchScoreInFlightKey(userId, jobId))
+      // Only our own entries: an invalidation may have cleared them and a newer call added its own.
+      for (const [inFlightKey, promise] of ownPromises) {
+        if (inFlightMatchScores.get(inFlightKey) === promise) inFlightMatchScores.delete(inFlightKey)
       }
     }
   }
@@ -162,10 +194,14 @@ export async function getOrSetMatchScoreComponents(
 
 // Called after a profile update, since the skills text feeds the semantic score of every job -
 // the next jobMatches query recomputes fresh scores instead of serving up to 24h of stale ones
-// from before the edit. A single DEL: interactions deliberately do NOT call this, because the
+// from before the edit. Interactions deliberately do NOT call this, because the
 // interaction count is applied to the cached components on every read.
 export async function invalidateMatchScoresForUser(userId: string): Promise<void> {
-  await redis.del(matchScoresCacheKey(userId))
+  // So the next feed doesn't wait for, and show, a computation based on the old profile.
+  for (const inFlightKey of inFlightMatchScores.keys()) {
+    if (inFlightKey.startsWith(`${userId}:`)) inFlightMatchScores.delete(inFlightKey)
+  }
+  await invalidateForUser(userId, matchScoresCacheKey(userId))
 }
 
 // v2: each gap now carries its saved jobs and the user's closest skill. Reports cached under the
@@ -183,16 +219,18 @@ export async function getOrSetSkillGaps(
   userId: string,
   compute: () => Promise<SkillGapResponse>
 ): Promise<SkillGapResponse> {
-  const cached = await redis.get(skillGapsCacheKey(userId))
+  const key = skillGapsCacheKey(userId)
+  const [cached, versionBefore] = await redis.mget(key, cacheVersionKey(userId))
   if (cached) return JSON.parse(cached) as SkillGapResponse
 
   const computed = await compute()
-  await redis.set(skillGapsCacheKey(userId), JSON.stringify(computed), 'EX', SKILL_GAPS_TTL_SECONDS)
+  await redis.set(key, JSON.stringify(computed), 'EX', SKILL_GAPS_TTL_SECONDS)
+  await dropIfOutdated(userId, key, versionBefore)
   return computed
 }
 
 export async function invalidateSkillGapsForUser(userId: string): Promise<void> {
-  await redis.del(skillGapsCacheKey(userId))
+  await invalidateForUser(userId, skillGapsCacheKey(userId))
 }
 
 const SKILL_MATCH_TTL_SECONDS = 60 * 60 * 24
@@ -212,7 +250,10 @@ export async function getOrSetSkillMatches(
   if (jobs.length === 0) return results
 
   const key = skillMatchCacheKey(userId)
-  const cached = await redis.hmget(key, ...jobs.map((job) => job.id))
+  const [cached, versionBefore] = await Promise.all([
+    redis.hmget(key, ...jobs.map((job) => job.id)),
+    redis.get(cacheVersionKey(userId))
+  ])
   const uncached: typeof jobs = []
   const requiredSkills = new Set<string>()
   for (const [index, job] of jobs.entries()) {
@@ -238,11 +279,12 @@ export async function getOrSetSkillMatches(
     fields[job.id] = JSON.stringify(result)
   }
   await redis.pipeline().hset(key, fields).expire(key, SKILL_MATCH_TTL_SECONDS, 'NX').exec()
+  await dropIfOutdated(userId, key, versionBefore)
   return results
 }
 
 export async function invalidateSkillMatchesForUser(userId: string): Promise<void> {
-  await redis.del(skillMatchCacheKey(userId))
+  await invalidateForUser(userId, skillMatchCacheKey(userId))
 }
 
 redis.on('error', (error) => {

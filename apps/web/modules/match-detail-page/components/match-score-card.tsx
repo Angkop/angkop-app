@@ -28,7 +28,7 @@ export function MatchScoreCard({ jobId }: { jobId: string }) {
     <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-muted/30 p-6">
       <ScoreRing score={data.jobMatchBreakdown.hybridScore} />
       <p className="text-center text-xs text-muted-foreground">
-        Blends how well your skills fit this job with interest from similar seekers.
+        Blends how well your skills fit this job, interest from similar seekers, and your job preferences.
       </p>
     </div>
   )
