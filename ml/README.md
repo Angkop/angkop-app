@@ -1,17 +1,7 @@
----
-title: Angkop ML Microservice
-emoji: 🧠
-colorFrom: blue
-colorTo: purple
-sdk: docker
-app_port: 7860
----
-
 # Angkop ML Microservice
 
-FastAPI service hosting Sentence-BERT embeddings, the hybrid (semantic + collaborative)
-match score, and skill-gap detection. See `SETUP.md` §10 at the repo root for the
-original checklist this follows.
+FastAPI service hosting Sentence-BERT embeddings, the NCF collaborative score, skill-gap detection and
+the Gemini features. In production it runs on Google Cloud Run (see `DEPLOYMENT.md` Phase 4 at the repo root).
 
 ## Setup
 

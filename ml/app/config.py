@@ -24,8 +24,8 @@ GEMINI_MODEL_FALLBACK = os.getenv("GEMINI_MODEL_FALLBACK", "gemini-3.1-flash-lit
 # cover. Free tier, no OAuth — see https://console.cloud.google.com/apis/credentials.
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "")
 
-# Lets a retrained model ship by uploading to this bucket + restarting the service,
-# instead of committing weights to git or redeploying code — see DEPLOYMENT.md Phase 4.
+# Where retrained models are published, so they are never committed to git. The service picks up a new
+# one by itself (app/services/ncf_service.py).
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
 NCF_WEIGHTS_BUCKET = os.getenv("NCF_WEIGHTS_BUCKET", "ml-weights")

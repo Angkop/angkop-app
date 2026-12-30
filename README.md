@@ -8,12 +8,12 @@ project context.
 
 ## Running it locally
 
-Everything below runs on your own machine. The deployed app's ngrok tunnel to the ML service is
-not involved, so it doesn't matter whether anyone else's laptop is on.
+Everything below runs on your own machine, including the ML service. The deployed app is separate and has
+its own copy on Google Cloud Run (see `DEPLOYMENT.md`).
 
 ### 1. Prerequisites
 
-- Node.js 22.x and pnpm 11.x
+- Node.js 22.x and pnpm 12.x
 - Python 3.12 (pyenv is the easiest way, see `ONBOARDING.md`)
 - Git access to this repo
 
@@ -49,6 +49,7 @@ commit it.**
 | `SUPABASE_SERVICE_KEY` | ask Dre |
 | `REDIS_URL` | ask Dre (shared Upstash Redis) |
 | `ML_SERVICE_URL` | `http://localhost:8000` |
+| `ML_SERVICE_CREDENTIALS` | leave blank, production only |
 | `WEB_URL` | `http://localhost:3000` |
 | `PORT` | `4000` |
 | `DIRECT_URL` | not needed unless you run Prisma migrations, which the team does manually |
@@ -66,7 +67,7 @@ commit it.**
 
 | Variable | Value |
 |---|---|
-| `GEMINI_API_KEY` | ask Dre. The service refuses to start without one. Any dummy value lets it boot, but resume import, match insights and application drafts won't work |
+| `GEMINI_API_KEY` | ask Dre. The service refuses to start without one. Any dummy value lets it boot, but resume import, match insights and cover letters won't work |
 | `SUPABASE_URL` | ask Dre. Used to download the NCF weights on first boot |
 | `SUPABASE_SERVICE_KEY` | ask Dre. Same as above |
 | `YOUTUBE_API_KEY` | optional, ask Dre. Only used for fallback course lookups |
@@ -106,8 +107,8 @@ your Google account** before you try.
   Test data, ingests and cached scores are visible to the whole team. For isolation, run
   `docker compose up -d` and point your own `DATABASE_URL` and `REDIS_URL` at `localhost`.
 - **No NCF weights?** `ml/weights/ncf.pt` is gitignored and downloaded on first boot when the
-  Supabase values are set in `ml/.env`. Without it the collaborative score is a neutral 0.5,
-  which is the documented cold-start behavior, not a bug.
+  Supabase values are set in `ml/.env`. Without it there is no
+  collaborative score and jobs are ranked on meaning and preferences alone, which is not a bug.
 - **Rules.** Soft deletes only, no `any` or `console.log`, and ask before schema migrations or
   auth changes. Run `pnpm type-check` and `pnpm lint` before pushing.
 
@@ -118,5 +119,5 @@ your Google account** before you try.
 | `COMMANDS.md` | Day-to-day commands |
 | `ONBOARDING.md` | Guided walkthrough for new teammates |
 | `ARCHITECTURE.md` | How the services fit together |
-| `DEPLOYMENT.md` | Hosted setup (Supabase, Upstash, Render, Vercel, ngrok) |
+| `DEPLOYMENT.md` | Hosted setup (Supabase, Upstash, Render, Google Cloud Run, Vercel) and the store release |
 | `DATABASE.md` | Schema and data rules |

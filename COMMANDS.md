@@ -46,15 +46,24 @@ uvicorn app.main:app --reload --reload-dir app --port 8000
 ```
 Confirm it's up at http://localhost:8000/docs.
 
-Expose it for the deployed `apps/server` on Render to reach (not needed for pure local dev —
-only when the Render-hosted API needs to call your local ML service, see `DEPLOYMENT.md`
-Phase 4). Needs two terminals running at once, alongside the `uvicorn` one above:
+The deployed API doesn't use your local copy: it calls the one on Google Cloud Run. To deploy that one,
+see `DEPLOYMENT.md` Phase 4.
+
+Fallback only, if Cloud Run is down or its free trial has ended: with `uvicorn` running, open a tunnel,
+set `ML_SERVICE_URL` in Render to its address and remove `ML_SERVICE_CREDENTIALS`. Both have to keep running.
 ```bash
 ngrok http --url=https://<your-static-domain>.ngrok-free.dev 8000
 ```
-Then set `ML_SERVICE_URL` in Render's `apps/server` environment to that same
-`https://<your-static-domain>.ngrok-free.dev` URL. Both `uvicorn` and `ngrok` must stay
-running for Render to reach it — if either stops, calls from the deployed API will fail.
+
+### NCF retraining
+
+Normally run from GitHub: **Actions → Retrain NCF → Run workflow** (a dry run unless you untick it). By hand:
+```bash
+pnpm --filter @angkop/server ncf:export /tmp/activity.json     # users' activity, ids only: delete it afterwards
+cd ml && python scripts/train_ncf.py --data /tmp/activity.json --out /tmp/ncf
+pnpm --filter @angkop/server ncf:publish /tmp/ncf <version>    # dry run; DRY_RUN=false really publishes
+python -m unittest discover tests                              # inside ml/, tests the training and reload
+```
 
 ## Build
 
@@ -94,7 +103,7 @@ pnpm run wipe:jobs                    # dry run: count what a full job wipe woul
 DRY_RUN=false pnpm run wipe:jobs      # soft-delete every job listing
 ```
 
-Browse them at http://localhost:3000/listings — same pages the browser extension scrapes.
+Browse them at http://localhost:3000/listings — the extension shows its score there too.
 
 Run manually only — requires team agreement before executing:
 ```bash
@@ -136,7 +145,7 @@ See `DEPLOYMENT.md` for the full setup history and rationale behind this split.
 |---|---|---|
 | Dashboard | https://angkop-app.vercel.app | Vercel |
 | GraphQL API | https://angkop-server.onrender.com/graphql | Render |
-| ML Service | (local machine, via ngrok tunnel) | No free-tier cloud host could run Torch + Sentence-Transformers — runs on a laptop with `uvicorn` + `ngrok` both kept running, see `DEPLOYMENT.md` Phase 4. Only reachable while that laptop is on. |
+| ML Service | https://angkop-ml-al7o4cfh7a-an.a.run.app | Google Cloud Run. Private: only the API can call it, so a browser gets a 403. See `DEPLOYMENT.md` Phase 4. |
 | Database | Supabase (pooler connection) | — |
 | Redis | Upstash | — |
 

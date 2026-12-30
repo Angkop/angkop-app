@@ -1,5 +1,8 @@
 # Angkop — Codebase Setup Checklist
 
+> The original build checklist, kept for reference. The app is long past it and parts no longer match the
+> code. To run Angkop, follow `README.md`; for hosting, see `DEPLOYMENT.md`.
+
 Work through this top to bottom. Each section depends on the one above it.
 
 ---
@@ -155,7 +158,7 @@ apps/web/
 - [ ] `app/routers/recommendations.py` — `POST /recommend` endpoint (NCF inference)
 - [ ] `app/routers/skill_gap.py` — `POST /skill-gap` endpoint
 - [ ] `app/models/ncf.py` — NCF model architecture (GMF + MLP via PyTorch)
-- [ ] `Dockerfile` — containerize for Render/Railway deployment
+- [ ] `Dockerfile` — containerize for deployment (Google Cloud Run)
 - [ ] `.env.example` — document all env vars
 - [ ] Run `uvicorn app.main:app --reload` and hit `/docs` to confirm Swagger loads
 
@@ -166,7 +169,7 @@ apps/web/
 - [ ] **Supabase** — create project, copy `DATABASE_URL` and anon/service keys
 - [ ] **Supabase Auth** — enable Email provider
 - [ ] **Redis** — run locally via Docker: `docker run -p 6379:6379 redis:7`
-- [ ] **Google Colab** — set up NCF training notebook (separate from this repo)
+- [x] NCF training — runs in GitHub Actions (`.github/workflows/retrain-ncf.yml`), not Google Colab
 
 ---
 

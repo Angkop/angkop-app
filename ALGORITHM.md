@@ -542,11 +542,11 @@ persists each gap to `SkillGapRecord` before paginating.
 
 To keep this doc honest for a visualization meant to represent the *real* system:
 
-- **Application Draft Generator** (Gemini drafting a cover letter/application email,
-  per `CLAUDE.md`) — **not implemented**. No route, service, or commit for it exists
-  anywhere in the repo; it's referenced only as a forward-looking comment. What *is*
-  built and does call Gemini: the **Resume Parser** (`POST /resume/parse`) and the
-  **Match Insight generator** (`POST /insight/explain`, documented in §7).
+- **Gemini** is called by the resume parser (`POST /resume/parse`), the match and skill gap explanations
+  (`POST /insight/explain`, documented in §7) and the cover letter generator (`POST /draft/application`,
+  see `COVER_LETTER.md`). None of them affects a match score.
+- **NCF** runs, but adds nothing for real users yet: the first model was trained on demo users and jobs.
+  It starts to count once a retrained model passes the quality check in §4.
 - **`POST /recommend` and `POST /recommend/batch`** exist in the ML service but the app doesn't call
   them. The live path reads the stored `UserProfile.embedding` and `Job.embedding`, computes the
   cosine similarity in the Express API and asks the ML service only for `/collaborative/batch`.

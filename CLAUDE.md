@@ -97,7 +97,7 @@ Any additional public API considered for the ingestion process is evaluated agai
 ### Collaborative Filtering — Neural Collaborative Filtering (NCF)
 - Based on He et al. (2017) NeuMF architecture (GMF + MLP)
 - Learns from implicit user-job interaction history (views, saves, applications)
-- Trained offline (Google Colab), deployed weights to FastAPI
+- Trained offline (`.github/workflows/retrain-ncf.yml`), published only if it ranks better than semantic matching alone, then loaded by FastAPI
 - Requires sufficient interaction data; new users receive less refined recommendations (cold start)
 
 ### Hybrid Ranking
@@ -141,12 +141,13 @@ Comparing each required skill's own embedding against the user's skill embedding
 | Backend API | Node.js, Express.js, Apollo Server (GraphQL) |
 | ML Microservice | Python, FastAPI, PyTorch, Sentence-Transformers |
 | Web Dashboard | React.js |
-| Primary DB | PostgreSQL (Supabase) + pgvector |
+| Primary DB | PostgreSQL (Supabase) |
 | ORM | Prisma |
 | Cache | Redis |
-| Auth | Google OAuth 2.0 via Supabase Auth (web) / Chrome Identity API (extension) — single Supabase-issued session JWT |
+| Auth | Google OAuth 2.0 via Supabase Auth; the extension reuses the web app's session (one Supabase-issued JWT) |
 | AI Draft Generation | Google Gemini API |
-| Model Training | Google Colab |
+| Model Training | GitHub Actions (offline) |
+| Hosting | Vercel (dashboard), Render (API), Google Cloud Run (ML service) — see `DEPLOYMENT.md` |
 
 ---
 

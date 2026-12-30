@@ -1,9 +1,8 @@
-# Angkop MVP — Technical Architecture
+# Angkop — Technical Architecture
 
-How the local MVP actually works: what each service does, how Docker/Redis/Postgres fit
-together, and the request flow end to end. Written against what's actually implemented
-(Epics 1–6 of `SETUP.md`) — see `TECHSTACK.md` for the full planned stack and versions,
-and `CLAUDE.md` for the overall project/thesis context.
+What each service does, how they fit together, and the request flow end to end. Written against what's
+actually implemented. See `TECHSTACK.md` for versions, `DEPLOYMENT.md` for hosting, and `CLAUDE.md` for the
+overall project/thesis context.
 
 ---
 
@@ -16,39 +15,33 @@ ml/             FastAPI ML microservice        :8000
 apps/extension  Manifest V3 browser extension  (runs in Chrome, not a server)
 packages/shared TypeScript types shared by web + server (not a running service)
 
-docker compose  Postgres (db)                  :5432
-                Redis (redis)                  :6379
 ```
 
-One command starts all of it: `pnpm run dev:all` (`scripts/dev.sh`) — brings up Docker,
-waits for Postgres/Redis to be ready, starts the ML service and waits for its health
-check, then runs `turbo dev` for web + server. See that script for the exact sequencing.
+| Service | Locally | In production |
+|---|---|---|
+| Dashboard | `:3000` | Vercel |
+| API | `:4000` | Render |
+| ML service | `:8000` | Google Cloud Run, private: only the API can call it |
+| Postgres, Redis | the same shared cloud instances | Supabase, Upstash |
+
+`pnpm run dev:all` (`scripts/dev.sh`) starts the ML service, waits for its health check, then runs
+`turbo dev` for web + server.
 
 ---
 
 ## Where Docker fits in
 
-Docker only runs the two **stateful** pieces: Postgres and Redis (`docker-compose.yml`,
-root of the repo). Everything else (Next.js, Express, FastAPI) runs directly on the host
-via `pnpm`/`uvicorn` — no Dockerfiles for those in this MVP, since the whole point was to
-run locally without needing a Supabase account or any cloud provisioning.
-
-- **`db` (postgres:16)** — plain Postgres, not Supabase. `SETUP.md`'s original plan
-  assumed Supabase-hosted Postgres + pgvector; this MVP swaps that for a disposable local
-  container so nothing requires an external account. Data persists in the named volume
-  `angkop_db_data` across `docker compose down` / `up` (but not across `down -v`).
-- **`redis` (redis:7)** — plain Redis, matches the original plan exactly (`SETUP.md` §11
-  just said "run locally via Docker").
-
-Nothing in `ml/` talks to Docker directly — see "Why the ML service doesn't touch
-Postgres/Redis" below.
+- **`ml/Dockerfile`** builds the image the ML service runs from on Google Cloud Run, with Sentence-BERT
+  inside it so a start doesn't depend on Hugging Face.
+- **`docker-compose.yml`** (Postgres 16 and Redis 7) is optional, for working fully offline. Nothing uses it
+  unless you point `DATABASE_URL` and `REDIS_URL` at `localhost`.
 
 ---
 
 ## Where Redis fits in
 
-Redis has exactly one job: caching computed match scores, per the thesis's documented
-24h-TTL design.
+Redis mainly caches computed match scores, per the thesis's documented 24h-TTL design. It also
+caches skill gap results and holds resume import quotas and the ingest's lock.
 
 `apps/server/src/lib/redis.ts`:
 - `getOrSetMatchScoreComponents(userId, jobIds, computeMissing)` — one Redis hash per user,
@@ -85,26 +78,21 @@ Postgres is the single source of truth for everything structured: `User`, `UserP
 (`apps/server/prisma/schema.prisma`). All soft delete (`deleted Boolean @default(false)`),
 all queries filtered on it — no hard deletes. `SavedJob` carries the `ApplicationStatus`
 enum (`PENDING` → `APPLIED` → `AWAITING_INTERVIEW` → `ONGOING_INTERVIEW` → `INTERVIEWED` →
-`SUCCESSFUL`/`UNSUCCESSFUL`) plus free-text `tags` and an optional `interviewDate` — this
-is Epic 8's data model, drafted but **not yet migrated** (see `SETUP.md`/commit history for
-the manual `prisma migrate` step).
+`SUCCESSFUL`/`UNSUCCESSFUL`) plus free-text `tags` and an optional `interviewDate`.
 
 Prisma is only ever driven from `apps/server` — the ML service has no database client at
-all (see below). `apps/server/prisma/seed.ts` loads the fixtures in `seed/*.json`
-(`users.json`, `jobs.json`, `interactions.json`) — the **single source of truth** for
-demo data, shared with the NCF training script (same fixed ids like `demo-user-1`,
-`job-1` so Postgres and the trained model agree on who's who).
+all (see below).
 
 ---
 
 ## The ML microservice (FastAPI) — and why it's stateless
 
-`ml/app/main.py` mounts three routers, all pure computation, no persistence:
+The endpoints the scoring uses, all pure computation, no persistence:
 
 | Endpoint | What it does |
 |---|---|
 | `POST /embed` | Real Sentence-BERT (`all-MiniLM-L6-v2`) embedding, 384-dim |
-| `POST /recommend` | Hybrid match score (see below) |
+| `POST /collaborative/batch` | NCF scores for a user's jobs, only those the model knows |
 | `POST /skill-gap` | Per-skill cosine similarity gap detection |
 
 **Deliberate simplification:** the ML service never talks to Postgres or Redis directly,
@@ -113,7 +101,7 @@ were in the original plan). Express owns all persistence and passes whatever tex
 ML service needs straight in the request body. This keeps exactly one database client in
 the whole system (Prisma, in `apps/server`) instead of two that could drift out of sync.
 
-### Hybrid scoring (`app/routers/recommendations.py`)
+### Hybrid scoring (`apps/server/src/lib/score-job.ts`)
 
 ```
 semantic_score      = cosine_similarity(embed(user_skills_text), embed(job_text))
@@ -182,11 +170,10 @@ simultaneously — a second layer of protection against the same problem.
 
 ## Express API (`apps/server`)
 
-- **Auth**: `POST /auth/dev-login` issues a JWT (via `jose`) for the seeded demo user —
-  no Google OAuth/Supabase, by design, so the MVP runs without external accounts. Real
-  Google OAuth 2.0 via Supabase Auth is still the documented production plan
-  (`CLAUDE.md`); this is explicitly a stand-in, flagged with a `// SAFE:` comment in
-  `src/routes/auth.ts`.
+- **Auth**: real Google sign-in through Supabase Auth. Every request carries the Supabase access token,
+  which `src/middleware/authenticate.ts` verifies.
+- **Calls to the ML service** go through `src/lib/ml-client.ts`. In production `src/lib/ml-auth.ts` adds a
+  Google ID token, because the service is private; locally there is nothing to add.
 - **GraphQL** (`/graphql`, requires `Authorization: Bearer <token>`): `me`, `jobMatches`,
   `skillGaps`, `savedJobs`, `savedCourses` queries; `completeOnboarding`, `logInteraction`,
   `saveJob`, `unsaveJob`, `updateSavedJobStatus`, `setSavedJobInterviewDate`,
@@ -198,9 +185,8 @@ simultaneously — a second layer of protection against the same problem.
   the extension's overlay. Both sit behind `requireAuth`: the extension's service worker sends the
   signed-in user's Supabase access token as `Authorization: Bearer`. The user
   always comes from the verified token, never from the request body or query string.
-- **CORS**: permissive (`cors()`, no origin restriction) — a deliberate MVP simplification
-  for the web app and the extension. Flagged as needing lockdown before any real
-  deployment.
+- **CORS**: only the dashboard's origin (`WEB_URL`) is allowed. The extension's service worker is exempt
+  through its `host_permissions`, so no job site can call the API.
 
 ---
 
@@ -212,7 +198,7 @@ request via a `setContext` auth link. Match score display follows
 `.claude/rules/design.md`: always a %, always paired with a label, green/yellow/red at
 70%/40% thresholds (`packages/shared`'s `getMatchLabel`).
 
-Pages: `/dashboard` (job matches), `/skill-gaps`, `/applications` (Epic 8 — saved jobs
+Pages: `/dashboard` (job matches), `/skill-gaps`, `/applications` (saved jobs
 with status/tags/interview date, backed by the `savedJobs` query above), `/profile`.
 Profile's onboarding-derived fields (location, education, experience, certifications,
 projects, languages, preferences, resume filename) are real, migrated `UserProfile`
@@ -226,7 +212,8 @@ to prefill these fields via Gemini — see `RESUME_EXTRACTOR.md` for that flow.
 
 ## Browser extension (`apps/extension`)
 
-Manifest V3, vanilla JS, no build step. `src/overlay/overlay.js` renders the badge everywhere, in
+Manifest V3, vanilla JS. `apps/extension` runs as it is against localhost; `pnpm build:extension` makes the
+production copy for the Chrome Web Store. `src/overlay/overlay.js` renders the badge everywhere, in
 a closed shadow root so the page can't read the score.
 
 - **Angkop's own listing pages**: `src/content/content.js` watches the URL for
@@ -313,16 +300,12 @@ Browser (dashboard)
 
 ## Known simplifications (intentional, not oversights)
 
-- Dev-only auth instead of Google OAuth/Supabase
 - ML service has no direct DB/Redis access (stateless, Express-mediated)
 - Skill-gap uses per-skill cosine similarity instead of literal embedding-dimension
   subtraction
-- Epic 8 (saved jobs/status/tags/interview date/saved courses) is drafted — schema,
-  GraphQL, resolvers, and the `/applications` page all exist — but the Prisma migration
-  hasn't been run yet, and only the dashboard's Save button is wired to it; the browser
-  extension's Save still only logs an `Interaction`, not a `SavedJob`
 - Gemini cover letters are drafted for the user to copy or download (see `COVER_LETTER.md`);
   Angkop doesn't send email
-- Permissive CORS
+- NCF has no effect on real users until a retrained model passes its quality check: the first model
+  only knows demo users and jobs
 
 All flagged inline in code comments at the relevant file, not just here.

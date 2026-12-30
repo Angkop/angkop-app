@@ -31,7 +31,7 @@ export class MlServiceError extends Error {
   }
 }
 
-// Without a deadline, a hung ML service (the deployed one is reached through a tunnel) holds every
+// Without a deadline, a hung ML service holds every
 // request that needs it open until the platform gives up. The ML service's own Gemini calls time
 // out at 30s (insight) and 45s (resume parser) and may retry once on a fallback model, so the
 // Gemini-backed routes get room for both attempts; everything else is plain math.

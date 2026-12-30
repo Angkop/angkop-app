@@ -126,8 +126,8 @@ def recommend_batch(request: RecommendBatchRequest) -> RecommendBatchResponse:
 
 # Only the collaborative half of the score. The server already holds every job's embedding in
 # memory and computes the semantic score itself, so it sends job ids here (a few kB) instead of
-# every job's 384 numbers (about 17 MB for the whole catalog) - which matters most when this
-# service is reached through a tunnel. Only the jobs the model knows come back.
+# every job's 384 numbers (about 17 MB for the whole catalog) - which matters
+# because this service runs in another region. Only the jobs the model knows come back.
 @router.post("/collaborative/batch", response_model=CollaborativeBatchResponse)
 def collaborative_batch(request: CollaborativeBatchRequest) -> CollaborativeBatchResponse:
     return CollaborativeBatchResponse(
