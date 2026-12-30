@@ -1,4 +1,5 @@
 import type { Course, EmbedRequest, EmbedResponse } from '@angkop/shared'
+import { loadEmbeddingBatches } from './embedding-batches'
 import { rankBySimilarity, toEmbeddedItems, type EmbeddedItem } from './embedding-match'
 import { embed } from './ml-client'
 import { prisma } from './prisma'
@@ -20,7 +21,7 @@ type CourseRow = {
   url: string
   thumbnail: string | null
   description: string | null
-  embedding: number[]
+  embedding: ArrayLike<number>
 }
 
 // free-programming-books only lists links to courses hosted elsewhere, so its courses are shown
@@ -110,10 +111,14 @@ export function createCourseMatcher({
 
 export const matchCoursesForSkills = createCourseMatcher({
   loadCourses: () =>
-    prisma.course.findMany({
-      where: { deleted: false },
-      select: { title: true, provider: true, url: true, thumbnail: true, description: true, embedding: true }
-    }),
+    loadEmbeddingBatches((afterId: number | null, size) =>
+      prisma.course.findMany({
+        where: { deleted: false, ...(afterId === null ? {} : { id: { gt: afterId } }) },
+        select: { id: true, title: true, provider: true, url: true, thumbnail: true, description: true, embedding: true },
+        orderBy: { id: 'asc' },
+        take: size
+      })
+    ),
   embedText: embed,
   ttlMs: COURSE_EMBEDDINGS_TTL_MS
 })

@@ -1,6 +1,7 @@
 import { EMBEDDING_DIMENSIONS } from '@angkop/shared'
 import { prisma } from './prisma'
 import { vectorNorm } from './cosine'
+import { loadEmbeddingBatches } from './embedding-batches'
 import { createTtlCache } from './ttl-cache'
 
 export type JobEmbedding = {
@@ -8,7 +9,7 @@ export type JobEmbedding = {
   norm: number
 }
 
-type EmbeddingRow = { id: string; embedding: number[] }
+type EmbeddingRow = { id: string; embedding: ArrayLike<number> }
 
 // Embeddings only change when the nightly ingest re-embeds a listing, so one copy is reused for
 // this long. Jobs ingested after the last load are fetched on demand (see below), so a new
@@ -93,7 +94,14 @@ export function createJobEmbeddingStore({
 
 export const getJobEmbeddings = createJobEmbeddingStore({
   loadAll: () =>
-    prisma.job.findMany({ where: { deleted: false }, select: { id: true, embedding: true } }),
+    loadEmbeddingBatches((afterId: string | null, size) =>
+      prisma.job.findMany({
+        where: { deleted: false, ...(afterId === null ? {} : { id: { gt: afterId } }) },
+        select: { id: true, embedding: true },
+        orderBy: { id: 'asc' },
+        take: size
+      })
+    ),
   loadSome: (jobIds) =>
     prisma.job.findMany({ where: { id: { in: jobIds }, deleted: false }, select: { id: true, embedding: true } }),
   ttlMs: JOB_EMBEDDINGS_TTL_MS

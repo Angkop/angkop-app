@@ -14,7 +14,7 @@ export type RankedItem<T> = {
 
 // Turns stored rows into vectors measured once. Rows whose embedding is missing or the wrong
 // length (not embedded yet) are left out rather than failing every comparison.
-export function toEmbeddedItems<T>(rows: { embedding: number[]; item: T }[]): EmbeddedItem<T>[] {
+export function toEmbeddedItems<T>(rows: { embedding: ArrayLike<number>; item: T }[]): EmbeddedItem<T>[] {
   const items: EmbeddedItem<T>[] = []
   for (const row of rows) {
     if (row.embedding.length !== EMBEDDING_DIMENSIONS) continue

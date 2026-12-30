@@ -57,7 +57,7 @@ Redis has exactly one job: caching computed match scores, per the thesis's docum
   them back with `HSET`. The hash expires 24h after its first write (`EXPIRE ... NX`).
 - `computeMissing()` (`scoreJobs` in `lib/score-job.ts`) computes the semantic score
   in Node: every live job's embedding is held in this process's memory (`lib/job-embeddings.ts`,
-  doubles, reloaded every 10 minutes, preloaded at boot, newly ingested jobs fetched on demand),
+  doubles, read 250 at a time to stay inside the host's 512 MB, reloaded every 10 minutes, preloaded at boot, newly ingested jobs fetched on demand),
   and `lib/cosine.ts` does the same cosine-and-clamp as the ML service. The ML service is asked
   only for the collaborative half, `POST /collaborative/batch`, with job ids (about 150 kB for
   the whole catalog) instead of every job's 384 numbers (about 17 MB). It answers with the scores
