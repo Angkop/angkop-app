@@ -1,4 +1,5 @@
 import type { ApplicationDraft, ApplicationDraftContent } from '@angkop/shared'
+import { logger } from '../../lib/logger'
 import { prisma } from '../../lib/prisma'
 import { applicationDraft as requestApplicationDraft } from '../../lib/ml-client'
 import { SAVED_JOB_JOB_SELECT } from './constants'
@@ -69,7 +70,11 @@ async function generateDraft(userId: string, jobId: string): Promise<Application
       userName: user.name,
       userSkillsText: profile?.skillsText ?? ''
     })
-  )
+  ).catch((error: unknown) => {
+    // The ML service's own error names internal routes and status codes, so it stays in the log.
+    logger.error({ error, userId, jobId }, 'Cover letter draft failed')
+    throw new Error('Cover letters are not available right now. Try again later.')
+  })
 
   // A new draft replaces the old one. subject and emailBody are required columns left over from
   // when Angkop also drafted an email; nothing reads them.
