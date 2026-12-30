@@ -6,7 +6,8 @@ This is the simple version of `ALGORITHM.md`. No scary words, just the idea.
 
 ## 1. The big idea
 
-Imagine you have **two friends** helping you find a job:
+Imagine you have **two friends** helping you find a job (and a third with a checklist, who we meet in
+section 5):
 
 - **Friend A reads words.** They read your profile and the job post, and say
   "hey, these sound like they're about the same thing!"
@@ -74,8 +75,10 @@ Friend B learned all this by watching lots of past examples, kind of like
 practicing a guessing game many, many times before the big day.
 
 **But what if you're brand new?** Friend B doesn't know you yet! So instead
-of guessing wildly, Friend B politely says "I'm not sure yet," which Angkop
-turns into a safe, neutral middle score (0.5) instead of making something up.
+of guessing, Friend B stays quiet, and Angkop listens to Friend A alone.
+
+Friend B only learns when the model is retrained, and right now Friend B only
+knows pretend users. So for real users, Friend B is still quiet.
 
 ---
 
@@ -84,8 +87,8 @@ turns into a safe, neutral middle score (0.5) instead of making something up.
 Here's the clever part: Angkop doesn't trust both friends equally all the
 time.
 
-- If you're **brand new**, Angkop mostly trusts **Friend A** (the one who
-  reads words), because Friend B barely knows you yet.
+- If you're **brand new**, Angkop only listens to **Friend A** (the one who
+  reads words), because Friend B doesn't know you yet.
 - The **more things you do** on Angkop (view, save, apply...), the **more
   Angkop starts trusting Friend B**, because Friend B is learning your taste.
 
@@ -93,11 +96,15 @@ Like training wheels on a bike — you lean on them a lot at first, and less
 and less as you get better.
 
 ```
-Brand new user:        90% Friend A,  10% Friend B
-A little experience:    80% Friend A,  20% Friend B
-More experience:        65% Friend A,  35% Friend B
-Lots of experience:     40% Friend A,  60% Friend B  (this is the max)
+Friend B doesn't know you: 100% Friend A
+2 things done:              80% Friend A,  20% Friend B
+5 things done:              65% Friend A,  35% Friend B
+10 or more:                 40% Friend A,  60% Friend B  (this is the max)
 ```
+
+Then **Friend C** checks your wish list: location, work setup, job type, salary
+and level. Friend C's answer is 20% of the final score, and the mix above is the
+other 80%. If there is nothing to compare, Friend C stays quiet too.
 
 Whatever mix comes out, that's your **match score** — shown as a percent
 with a color:
@@ -144,10 +151,10 @@ friendly narrator.
 3. **Friend B** remembers people like you → collaborative score (or "not sure
    yet" if you're new).
 4. Angkop **mixes** both answers, trusting Friend B more the more you've used
-   the app → your match score (shown as a %).
+   the app, then adds Friend C's checklist → your match score (shown as a %).
 5. Separately, Angkop checks which skills from the job you don't have yet,
    and suggests courses to learn them.
 6. A friendly AI helper writes it all up in plain, kind words.
 
-That's it — two friends, a map of dots, a mixing bowl, and a friendly
+That's it — three friends, a map of dots, a mixing bowl, and a friendly
 narrator at the end.
