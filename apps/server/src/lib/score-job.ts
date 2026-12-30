@@ -1,14 +1,11 @@
-import { EMBEDDING_DIMENSIONS, blendHybridScore, type BlendedScore, type PreferenceFit } from '@angkop/shared'
+import { blendHybridScore, type BlendedScore, type PreferenceFit } from '@angkop/shared'
 import { semanticScore, vectorNorm } from './cosine'
 import { getJobEmbeddings, type JobEmbedding } from './job-embeddings'
 import { collaborativeBatch } from './ml-client'
 import { computePreferenceFit, type JobFacts } from './preference-fit'
 import { prisma } from './prisma'
+import { profileVector } from './profile-vector'
 import { getOrSetMatchScoreComponents, type MatchScoreComponents } from './redis'
-
-// A user who hasn't completed onboarding yet has no UserProfile row (and therefore no stored
-// embedding), so they score against a neutral zero vector.
-const ZERO_EMBEDDING: number[] = new Array(EMBEDDING_DIMENSIONS).fill(0)
 
 export type ScorableJob = JobFacts & { id: string }
 
@@ -49,11 +46,11 @@ export async function scoreJobs(
       async (missingJobIds) => {
         const [embeddings, profile, collaborative] = await Promise.all([
           loadEmbeddings(missingJobIds),
-          prisma.userProfile.findFirst({ where: { userId, deleted: false }, select: { embedding: true } }),
+          prisma.userProfile.findFirst({ where: { userId, deleted: false }, select: { skillsText: true, embedding: true } }),
           collaborativeBatch({ userId, jobIds: missingJobIds })
         ])
 
-        const userVector = Float64Array.from(profile && profile.embedding.length > 0 ? profile.embedding : ZERO_EMBEDDING)
+        const userVector = profileVector(profile)
         const userNorm = vectorNorm(userVector)
         const trainedScores = new Map(Object.entries(collaborative.scores))
         const computed = new Map<string, MatchScoreComponents>()
