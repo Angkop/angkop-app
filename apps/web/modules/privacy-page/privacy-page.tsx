@@ -66,11 +66,15 @@ export function PrivacyPage() {
               yet, it is stored only when you save it.
             </li>
             <li>
-              <strong>Your Angkop sign-in token,</strong> so scores are yours. The extension keeps it in memory, and it
-              is cleared when you sign out or close the browser.
+              <strong>Your Angkop sign-in token,</strong> so scores are yours. It contains your name and email address.
+              The extension sends it only to Angkop and keeps it in memory, and it is cleared when you sign out or close
+              the browser.
             </li>
           </List>
-          <p>It does not collect your browsing history or run on any other site.</p>
+          <p>
+            This means Angkop has a record of the job pages you open on those sites while signed in. The extension does
+            not run on any other site, so it does not see the rest of your browsing.
+          </p>
           <p>
             The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy,
             including the Limited Use requirements.
