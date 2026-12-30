@@ -15,8 +15,10 @@ import type {
   SkillGapRequest,
   SkillMatchResponse
 } from '@angkop/shared'
+import { createMlAuth } from './ml-auth'
 
 const ML_SERVICE_URL = process.env.ML_SERVICE_URL ?? 'http://localhost:8000'
+const getAuthHeaders = createMlAuth(process.env.ML_SERVICE_CREDENTIALS, ML_SERVICE_URL)
 
 // Carries the HTTP status so callers (like the resume route's retry/circuit-breaker
 // logic) can tell a transient 429/5xx apart from a permanent 400 without re-parsing text.
@@ -41,11 +43,12 @@ export async function postJson<TResponse>(
   body: unknown,
   timeoutMs = ML_REQUEST_TIMEOUT_MS
 ): Promise<TResponse> {
+  const authHeaders = await getAuthHeaders()
   let response: Response
   try {
     response = await fetch(`${ML_SERVICE_URL}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs)
     })
