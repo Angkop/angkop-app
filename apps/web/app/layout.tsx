@@ -4,6 +4,7 @@ import { AppApolloProvider } from '@/providers/apollo-provider'
 import { AuthSyncProvider } from '@/providers/auth-sync-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/constants/site'
 import './globals.css'
 
 const inter = Inter({
@@ -12,8 +13,12 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'Angkop',
-  description: 'Hybrid semantic job matching for Filipino job seekers'
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  // No title or description here: each page's own are used for its link preview.
+  openGraph: { type: 'website', siteName: SITE_NAME, locale: 'en_PH' },
+  twitter: { card: 'summary_large_image' }
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
