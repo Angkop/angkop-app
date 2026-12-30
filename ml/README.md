@@ -20,7 +20,6 @@ cd ml
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python scripts/train_ncf.py   # trains the small NCF model on seed/interactions.json
 uvicorn app.main:app --reload --reload-dir app --port 8000
 ```
 
@@ -36,7 +35,8 @@ Confirm it's up at `http://localhost:8000/docs`.
 - `/recommend`'s collaborative score is `null`, with a weight of 0, for any user/job pair the NCF
   model wasn't trained on (`ml/weights/` missing, or an unseen id): the semantic score then stands
   alone. Preference fit is added by the server, not here.
-- `scripts/train_ncf.py` needs `seed/users.json` and `seed/interactions.json`, which are not in the repo.
+- `scripts/train_ncf.py` trains the NCF model on what `pnpm ncf:export` writes, and
+  `.github/workflows/retrain-ncf.yml` runs both. Tests: `python -m unittest discover tests`.
 - `/skill-gap` compares each required skill's own embedding against the user's declared
   skill embeddings (see the comment in `app/routers/skill_gap.py` for why, instead of
   literal dimension-subtraction on the raw 384-dim vectors).

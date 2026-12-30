@@ -181,10 +181,11 @@ job_id  ──┴──> [MLP item embedding (dim=8)] ──┘          │
   dismiss = -2`, normalized into a [0, 1] label via `(weight + 2) / 7`.
 - **Negative sampling**: for every observed (user, job) interaction, one random
   unobserved (user, job) pair is sampled as a negative example (label 0).
+- One example per user and job: the strongest signal, or the dismissal if that came last.
+- Only jobs somebody acted on are in the model.
 - Trained for 300 epochs with Adam (lr=0.01) and binary cross-entropy loss.
-- Trained **offline** (per the thesis design — intended for Google Colab), then the
-  resulting weights (`weights/ncf.pt`) and id mappings (`weights/id_mappings.json`) are
-  loaded by the FastAPI service at startup.
+- Trained **offline**, by a GitHub Actions workflow, and published only after a leave-one-out check
+  (NDCG@10 and hit rate@10 against semantic matching alone). See `ARCHITECTURE.md`.
 
 ### Cold start
 

@@ -132,11 +132,19 @@ scored on meaning alone. See `ALGORITHM.md` §5 for preference fit.
 ### The NCF model (`app/models/ncf.py`, `scripts/train_ncf.py`)
 
 A small, genuinely-trained NeuMF (GMF + MLP, per He et al. 2017) — embedding dim 8, MLP
-`[16, 8]`. `scripts/train_ncf.py` trains it on `seed/interactions.json` (positive
-interactions + random negative sampling, ~300 epochs, seconds on CPU) and writes
-`ml/weights/ncf.pt` + `ml/weights/id_mappings.json` (which user/job ids the model knows).
-This mirrors the thesis's documented workflow — "trained offline, weights deployed to
-FastAPI" — just with a tiny local training script standing in for Google Colab.
+`[16, 8]`. `.github/workflows/retrain-ncf.yml` retrains it offline from users' real activity:
+
+1. `pnpm ncf:export` writes the interactions and semantic scores to a temporary file (ids only).
+2. `ml/scripts/train_ncf.py` skips training when there is too little activity, and otherwise tests the
+   model: each user's latest saved job is hidden and ranked among 99 others with the production blend.
+   It is published only if that clearly beats semantic matching alone, and beats using another
+   user's NCF scores (so a model that only learned what is popular is rejected).
+3. `pnpm ncf:publish` uploads it to the `ml-weights` bucket as `versions/<version>/`, points
+   `current.json` at it, waits for the ML service to load it (it checks every 5 minutes, during a
+   request) and clears the cached match scores.
+
+The weekly schedule is off until the repository variable `NCF_RETRAIN_ENABLED` is `true`. The repository
+is public, so its logs hold counts only and the exported activity is never kept.
 
 ### Skill-gap detection — a deliberate deviation from the literal pseudocode
 

@@ -1,0 +1,66 @@
+name: Retrain NCF
+
+# Trains the collaborative model on users' activity and publishes it only if it ranks jobs better than
+# semantic matching alone (ml/scripts/train_ncf.py). The weekly run is OFF until the repository
+# variable NCF_RETRAIN_ENABLED is "true"; the Run workflow button always works.
+#
+# The repository is public, and so are these logs: print counts only, and never upload the exported
+# activity or the model as an artifact (its mapping lists user ids).
+on:
+  schedule:
+    # Mondays 3am PHT, after Sunday night's ingest.
+    - cron: '0 19 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Train and test only, publish nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retrain-ncf
+  cancel-in-progress: false
+
+jobs:
+  retrain:
+    if: github.event_name == 'workflow_dispatch' || vars.NCF_RETRAIN_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ml/requirements.txt
+      - run: pip install -r ml/requirements.txt
+
+      - name: Test the training code
+        working-directory: ml
+        run: python -m unittest discover tests
+      - name: Export activity
+        working-directory: apps/server
+        run: pnpm ncf:export "$RUNNER_TEMP/activity.json"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Train and check quality
+        working-directory: ml
+        run: python scripts/train_ncf.py --data "$RUNNER_TEMP/activity.json" --out "$RUNNER_TEMP/ncf"
+      - name: Publish if better
+        working-directory: apps/server
+        run: pnpm ncf:publish "$RUNNER_TEMP/ncf" "${{ github.run_id }}-${{ github.run_attempt }}"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}

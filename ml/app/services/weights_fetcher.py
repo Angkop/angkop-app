@@ -1,3 +1,5 @@
+import re
+import time
 from pathlib import Path
 
 import httpx
@@ -17,6 +19,48 @@ _REMOTE_OBJECTS = {
     NCF_WEIGHTS_PATH: "ncf.pt",
     NCF_ID_MAPPING_PATH: "id_mappings.json",
 }
+
+
+# The weekly retraining (.github/workflows/retrain-ncf.yml) uploads each model under its own version and
+# then points this file at it, so the weights and their mapping can never be from different runs.
+_CURRENT_VERSION_OBJECT = "current.json"
+_VERSION_PATTERN = re.compile(r"[0-9A-Za-z-]{1,64}")
+# Short, because a scoring request waits for it.
+_VERSION_TIMEOUT_SECONDS = 3
+_DOWNLOAD_TIMEOUT_SECONDS = 10
+
+
+def _get_object(name: str, timeout: float) -> httpx.Response:
+    return httpx.get(
+        f"{SUPABASE_URL}/storage/v1/object/{NCF_WEIGHTS_BUCKET}/{name}",
+        headers={"Authorization": f"Bearer {SUPABASE_SERVICE_KEY}"},
+        timeout=timeout,
+    )
+
+
+def fetch_published_version() -> str | None:
+    """The version of the model to use, or None when none was ever published."""
+    if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
+        return None
+    # The timestamp keeps a cached copy of the old pointer from being served.
+    response = _get_object(f"{_CURRENT_VERSION_OBJECT}?t={int(time.time())}", _VERSION_TIMEOUT_SECONDS)
+    # Storage answers 400, not 404, for an object that isn't there.
+    if response.status_code in (400, 404):
+        return None
+    response.raise_for_status()
+    version = str(response.json()["version"])
+    if not _VERSION_PATTERN.fullmatch(version):
+        raise ValueError("The published NCF version is malformed")
+    return version
+
+
+def fetch_published_model(version: str) -> tuple[bytes, bytes]:
+    """The weights and id mapping of one version."""
+    weights = _get_object(f"versions/{version}/ncf.pt", _DOWNLOAD_TIMEOUT_SECONDS)
+    mappings = _get_object(f"versions/{version}/id_mappings.json", _DOWNLOAD_TIMEOUT_SECONDS)
+    weights.raise_for_status()
+    mappings.raise_for_status()
+    return weights.content, mappings.content
 
 
 def fetch_ncf_weights() -> None:
