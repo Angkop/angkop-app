@@ -9,6 +9,7 @@ export const SAVED_JOB_DERIVED_FIELDS = [
   'savedJobCount',
   'savedJobsUpNext',
   'skillGaps',
+  'skillGap',
   'appliedJobCount',
   'journey',
   'interactionHistory'

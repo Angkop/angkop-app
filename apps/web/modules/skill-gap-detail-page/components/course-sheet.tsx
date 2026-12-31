@@ -8,9 +8,9 @@ import { Heading } from '@/components/common/typography'
 import { buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
+import { FamiliarityMeter } from '@/modules/skill-gaps-page/components/familiarity-meter'
 import type { SelectedCourse } from '../types'
 import { CourseThumbnail } from './course-thumbnail'
-import { FamiliarityMeter } from './familiarity-meter'
 
 function Reason({ icon: Icon, children }: { icon: typeof Target; children: ReactNode }) {
   return (
@@ -49,7 +49,7 @@ export function CourseSheet({
             </SheetHeader>
 
             <SheetBody className='space-y-6'>
-              <CourseThumbnail course={course} width={640} className='w-full rounded-lg' iconClassName='size-10' />
+              <CourseThumbnail course={course} width={640} className='w-full rounded-lg' />
 
               <p className='text-sm leading-relaxed text-foreground'>
                 {course.description || 'This catalog has no description for this course. Open it to see what it covers.'}
@@ -82,6 +82,7 @@ export function CourseSheet({
                     </Reason>
                   ) : null}
                   <Reason icon={Sparkles}>
+                    <p className='mb-1.5'>Your head start:</p>
                     <FamiliarityMeter gap={gap} />
                   </Reason>
                 </ul>
@@ -98,11 +99,11 @@ export function CourseSheet({
                           onClick={() => onSelectCourse(other)}
                           className='flex w-full cursor-pointer items-center gap-3 rounded-md p-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
                         >
-                          <CourseThumbnail course={other} width={96} className='w-16' iconClassName='size-4' />
                           <div className='min-w-0 flex-1'>
                             <p className='truncate text-sm text-foreground'>{other.title}</p>
                             <p className='truncate text-xs text-muted-foreground'>{other.provider}</p>
                           </div>
+                          <CourseThumbnail course={other} width={96} className='w-16' />
                         </button>
                       </li>
                     ))}

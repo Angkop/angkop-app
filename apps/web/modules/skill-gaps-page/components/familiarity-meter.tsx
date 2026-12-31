@@ -10,19 +10,16 @@ export function FamiliarityMeter({ gap }: { gap: Pick<SkillGap, 'confidence' | '
   const familiarity = familiarityOf(gap)
 
   return (
-    <div className='space-y-1.5'>
-      <p className='text-xs font-medium text-muted-foreground'>Head start</p>
-      <div className='flex items-center gap-2.5'>
-        <div className='flex gap-1' aria-hidden='true'>
-          {SEGMENTS.map((segment) => (
-            <span
-              key={segment}
-              className={cn('h-1.5 w-5 rounded-full', segment <= familiarity.level ? 'bg-primary' : 'bg-muted')}
-            />
-          ))}
-        </div>
-        <p className='truncate text-sm text-foreground'>{familiarity.label}</p>
+    <div className='flex items-center gap-2.5'>
+      <div className='flex shrink-0 gap-1' aria-hidden='true'>
+        {SEGMENTS.map((segment) => (
+          <span
+            key={segment}
+            className={cn('h-1.5 w-5 rounded-full', segment <= familiarity.level ? 'bg-primary' : 'bg-muted')}
+          />
+        ))}
       </div>
+      <p className='min-w-0 text-sm text-foreground'>{familiarity.label}</p>
     </div>
   )
 }

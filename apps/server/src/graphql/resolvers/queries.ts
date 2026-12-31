@@ -211,6 +211,11 @@ export const queryResolvers = {
     }
   },
 
+  skillGap: async (_parent: unknown, args: { skill: string }, context: GraphQLContext) => {
+    const report = await getSkillGapReport(context.userId)
+    return report.missingSkills.find((gap) => gap.skill === args.skill) ?? null
+  },
+
   // The stored AI explanations for these skills, for the ones still current. Never calls Gemini.
   skillGapExplanations: async (_parent: unknown, args: { skills: string[] }, context: GraphQLContext) => {
     return getStoredSkillGapExplanations(context.userId, args.skills.slice(0, MAX_SKILL_GAPS_PAGE_SIZE))

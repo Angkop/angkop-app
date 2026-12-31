@@ -70,9 +70,10 @@ export function useUrlFilters({ searchKey = 'q' }: { searchKey?: string } = {}) 
     updateParams(patch)
   }
 
-  function goToPage(nextPage: number) {
-    updateParams({ page: nextPage === 1 ? undefined : nextPage })
-  }
+  const goToPage = useCallback(
+    (nextPage: number) => updateParams({ page: nextPage === 1 ? undefined : nextPage }),
+    [updateParams]
+  )
 
   return {
     page,

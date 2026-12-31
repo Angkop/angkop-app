@@ -6,7 +6,7 @@ export default function Loading() {
     <div>
       <PageHeader
         title="Skill Gap Report"
-        description="The skills your saved jobs ask for that your profile doesn't list yet, ranked, with courses to learn each one."
+        description="Skills your saved jobs ask for that your profile doesn't list yet."
       />
       <SkillGapsSkeleton />
     </div>

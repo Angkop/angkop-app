@@ -387,6 +387,8 @@ export const typeDefs = `#graphql
     jobMatchExplanation(jobId: ID!): MatchExplanation
     # Sorted LEAST_FAMILIAR unless sortBy says otherwise. jobId keeps only the gaps that saved job needs.
     skillGaps(page: Int, pageSize: Int, sortBy: SkillGapSort, jobId: ID): SkillGapPage!
+    # One skill from the report, or null when it isn't a gap (any more).
+    skillGap(skill: String!): SkillGap
     # The stored explanations for these skills that still match the report. Never calls Gemini.
     skillGapExplanations(skills: [String!]!): [SkillGapExplanation!]!
     savedJobCount: Int!

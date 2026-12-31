@@ -113,6 +113,7 @@ export function evictProfileDerivedFields(cache: ApolloCache) {
   cache.evict({ fieldName: 'savedJob' })
   cache.evict({ fieldName: 'savedJobs' })
   cache.evict({ fieldName: 'skillGaps' })
+  cache.evict({ fieldName: 'skillGap' })
   cache.evict({ fieldName: 'skillGapExplanations' })
   cache.evict({ fieldName: 'journey' })
   cache.gc()

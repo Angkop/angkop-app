@@ -1,24 +1,13 @@
-import type { Course, SkillGap, SkillGapExplanation, SkillGapPage } from '@angkop/shared'
+import type { SkillGap, SkillGapPage } from '@angkop/shared'
+
+// A row in the report's list. Courses load on the skill's own page.
+export type SkillGapListItem = Omit<SkillGap, 'courses'>
 
 export type SkillGapsQueryResult = {
-  skillGaps: SkillGapPage
+  skillGaps: Omit<SkillGapPage, 'items'> & { items: SkillGapListItem[] }
   savedJobCount: number
 }
 
 export type SkillGapsProgressQueryResult = {
   journey: { skillGapsFlagged: number; skillGapsClosed: number }
-}
-
-// The course open in the side sheet, with the gap it was recommended for.
-export type SelectedCourse = {
-  gap: SkillGap
-  course: Course
-}
-
-export type SkillGapExplanationsQueryResult = {
-  skillGapExplanations: SkillGapExplanation[]
-}
-
-export type ExplainSkillGapMutationResult = {
-  explainSkillGap: SkillGapExplanation
 }
