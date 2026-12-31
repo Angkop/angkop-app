@@ -1,4 +1,5 @@
 import type { Course, EmbedRequest, EmbedResponse } from '@angkop/shared'
+import { youtubeThumbnail } from './course-thumbnail'
 import { loadEmbeddingBatches } from './embedding-batches'
 import { rankBySimilarity, toEmbeddedItems, type EmbeddedItem } from './embedding-match'
 import { embed } from './ml-client'
@@ -75,7 +76,7 @@ export function createCourseMatcher({
             title: row.title,
             provider: displayProvider(row.provider, row.url),
             url: row.url,
-            thumbnail: row.thumbnail,
+            thumbnail: row.thumbnail ?? youtubeThumbnail(row.url),
             description: row.description
           }
         }))

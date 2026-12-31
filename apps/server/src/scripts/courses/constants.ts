@@ -24,8 +24,11 @@ export const FREE_PROGRAMMING_BOOKS_SKIPPED_SECTIONS = ['0 - MOOC', 'Index']
 // OpenStax (Rice University): free, openly licensed textbooks for business, nursing, college
 // success, science, math and more. Public CMS API used by openstax.org itself.
 export const OPENSTAX_BOOKS_URL =
-  'https://openstax.org/apps/cms/api/v2/pages/?type=books.Book&fields=title,book_state,description,book_subjects&limit=500'
+  'https://openstax.org/apps/cms/api/v2/pages/?type=books.Book&fields=title,book_state,description,book_subjects,cover_url&limit=500'
 export const OPENSTAX_PROVIDER = 'OpenStax'
+// Hosts a stored thumbnail may come from. The web app has to allow each one (apps/web/next.config.ts).
+export const OPENSTAX_IMAGE_HOST = 'assets.openstax.org'
+export const MICROSOFT_LEARN_IMAGE_HOST = 'learn.microsoft.com'
 export const OPENSTAX_MIN_CATALOG_SIZE = 20
 
 // Open Textbook Library (University of Minnesota): ~2,000 open textbooks across every subject

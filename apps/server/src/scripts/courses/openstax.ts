@@ -1,5 +1,6 @@
+import { catalogThumbnail } from '../../lib/course-thumbnail'
 import { isRecord, stringOrNull } from '../ingest/sources/json'
-import { OPENSTAX_BOOKS_URL, OPENSTAX_PROVIDER } from './constants'
+import { OPENSTAX_BOOKS_URL, OPENSTAX_IMAGE_HOST, OPENSTAX_PROVIDER } from './constants'
 import { fetchCatalog } from './http'
 import { cleanCourseUrl, toPlainDescription } from './text'
 import type { CatalogCourse } from './types'
@@ -29,7 +30,7 @@ export function parseOpenStaxBooks(body: unknown): CatalogCourse[] {
       title: `${title} (free textbook)`,
       description: [subjectText, description].filter(Boolean).join('. ') || null,
       url,
-      thumbnail: null,
+      thumbnail: catalogThumbnail(stringOrNull(item.cover_url), OPENSTAX_IMAGE_HOST),
       sourceUpdatedAt: null
     })
   }

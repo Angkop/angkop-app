@@ -16,6 +16,7 @@ test('Microsoft Learn paths, courses and modules become courses with a clean htt
         title: 'Take your first steps with F#',
         summary: '<p>F# is <b>fun</b>.</p>',
         url: 'https://learn.microsoft.com/en-us/training/paths/fsharp/?WT.mc_id=api_CatalogApi',
+        icon_url: 'https://learn.microsoft.com/en-us/training/achievements/fsharp.svg',
         last_modified: '2026-10-28T17:12:00+00:00'
       },
       { uid: 'no-link', title: 'Missing url' },
@@ -32,6 +33,8 @@ test('Microsoft Learn paths, courses and modules become courses with a clean htt
       ['module.azure-ml', 'https://learn.microsoft.com/en-us/training/modules/azure-ml/', null]
     ]
   )
+  assert.equal(courses[0].thumbnail, 'https://learn.microsoft.com/en-us/training/achievements/fsharp.svg')
+  assert.equal(courses[1].thumbnail, null)
 })
 
 test('free-programming-books entries keep their topic headings and skip the platform list', () => {
@@ -68,6 +71,7 @@ test('OpenStax keeps live English books with their subjects', () => {
         book_state: 'live',
         description: '<p>Covers accounting.</p>',
         book_subjects: [{ subject_name: 'Business' }],
+        cover_url: 'https://assets.openstax.org/accounting.svg',
         meta: { locale: 'en', html_url: 'https://openstax.org/details/books/principles-financial-accounting' }
       },
       { id: 2, title: 'Retired', book_state: 'retired', meta: { locale: 'en', html_url: 'https://openstax.org/x' } },
@@ -77,6 +81,7 @@ test('OpenStax keeps live English books with their subjects', () => {
   assert.equal(courses.length, 1)
   assert.equal(courses[0].title, 'Principles of Accounting (free textbook)')
   assert.equal(courses[0].description, 'Business. Covers accounting.')
+  assert.equal(courses[0].thumbnail, 'https://assets.openstax.org/accounting.svg')
 })
 
 test('Open Textbook Library pages give English books and the page count', () => {

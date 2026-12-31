@@ -275,6 +275,7 @@ export class IngestCoursesService {
         title: true,
         description: true,
         url: true,
+        thumbnail: true,
         sourceUpdatedAt: true,
         deleted: true,
         embedding: true
@@ -308,6 +309,7 @@ export class IngestCoursesService {
         needsEmbedding ||
         previous.deleted ||
         previous.url !== course.url ||
+        previous.thumbnail !== course.thumbnail ||
         previous.sourceUpdatedAt !== course.sourceUpdatedAt
       if (!changed) {
         unchanged.push(course.externalId)

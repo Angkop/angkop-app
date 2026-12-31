@@ -17,7 +17,7 @@
     "ncf:export": "tsx src/scripts/ncf/export-activity.ts",
     "ncf:publish": "tsx src/scripts/ncf/publish-model.ts",
     "wipe:jobs": "tsx src/scripts/wipe-jobs.ts",
-    "test": "tsx --test src/scripts/ingest/ingest.test.ts src/scripts/ingest/ats.test.ts src/scripts/ingest/write-listing.test.ts src/lib/match-blend.test.ts src/lib/preference-fit.test.ts src/lib/skill-detection.test.ts src/lib/ml-client.test.ts src/lib/ml-auth.test.ts src/lib/ttl-cache.test.ts src/lib/ai-quota.test.ts src/lib/skill-search.test.ts src/lib/cosine.test.ts src/lib/profile-vector.test.ts src/lib/cosmetic-edit.test.ts src/lib/job-embeddings.test.ts src/lib/course-match.test.ts src/lib/embedding-batches.test.ts src/lib/external-job-url.test.ts src/lib/external-posting.test.ts src/scripts/courses/catalog-parsers.test.ts"
+    "test": "tsx --test src/scripts/ingest/ingest.test.ts src/scripts/ingest/ats.test.ts src/scripts/ingest/write-listing.test.ts src/lib/match-blend.test.ts src/lib/preference-fit.test.ts src/lib/skill-detection.test.ts src/lib/ml-client.test.ts src/lib/ml-auth.test.ts src/lib/ttl-cache.test.ts src/lib/ai-quota.test.ts src/lib/skill-search.test.ts src/lib/cosine.test.ts src/lib/profile-vector.test.ts src/lib/cosmetic-edit.test.ts src/lib/job-embeddings.test.ts src/lib/course-match.test.ts src/lib/course-thumbnail.test.ts src/lib/embedding-batches.test.ts src/lib/external-job-url.test.ts src/lib/external-posting.test.ts src/scripts/courses/catalog-parsers.test.ts"
   },
   "dependencies": {
     "@angkop/shared": "workspace:*",

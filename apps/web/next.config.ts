@@ -26,7 +26,7 @@ const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${IS_DEV ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.ytimg.com",
+  "img-src 'self' data: blob: https://i.ytimg.com https://learn.microsoft.com https://assets.openstax.org",
   "font-src 'self' data:",
   `connect-src 'self' ${API_ORIGIN} ${SUPABASE_ORIGIN}${IS_DEV ? ' ws:' : ''}`,
   "worker-src 'self' blob:",
@@ -46,9 +46,13 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   images: {
-    // YouTube thumbnail CDN — course detail dialogs show thumbnails for courses the
-    // YouTube Data API fallback surfaces (see ml/app/data/course_index.py).
-    remotePatterns: [{ protocol: 'https', hostname: 'i.ytimg.com' }]
+    // Where course thumbnails come from: YouTube, Microsoft Learn and OpenStax. The last two are
+    // mostly SVGs, which next/image loads straight from the host, so img-src above lists them too.
+    remotePatterns: [
+      { protocol: 'https', hostname: 'i.ytimg.com' },
+      { protocol: 'https', hostname: 'learn.microsoft.com' },
+      { protocol: 'https', hostname: 'assets.openstax.org' }
+    ]
   },
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }]
