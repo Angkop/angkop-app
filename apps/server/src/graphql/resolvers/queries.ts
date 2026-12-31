@@ -1,5 +1,6 @@
 import { APPLICATION_STATUS_ORDER, MATCH_SCORE_THRESHOLDS } from '@angkop/shared'
 import type { Prisma } from '@prisma/client'
+import { getAiUsage } from '../../lib/ai-use'
 import { prisma } from '../../lib/prisma'
 import type {
   ApplicationStatus,
@@ -214,6 +215,8 @@ export const queryResolvers = {
   skillGapExplanations: async (_parent: unknown, args: { skills: string[] }, context: GraphQLContext) => {
     return getStoredSkillGapExplanations(context.userId, args.skills.slice(0, MAX_SKILL_GAPS_PAGE_SIZE))
   },
+
+  aiUsage: (_parent: unknown, _args: unknown, context: GraphQLContext) => getAiUsage(context.userId),
 
   savedJobCount: async (_parent: unknown, _args: unknown, context: GraphQLContext) => {
     return prisma.savedJob.count({

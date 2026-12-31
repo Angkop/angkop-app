@@ -43,12 +43,14 @@ Express (apps/server/src/routes/resume.ts)
        HIT  -> return cached result immediately, zero Gemini calls,
                X-Resume-Parse-Source: cache
        MISS -> continue
-  6. checkQuota(userId) - circuit breaker, then per-user cooldown/daily/
-     weekly, then global daily cap (see Quota layer below)
-       BLOCKED -> 429 or 503, no Gemini call, nothing recorded against the
-                  user's own quota (a blocked request never consumed it)
+  6. checkQuota(userId) - circuit breaker, then per-user cooldown,
+     then global daily cap (see Quota layer below)
+       BLOCKED -> 429 or 503, no Gemini call, nothing counted
   7. extractContactFields() - regex email/phone/LinkedIn/GitHub locally
-  8. recordUserParse(userId) - now committed to an actual Gemini call
+  8. withAiUse(userId) - takes one of the user's daily AI uses, shared with
+     the other AI features (429 when none are left, given back if the call
+     fails), then recordParse(userId) starts the cooldown and counts the
+     parse toward the global cap
   9. callMlWithRetry() -> FastAPI, up to 2 retries (backoff + jitter) on
      429/5xx
        |
@@ -81,7 +83,8 @@ actually persist anything.
 
 ## Quota layer (Redis-backed, no DB involved)
 
-Everything lives in `apps/server/src/lib/resume-quota.ts`, using the same
+The daily AI allowance lives in `apps/server/src/lib/ai-quota.ts` and the rest
+in `apps/server/src/lib/resume-quota.ts`, using the same
 `ioredis` client already wired up in `lib/redis.ts` for match-score caching —
 no Prisma schema changes were needed for any of this.
 
@@ -89,18 +92,17 @@ no Prisma schema changes were needed for any of this.
 |---|---|---|
 | `resume:cache:<userId>:<hash>` | cached parse result | `RESUME_CACHE_TTL_DAYS` |
 | `resume:cooldown:<userId>` | blocks back-to-back uploads | `RESUME_USER_COOLDOWN_SECONDS` |
-| `resume:daily:<userId>:<Pacific date>` | per-user daily new-parse count | ~26h |
-| `resume:weekly:<userId>:<week bucket>` | per-user weekly new-parse count | ~8 days |
+| `ai-uses:<userId>:<Pacific date>` | per-user daily AI uses, all features together | ~26h |
 | `resume:global-daily:<Pacific date>` | global daily new-parse count | ~26h |
 | `resume:breaker:fail-count` | consecutive Gemini failures | 10 min of quiet |
 | `resume:breaker:open-until` | circuit breaker pause | `RESUME_BREAKER_PAUSE_MINUTES` |
 
-The daily counter uses the Pacific calendar date because that's when Gemini's
-free-tier quota resets. The weekly counter is a coarse 7-day bucket, not a
-true ISO week — good enough for a soft cap.
+The daily counters use the Pacific calendar date because that's when Gemini's
+free-tier quota resets. Accounts listed in `AI_UNLIMITED_EMAILS` skip the
+per-user daily limit.
 
 Only a request that actually reaches step 9 above (a real Gemini call) counts
-against a user's daily/weekly allowance — a cache hit or a request blocked
+against a user's daily allowance — a cache hit or a request blocked
 earlier costs nothing.
 
 ---
@@ -129,9 +131,9 @@ automated test suite (`apps/server` has no test runner configured yet).
 All in `apps/server/.env` / `.env.example` (none secret):
 
 ```
+AI_USES_PER_USER_PER_DAY=3
+AI_UNLIMITED_EMAILS=
 RESUME_GLOBAL_DAILY_SOFT_CAP=800
-RESUME_MAX_NEW_PARSES_PER_USER_PER_DAY=10
-RESUME_MAX_NEW_PARSES_PER_USER_PER_WEEK=30
 RESUME_USER_COOLDOWN_SECONDS=30
 RESUME_BREAKER_PAUSE_MINUTES=5
 RESUME_CACHE_TTL_DAYS=90

@@ -371,8 +371,16 @@ export const typeDefs = `#graphql
     profile: UserProfile
   }
 
+  type AiUsage {
+    limit: Int!
+    remaining: Int!
+    resetsAt: String!
+  }
+
   type Query {
     me: Me!
+    # The user's AI uses left today, or null for an account with no daily limit.
+    aiUsage: AiUsage
     jobMatches(page: Int, pageSize: Int, search: String, skill: String): JobMatchPage!
     jobMatchBreakdown(jobId: ID!): JobMatchBreakdown!
     # The stored explanation, or null. Never calls Gemini.

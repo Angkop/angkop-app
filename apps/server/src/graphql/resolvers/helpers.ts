@@ -5,6 +5,7 @@ import {
   type MatchExplanation,
   type SkillLevel
 } from '@angkop/shared'
+import { withAiUse } from '../../lib/ai-use'
 import { prisma } from '../../lib/prisma'
 import { getJobCatalog } from '../../lib/job-catalog'
 import { JOB_FACTS_SELECT } from '../../lib/preference-fit'
@@ -364,7 +365,7 @@ async function generateMatchExplanation(userId: string, jobId: string): Promise<
     return existing
   }
 
-  const insight = await withMlRetry(() => requestMatchInsight({
+  const insight = await withAiUse(userId, () => withMlRetry(() => requestMatchInsight({
     jobTitle: job.title,
     jobCompany: job.company,
     jobDescription: job.description,
@@ -376,7 +377,7 @@ async function generateMatchExplanation(userId: string, jobId: string): Promise<
     collaborativeScore: breakdown.collaborativeScore,
     preferenceScore: breakdown.preferenceFit?.score ?? null,
     hybridScore: breakdown.hybridScore
-  }))
+  })))
   const text = {
     skillsReason: insight.skillsReason,
     activityReason: insight.activityReason,

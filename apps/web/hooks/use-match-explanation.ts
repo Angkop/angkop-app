@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from '@apollo/client/react'
 import { toast } from 'sonner'
+import { useAiUsageToast } from '@/hooks/use-ai-usage-toast'
 import {
   EXPLAIN_JOB_MATCH_MUTATION,
   JOB_MATCH_EXPLANATION_QUERY,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/job-match-insight'
 
 export function useMatchExplanation(jobId: string, { skip = false }: { skip?: boolean } = {}) {
+  const showAiUsage = useAiUsageToast()
   const stored = useQuery<JobMatchExplanationQueryResult>(JOB_MATCH_EXPLANATION_QUERY, {
     variables: { jobId },
     skip
@@ -31,6 +33,7 @@ export function useMatchExplanation(jobId: string, { skip = false }: { skip?: bo
   async function generate() {
     try {
       await explainJobMatch({ variables: { jobId } })
+      void showAiUsage()
     } catch (caught) {
       toast.error('Could not explain this match', {
         description: caught instanceof Error ? caught.message : undefined

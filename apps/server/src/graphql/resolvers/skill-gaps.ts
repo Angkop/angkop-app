@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Course, SkillGap, SkillGapExplanation, SkillGapJob, SkillGapResponse } from '@angkop/shared'
+import { withAiUse } from '../../lib/ai-use'
 import { prisma } from '../../lib/prisma'
 import { skillGap as skillGapRequest, skillGapInsight as requestSkillGapInsight } from '../../lib/ml-client'
 import { getOrSetSkillGaps } from '../../lib/redis'
@@ -153,14 +154,16 @@ async function generateSkillGapExplanation(userId: string, skill: string): Promi
   // Still written for the gap on screen, so there is nothing to pay Gemini for.
   if (existing && existing.inputKey === inputKey) return toExplanation(existing)
 
-  const insight = await withMlRetry(() =>
-    requestSkillGapInsight({
-      skill: gap.skill,
-      closestUserSkill: gap.closestUserSkill,
-      jobs: gap.jobs.map((job) => ({ title: job.title, company: job.company })),
-      courses: gap.courses.slice(0, INSIGHT_COURSE_COUNT).map((course) => ({ title: course.title, provider: course.provider })),
-      userSkillsText: profile?.skillsText ?? ''
-    })
+  const insight = await withAiUse(userId, () =>
+    withMlRetry(() =>
+      requestSkillGapInsight({
+        skill: gap.skill,
+        closestUserSkill: gap.closestUserSkill,
+        jobs: gap.jobs.map((job) => ({ title: job.title, company: job.company })),
+        courses: gap.courses.slice(0, INSIGHT_COURSE_COUNT).map((course) => ({ title: course.title, provider: course.provider })),
+        userSkillsText: profile?.skillsText ?? ''
+      })
+    )
   )
   const text = { whyItMatters: insight.whyItMatters, headStart: insight.headStart, firstStep: insight.firstStep }
 

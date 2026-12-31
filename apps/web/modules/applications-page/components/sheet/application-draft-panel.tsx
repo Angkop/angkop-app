@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAiUsageToast } from '@/hooks/use-ai-usage-toast'
 import { downloadTextFile, draftFileName } from '../../lib/draft-file'
 import { draftFormSchema, type DraftFormValues } from '../../lib/draft-schema'
 import {
@@ -58,6 +59,7 @@ function DraftForm({
   onDirtyChange: (isDirty: boolean) => void
 }) {
   const apolloClient = useApolloClient()
+  const showAiUsage = useAiUsageToast()
   const [confirmRegenerateOpen, setConfirmRegenerateOpen] = useState(false)
 
   const form = useForm<DraftFormValues>({
@@ -112,6 +114,7 @@ function DraftForm({
       }
       setConfirmRegenerateOpen(false)
       toast.success('New draft written. Review it before using it.')
+      void showAiUsage()
     } catch (error) {
       toast.error('Could not write a new draft', { description: errorDescription(error) })
     }
@@ -204,6 +207,7 @@ export function ApplicationDraftPanel({
   onDirtyChange: (isDirty: boolean) => void
 }) {
   const apolloClient = useApolloClient()
+  const showAiUsage = useAiUsageToast()
   const jobId = savedJob.job.id
   const draftQuery = useQuery<ApplicationDraftQueryResult>(APPLICATION_DRAFT_QUERY, {
     variables: { jobId },
@@ -221,6 +225,7 @@ export function ApplicationDraftPanel({
         apolloClient.writeQuery({ query: APPLICATION_DRAFT_QUERY, variables: { jobId }, data: { applicationDraft: next } })
       }
       toast.success('Draft written. Review it before using it.')
+      void showAiUsage()
     } catch (error) {
       toast.error('Could not write a draft', { description: errorDescription(error) })
     }

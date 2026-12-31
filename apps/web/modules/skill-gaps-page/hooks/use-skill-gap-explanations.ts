@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery } from '@apollo/client/react'
 import { toast } from 'sonner'
 import type { SkillGapExplanation } from '@angkop/shared'
+import { useAiUsageToast } from '@/hooks/use-ai-usage-toast'
 import { EXPLAIN_SKILL_GAP_MUTATION, SKILL_GAP_EXPLANATIONS_QUERY } from '../queries'
 import type { ExplainSkillGapMutationResult, SkillGapExplanationsQueryResult } from '../types'
 
 // The AI explanations for the skills on screen. Loading the page only reads ones already saved;
 // Gemini runs only from explain(), when the user presses the button on a card.
 export function useSkillGapExplanations(skills: string[]) {
+  const showAiUsage = useAiUsageToast()
   const variables = { skills }
   const { data } = useQuery<SkillGapExplanationsQueryResult>(SKILL_GAP_EXPLANATIONS_QUERY, {
     variables,
@@ -42,6 +44,7 @@ export function useSkillGapExplanations(skills: string[]) {
           })
         }
       })
+      void showAiUsage()
     } catch (caught) {
       toast.error(`Could not explain ${skill}`, {
         description: caught instanceof Error ? caught.message : undefined

@@ -2,6 +2,8 @@ import { Router } from 'express'
 import multer from 'multer'
 import type { ParsedResumeProfile } from '@angkop/shared'
 import { requireAuth } from '../middleware/authenticate'
+import { AiLimitError } from '../lib/ai-quota'
+import { withAiUse } from '../lib/ai-use'
 import { MlServiceError, parseResume } from '../lib/ml-client'
 import {
   detectResumeFileKind,
@@ -14,7 +16,7 @@ import {
   getCachedParse,
   recordGeminiFailure,
   recordGeminiSuccess,
-  recordUserParse,
+  recordParse,
   setCachedParse
 } from '../lib/resume-quota'
 
@@ -54,7 +56,7 @@ async function callMlWithRetry(request: Parameters<typeof parseResume>[0]): Prom
 // anything is written to their profile. The uploaded file itself is never persisted.
 //
 // Flow: extract text locally -> per-user content-hash cache (zero Gemini calls on a
-// repeat upload) -> per-user/global quota + circuit breaker -> regex contact extraction
+// repeat upload) -> circuit breaker, cooldown and global cap -> daily AI allowance -> regex contact extraction
 // -> Gemini (with retry) -> regex fields merged back over the model's output -> cached.
 resumeRouter.post('/parse', requireAuth, upload.single('resume'), async (req, res) => {
   if (!req.file) {
@@ -95,27 +97,29 @@ resumeRouter.post('/parse', requireAuth, upload.single('resume'), async (req, re
       res.status(429).json({ error: 'Please wait a moment before uploading again' })
       return
     }
-    if (quotaBlock.kind === 'daily-limit' || quotaBlock.kind === 'weekly-limit') {
-      res.status(429).json({ error: "You've reached your resume import limit for now — try again later" })
-      return
-    }
     res.status(503).json({ error: 'Resume parsing is temporarily paused — try again soon' })
     return
   }
 
   const contact = extractContactFields(resumeText)
-  await recordUserParse(userId)
 
   let parsed: ParsedResumeProfile
   try {
-    parsed = await callMlWithRetry({
-      resumeText,
-      email: contact.email,
-      phone: contact.phone,
-      links: contact.links
+    parsed = await withAiUse(userId, async () => {
+      await recordParse(userId)
+      return callMlWithRetry({
+        resumeText,
+        email: contact.email,
+        phone: contact.phone,
+        links: contact.links
+      })
     })
     await recordGeminiSuccess()
-  } catch {
+  } catch (error) {
+    if (error instanceof AiLimitError) {
+      res.status(429).json({ error: error.message })
+      return
+    }
     await recordGeminiFailure()
     res.status(503).json({ error: 'Resume parsing is not available right now' })
     return

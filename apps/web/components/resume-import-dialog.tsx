@@ -28,6 +28,7 @@ import { FileDropzone } from '@/components/common/file-upload/file-dropzone'
 import { FilePreviewList } from '@/components/common/file-upload/file-preview-list'
 import { API_URL } from '@/constants/api'
 import { MANILA_TIMEZONE, MONTH_YEAR_FORMAT } from '@/constants/date'
+import { useAiUsageToast } from '@/hooks/use-ai-usage-toast'
 import { authedFetch } from '@/lib/authed-fetch'
 import { Button } from '@/components/ui/button'
 import {
@@ -166,6 +167,7 @@ export function ResumeImportDialog({
   onOpenChange: (open: boolean) => void
   onImport: (parsed: ParsedResumeProfile, fileName: string) => void
 }) {
+  const showAiUsage = useAiUsageToast()
   const [stage, setStage] = useState<Stage>('upload')
   const [parsed, setParsed] = useState<ParsedResumeProfile | null>(null)
   const [isCacheHit, setIsCacheHit] = useState(false)
@@ -203,6 +205,7 @@ export function ResumeImportDialog({
       setParsed(result)
       setIsCacheHit(cacheHit)
       setStage('review')
+      if (!cacheHit) void showAiUsage()
     } catch (error) {
       if (request.signal.aborted) return
       setErrorMessage(error instanceof Error ? error.message : 'Something went wrong')

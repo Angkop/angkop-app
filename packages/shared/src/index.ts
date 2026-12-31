@@ -510,6 +510,14 @@ export type SkillGapExplanation = SkillGapInsightResponse & {
   skill: string
 }
 
+// How much of today's AI allowance a user has left, shared by every AI feature.
+export type AiUsage = {
+  limit: number
+  remaining: number
+  // ISO date-time of the next reset.
+  resetsAt: string
+}
+
 export type SkillMatchResponse = {
   matchingSkills: string[]
   missingSkills: string[]

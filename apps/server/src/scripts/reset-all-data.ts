@@ -25,7 +25,8 @@ const REDIS_KEY_PATTERNS = [
   'skill-match:*',
   'cache-version:*',
   'external-jobs:*',
-  'resume:*'
+  'resume:*',
+  'ai-uses:*'
 ]
 
 async function countRedisKeys(pattern: string): Promise<number> {
