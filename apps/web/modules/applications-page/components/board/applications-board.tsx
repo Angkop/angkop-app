@@ -5,7 +5,7 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -70,10 +70,12 @@ export function ApplicationsBoard({
   const [dragged, setDragged] = useState<SavedJob | null>(null)
   const [awaitingOutcome, setAwaitingOutcome] = useState<SavedJob | null>(null)
 
-  // A small move before a drag starts, so a tap or click on the grip isn't read as a drag.
+  // The whole card is draggable, so a click must move a little and a touch must hold before a drag
+  // starts. Mouse and touch are separate sensors: PointerSensor would also catch touches and turn a
+  // swipe meant to scroll the page into a drag.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
     useSensor(KeyboardSensor)
   )
 

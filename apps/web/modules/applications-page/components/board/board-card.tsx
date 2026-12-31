@@ -116,8 +116,9 @@ export function BoardCardContent({
   )
 }
 
-// One application on the board. The grip moves it between columns (pointer, touch or keyboard:
-// focus the grip, press Space, use the arrow keys, Space again to drop); the rest opens the sheet.
+// One application on the board. Dragging anywhere on the card moves it between columns (on touch,
+// hold first); a plain click or tap opens the sheet. The grip is the keyboard handle: focus it,
+// press Space, use the arrow keys, Space again to drop.
 export function BoardCard({
   savedJob,
   showStatus,
@@ -129,7 +130,7 @@ export function BoardCard({
   isSaving: boolean
   onOpen: (jobId: string) => void
 }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: savedJob.job.id,
     data: { savedJob },
     disabled: isSaving
@@ -138,8 +139,9 @@ export function BoardCard({
   return (
     <div
       ref={setNodeRef}
+      {...listeners}
       className={cn(
-        'group flex gap-1 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/40',
+        'group flex cursor-grab touch-manipulation gap-1 rounded-lg border border-border bg-card p-3 transition-colors select-none [-webkit-touch-callout:none] hover:border-primary/40 active:cursor-grabbing',
         (isDragging || isSaving) && 'opacity-50'
       )}
     >
@@ -147,16 +149,16 @@ export function BoardCard({
         type='button'
         onClick={() => onOpen(savedJob.job.id)}
         aria-label={`Open ${savedJob.job.title} at ${savedJob.job.company}`}
-        className='flex min-w-0 flex-1 cursor-pointer rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        className='flex min-w-0 flex-1 cursor-pointer rounded-md text-left outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring'
       >
         <BoardCardContent savedJob={savedJob} showStatus={showStatus} />
       </button>
       <button
+        ref={setActivatorNodeRef}
         type='button'
         {...attributes}
-        {...listeners}
         aria-label={`Move ${savedJob.job.title} to another stage`}
-        className='touch-target -mr-1 flex w-6 shrink-0 cursor-grab touch-none items-start justify-center rounded-md pt-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing'
+        className='touch-target -mr-1 flex w-6 shrink-0 cursor-grab items-start justify-center rounded-md pt-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing'
       >
         <GripVertical className='size-4' />
       </button>
