@@ -16,12 +16,12 @@ export function OutcomeDialog({
 }) {
   return (
     <Dialog open={Boolean(savedJob)} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent size='xs'>
+      <DialogContent size='sm'>
         <DialogHeader
           title='How did it go?'
           description={savedJob ? `Choose the outcome of "${savedJob.job.title}" at ${savedJob.job.company}.` : ''}
         />
-        <DialogFooter>
+        <DialogFooter className='max-sm:flex-col max-sm:items-stretch'>
           <Button variant='outline' onClick={() => onChoose('UNSUCCESSFUL')}>
             Mark {APPLICATION_STATUS_LABELS.UNSUCCESSFUL}
           </Button>
