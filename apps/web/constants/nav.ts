@@ -28,5 +28,8 @@ export const NAV_LINKS = [
 // lists the rest (see components/mobile-bottom-nav.tsx).
 const MOBILE_TAB_PATHS = ['/dashboard', '/matches', '/listings', '/applications']
 
-export const MOBILE_TAB_LINKS = NAV_LINKS.filter((link) => MOBILE_TAB_PATHS.includes(link.href))
+// "Applications" is wider than a tab on a phone, so the bar uses a shorter label.
+export const MOBILE_TAB_LINKS = NAV_LINKS.filter((link) => MOBILE_TAB_PATHS.includes(link.href)).map((link) =>
+  link.href === '/applications' ? { ...link, label: 'Applied' } : link
+)
 export const MOBILE_MENU_LINKS = NAV_LINKS.filter((link) => !MOBILE_TAB_PATHS.includes(link.href))
