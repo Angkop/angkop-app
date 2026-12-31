@@ -7,3 +7,6 @@ export const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
 export const SITE_NAME = 'Angkop'
 export const SITE_DESCRIPTION =
   "Angkop ranks job postings against your real skills and experience, then shows you exactly what's missing for the ones you want."
+
+export const EXTENSION_STORE_URL =
+  'https://chromewebstore.google.com/detail/angkop-job-match/fmhoapgnfganchegfnlplplnlnahdhmi'

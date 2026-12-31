@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/page-loader'
 import { useOnboardingWizard } from './hooks/use-onboarding-wizard'
 import { SidebarNav } from './components/sidebar-nav'
+import { ExtensionStep } from './components/extension-step'
 import { AboutStep } from './components/about-step'
 import { SkillsStep } from './components/skills-step'
 import { EducationStep } from './components/education-step'
@@ -56,6 +57,8 @@ export function OnboardingPage() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-2xl px-6 py-10 sm:px-10">
             <FormProvider {...wizard.form}>
+              {wizard.activeStep.id === 'extension' ? <ExtensionStep /> : null}
+
               {wizard.activeStep.id === 'about' ? (
                 <AboutStep
                   email={wizard.email}

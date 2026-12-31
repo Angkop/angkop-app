@@ -5,6 +5,7 @@ import { ExternalLink, SearchX } from 'lucide-react'
 import { JOB_SITES } from '@angkop/shared'
 import { EmptyState } from '@/components/common/empty-state'
 import { Heading } from '@/components/common/typography'
+import { InstallExtensionLink } from '@/components/install-extension-link'
 import { PageHeader } from '@/components/page-header'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,9 +32,16 @@ export function JobSitesPage() {
       />
 
       <div className="rounded-lg border border-border bg-accent p-4 text-sm text-accent-foreground">
-        With the Angkop extension on and your account signed in, open any single job on these sites to see your match
-        score and save it to your Applications. These companies have hired in the Philippines, but some also list jobs
-        elsewhere, so check the location.
+        <p>
+          With the Angkop extension on and your account signed in, open any single job on these sites to see your match
+          score and save it to your Applications. These companies have hired in the Philippines, but some also list jobs
+          elsewhere, so check the location.
+        </p>
+        <div className="mt-4 hidden flex-wrap items-center gap-x-4 gap-y-2 md:flex">
+          <InstallExtensionLink variant="default" />
+          <p>After installing, refresh this page once to connect the extension to your account.</p>
+        </div>
+        <p className="mt-3 md:hidden">To install the extension, open Angkop in Chrome on a computer.</p>
       </div>
 
       <div className="mt-6 max-w-sm space-y-1.5">
