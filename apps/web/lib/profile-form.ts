@@ -123,7 +123,7 @@ export const EMPTY_PREFERENCES: PreferencesEntry = {
   minimumSalary: '',
   maximumSalary: '',
   willingToRelocate: false,
-  willingToRemote: true
+  willingToRemote: false
 }
 
 export type ProfileFormValues = {
