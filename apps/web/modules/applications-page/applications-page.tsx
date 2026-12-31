@@ -196,7 +196,7 @@ export function ApplicationsPage() {
             aria-label='Search applications'
             className='w-full sm:w-72'
           />
-          <div className='flex items-center gap-1 rounded-lg bg-muted p-1' role='group' aria-label='Choose a view'>
+          <div className='flex items-center gap-1' role='group' aria-label='Choose a view'>
             <Button
               variant='chip'
               size='chip'
