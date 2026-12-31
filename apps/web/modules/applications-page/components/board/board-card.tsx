@@ -158,7 +158,7 @@ export function BoardCard({
         type='button'
         {...attributes}
         aria-label={`Move ${savedJob.job.title} to another stage`}
-        className='touch-target -mr-1 flex w-6 shrink-0 cursor-grab items-start justify-center rounded-md pt-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing'
+        className='touch-target relative -mr-1 flex w-6 shrink-0 cursor-grab items-start justify-center rounded-md pt-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing'
       >
         <GripVertical className='size-4' />
       </button>
