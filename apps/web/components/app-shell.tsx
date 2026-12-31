@@ -6,19 +6,17 @@ import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
 import { gql } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
-import { Menu, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { BrandMark } from '@/components/brand-mark'
+import { MobileBottomNav } from '@/components/mobile-bottom-nav'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 import { LoadingSkeleton } from '@/components/loading-skeleton'
 import { PageLoader } from '@/components/page-loader'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SIGN_OUT_MIN_DURATION_MS } from '@/constants/auth'
 import { NAV_LINKS, WIDE_PAGE_PATHS } from '@/constants/nav'
 import { clearStoredToken, getStoredToken } from '@/lib/auth'
 import { supabaseClient } from '@/lib/supabase-client'
-import { cn, getInitials } from '@/lib/utils'
+import { cn, getInitials, isActivePath } from '@/lib/utils'
 
 const loadProfileSheet = () => import('@/modules/profile-page/profile-sheet').then((mod) => mod.ProfileSheet)
 
@@ -45,10 +43,6 @@ type MeQueryResult = {
   me: { email: string; name: string | null }
 }
 
-function isActive(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`)
-}
-
 export function AppShell({
   children,
   requireAuth = true,
@@ -64,7 +58,6 @@ export function AppShell({
   const router = useRouter()
   const pathname = usePathname()
   const [isChecking, setIsChecking] = useState(true)
-  const [mobileOpen, setMobileOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   // The sheet (and its profile queries) mounts on first open and then stays mounted, so
   // reopening it keeps the editor state and the close animation can play.
@@ -90,7 +83,7 @@ export function AppShell({
   // (requireAuth false) renders immediately so the extension's scraper never waits on client
   // JS. The header still renders, so the page shows its chrome and a skeleton, not a blank.
   const isHoldingContent = requireAuth && isChecking
-  const defaultMainClassName = WIDE_PAGE_PATHS.some((path) => isActive(pathname, path)) ? 'max-w-5xl' : 'max-w-2xl'
+  const defaultMainClassName = WIDE_PAGE_PATHS.some((path) => isActivePath(pathname, path)) ? 'max-w-5xl' : 'max-w-2xl'
 
   const email = data?.me.email ?? ''
   const name = data?.me.name ?? null
@@ -103,10 +96,9 @@ export function AppShell({
 
   async function handleSignOut() {
     setIsSigningOut(true)
-    // The profile sheet (where Sign out is) and the mobile menu render above the loader screen, so
-    // they would stay open on top of it for the whole wait.
+    // The profile sheet (where Sign out is) renders above the loader screen, so it would stay open
+    // on top of it for the whole wait.
     setIsProfileOpen(false)
-    setMobileOpen(false)
     try {
       // Held for a minimum so the brand loader below is actually seen, not flashed.
       await Promise.all([
@@ -142,7 +134,7 @@ export function AppShell({
                 href={link.href}
                 className={cn(
                   'rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                  isActive(pathname, link.href)
+                  isActivePath(pathname, link.href)
                     ? 'bg-primary/10 text-primary'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
@@ -186,49 +178,20 @@ export function AppShell({
                 onSignOut={handleSignOut}
               />
             ) : null}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="lg:hidden"
-                  onClick={() => setMobileOpen((prev) => !prev)}
-                  aria-label="Toggle navigation"
-                  aria-expanded={mobileOpen}
-                  aria-controls="mobile-nav"
-                >
-                  {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{mobileOpen ? 'Close menu' : 'Open menu'}</TooltipContent>
-            </Tooltip>
           </div>
         </div>
-
-        {mobileOpen ? (
-          <nav id="mobile-nav" className="flex flex-col gap-0.5 border-t border-border px-4 py-2 lg:hidden">
-            {NAV_LINKS.map((link) => {
-              const Icon = link.icon
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    'flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium',
-                    isActive(pathname, link.href) ? 'bg-primary/10 text-primary' : 'text-muted-foreground'
-                  )}
-                >
-                  <Icon className="size-4" strokeWidth={1.75} fill={link.solidIcon ? 'currentColor' : 'none'} />
-                  {link.label}
-                </Link>
-              )
-            })}
-          </nav>
-        ) : null}
       </header>
 
-      <main className={cn('mx-auto w-full min-w-0 flex-1 px-4 py-6 sm:py-10', mainClassName ?? defaultMainClassName)}>{isHoldingContent ? <LoadingSkeleton rows={3} /> : children}</main>
+      {/* The extra bottom padding below lg keeps the end of the page clear of the floating bar. */}
+      <main
+        className={cn(
+          'mx-auto w-full min-w-0 flex-1 px-4 pt-6 pb-28 sm:pt-10 lg:pb-10',
+          mainClassName ?? defaultMainClassName
+        )}
+      >
+        {isHoldingContent ? <LoadingSkeleton rows={3} /> : children}
+      </main>
+      <MobileBottomNav />
     </div>
   )
 }

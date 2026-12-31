@@ -23,3 +23,10 @@ export const NAV_LINKS = [
   { href: '/applications', label: 'Applications', icon: ClipboardList, solidIcon: false },
   { href: '/history', label: 'History', icon: History, solidIcon: false }
 ]
+
+// Below the lg breakpoint the bottom bar has room for these four, plus a Menu tab whose popover
+// lists the rest (see components/mobile-bottom-nav.tsx).
+const MOBILE_TAB_PATHS = ['/dashboard', '/matches', '/listings', '/applications']
+
+export const MOBILE_TAB_LINKS = NAV_LINKS.filter((link) => MOBILE_TAB_PATHS.includes(link.href))
+export const MOBILE_MENU_LINKS = NAV_LINKS.filter((link) => !MOBILE_TAB_PATHS.includes(link.href))

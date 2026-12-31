@@ -12,6 +12,10 @@ export function PopoverTrigger(props: React.ComponentProps<typeof PopoverPrimiti
   return <PopoverPrimitive.Trigger {...props} />
 }
 
+export function PopoverAnchor(props: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
+  return <PopoverPrimitive.Anchor {...props} />
+}
+
 export function PopoverContent({
   className,
   align = 'start',

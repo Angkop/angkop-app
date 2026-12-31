@@ -260,6 +260,39 @@ body {
   }
 }
 
+/* Mobile menu (components/mobile-bottom-nav.tsx) — springs up out of the bottom bar's Menu tab. */
+@keyframes angkop-nav-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes angkop-nav-popover-out {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.6);
+  }
+}
+
+.angkop-nav-popover[data-state='open'] {
+  animation: angkop-nav-popover-in 420ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.angkop-nav-popover[data-state='closed'] {
+  animation: angkop-nav-popover-out 180ms ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .angkop-nav-popover {
+    animation: none !important;
+  }
+}
+
 /* Tooltip (components/ui/tooltip.tsx) — reuses the fade keyframes above. */
 @media (prefers-reduced-motion: reduce) {
   .angkop-tooltip-content {

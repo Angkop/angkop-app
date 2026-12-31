@@ -26,3 +26,8 @@ export function withSearchParams(
   }
   return next.toString()
 }
+
+// True on the page itself and on the pages under it (/matches and /matches/123).
+export function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
