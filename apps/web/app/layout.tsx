@@ -4,6 +4,7 @@ import { AppApolloProvider } from '@/providers/apollo-provider'
 import { AuthSyncProvider } from '@/providers/auth-sync-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { WebAnalytics } from '@/components/web-analytics'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/constants/site'
 import './globals.css'
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </AppApolloProvider>
         </AuthSyncProvider>
         <Toaster />
+        <WebAnalytics />
       </body>
     </html>
   )

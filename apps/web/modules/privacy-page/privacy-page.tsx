@@ -42,6 +42,11 @@ export function PrivacyPage() {
             <li>
               <strong>What Angkop makes for you:</strong> match scores, skill gaps, explanations and cover letters.
             </li>
+            <li>
+              <strong>Visit statistics:</strong> the pages opened, the site a visit came from, the country, and the type
+              of device and browser. Vercel Web Analytics counts these without cookies. We do not send it your name,
+              email address or searches.
+            </li>
           </List>
           <p>
             If you import a resume, we read its text to fill in your profile and do not keep the file. The details taken
@@ -132,7 +137,7 @@ export function PrivacyPage() {
           <p>These companies run parts of Angkop for us and process data only so that it works:</p>
           <List>
             <li>Supabase: sign-in and database</li>
-            <li>Vercel: website hosting</li>
+            <li>Vercel: website hosting and visit statistics</li>
             <li>Render: server hosting</li>
             <li>Google Cloud: the service that computes matches</li>
             <li>Upstash: short-term storage of scores and imported resume details</li>
