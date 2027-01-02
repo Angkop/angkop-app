@@ -200,7 +200,7 @@ export function ApplicationSheet({
                 </TabsList>
               </div>
 
-              <SheetBody className='pt-4'>
+              <SheetBody className='flex flex-col pt-4'>
                 <TabsContent value='details' className='mt-0 space-y-6'>
                   <section aria-labelledby='sheet-stage-heading' className='space-y-3'>
                     <Heading as='h3' variant='section' id='sheet-stage-heading'>
@@ -223,7 +223,7 @@ export function ApplicationSheet({
                   <ApplicationMatch jobId={savedJob.job.id} />
                 </TabsContent>
 
-                <TabsContent value='cover-letter' className='mt-0'>
+                <TabsContent value='cover-letter' className='mt-0 grow flex-col data-[state=active]:flex'>
                   <ApplicationDraftPanel savedJob={savedJob} onDirtyChange={setHasUnsavedDraft} />
                 </TabsContent>
               </SheetBody>

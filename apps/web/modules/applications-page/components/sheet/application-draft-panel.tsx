@@ -137,7 +137,7 @@ function DraftForm({
 
   return (
     <FormProvider {...form}>
-      <form noValidate onSubmit={handleSubmit(handleSave)} className='space-y-5'>
+      <form noValidate onSubmit={handleSubmit(handleSave)} className='flex grow flex-col gap-5'>
         <div className='flex items-start gap-3 rounded-lg bg-muted p-3 text-sm text-foreground'>
           <ShieldCheck className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
           <p>
@@ -146,11 +146,13 @@ function DraftForm({
           </p>
         </div>
 
+        {/* The letter takes all the height left in the sheet, and never less than its rows. */}
         <Field<DraftFormValues>
           fieldType={FIELD_TYPE.MULTILINE_TEXT_INPUT}
           name='coverLetter'
           label='Cover letter'
-          rows={18}
+          rows={10}
+          className='flex grow flex-col [&_textarea]:grow [&_textarea]:resize-none'
         />
 
         {/* Pinned to the bottom of the sheet, so the actions stay in reach while scrolling a long letter. */}
