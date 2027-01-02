@@ -36,7 +36,8 @@ cd ..
 
 ### 3. Environment files
 
-None of these are committed. Copy each `.env.example` and fill it in. **Anything marked
+None of these are committed. Run `pnpm env:pull` to download all three from Infisical
+(first-time setup is in `ONBOARDING.md`, Step 4). The tables below explain each value. **Anything marked
 "ask Dre" is a secret or a credential for a shared service. Don't create your own, and don't
 commit it.**
 

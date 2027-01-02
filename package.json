@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "turbo dev",
     "dev:all": "bash scripts/dev.sh",
+    "env:pull": "node scripts/pull-env.mjs",
     "build": "turbo build",
     "build:extension": "node scripts/build-extension.mjs",
     "lint": "turbo lint",

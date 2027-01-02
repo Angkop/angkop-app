@@ -88,33 +88,29 @@ This installs dependencies for all apps and packages in one shot because of the 
 
 ## Step 4 — Environment Variables
 
-Each service needs a `.env` file. Values marked `ask Dre` are secrets for shared services — get them from Dre, don't create your own, and never commit them to git. The full table is in `README.md` under "Environment files".
+The shared development secrets live in **Infisical**. One command downloads them into `apps/server/.env`, `apps/web/.env.local` and `ml/.env`.
 
-**`apps/server/.env`**
-```
-DATABASE_URL=        # ask Dre
-REDIS_URL=           # ask Dre
-SUPABASE_URL=        # ask Dre
-SUPABASE_SERVICE_KEY= # ask Dre
-ML_SERVICE_URL=http://localhost:8000
-WEB_URL=http://localhost:3000
-PORT=4000
-```
+**First time only**
 
-**`apps/web/.env.local`**
+1. Ask Dre to invite you to the **Angkop Secrets** project, and accept the email invite.
+2. Install the CLI (macOS and Windows): `npm install -g @infisical/cli`
+3. Verify: `infisical --version`
+4. Log in: `infisical login`. Choose the region that matches the address you use for Infisical in your browser (`eu.infisical.com` is EU, otherwise US).
+
+You don't need `infisical init`. The project link is already in the repo (`.infisical.yaml`).
+
+**Download the secrets** (now, and whenever Dre says one changed)
+
 ```
-NEXT_PUBLIC_API_URL=http://localhost:4000
-NEXT_PUBLIC_SUPABASE_URL=       # ask Dre
-NEXT_PUBLIC_SUPABASE_ANON_KEY=  # ask Dre
+pnpm env:pull
 ```
 
-**`ml/.env`**
-```
-GEMINI_API_KEY=       # ask Dre (service won't start without one; a dummy value boots it)
-SUPABASE_URL=         # ask Dre (downloads the NCF weights on first boot)
-SUPABASE_SERVICE_KEY= # ask Dre
-YOUTUBE_API_KEY=      # optional, ask Dre
-```
+Then restart any service that is running.
+
+- This replaces all three env files, including any values you added yourself.
+- To change or add a shared secret, update it in Infisical under **Development**, then tell the team to pull. The deployed app has its own copies in Vercel, Render and Cloud Run, so update those too if it uses that secret.
+- Never commit env files or send their contents in chat.
+- What each variable does is listed in `README.md` under "Environment files".
 
 Sign-in is Google OAuth, and only accounts added as Test users in Google Cloud Console can use it. Ask Dre to add yours.
 
